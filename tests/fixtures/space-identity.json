@@ -1,0 +1,198 @@
+[
+  {
+    "name": "target-missing",
+    "observation": {
+      "targetExists": false,
+      "worktree": { "status": "missing", "spaceId": null },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": null,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "targetMissing" }
+  },
+  {
+    "name": "worktree-valid-binds",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "bind", "spaceId": "01J00000000000000000000000" }
+  },
+  {
+    "name": "worktree-invalid",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "invalid", "spaceId": null },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "identityInvalid" }
+  },
+  {
+    "name": "remote-invalid",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "missing", "spaceId": null },
+      "remote": { "status": "invalid", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": null,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "identityInvalid" }
+  },
+  {
+    "name": "copy-requires-isolation",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": true,
+      "copyConfirmed": true,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "copyRequiresIsolation" }
+  },
+  {
+    "name": "identity-conflict",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "valid", "spaceId": "01J00000000000000000000001" },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "identityConflict" }
+  },
+  {
+    "name": "idempotent",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "registry": { "activeMountSpaceId": "01J00000000000000000000000", "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": true,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "idempotent" }
+  },
+  {
+    "name": "duplicate-mount",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": ["/other/mount"] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": true,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "duplicateSpaceId", "reason": "mount" }
+  },
+  {
+    "name": "duplicate-remote",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": ["/other/mount"] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": false,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "duplicateSpaceId", "reason": "remote" }
+  },
+  {
+    "name": "identity-not-tracked",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": false,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "identityNotTracked" }
+  },
+  {
+    "name": "remote-valid-pull-then-bind",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "missing", "spaceId": null },
+      "remote": { "status": "valid", "spaceId": "01J00000000000000000000000" },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": null,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "pullThenBind" }
+  },
+  {
+    "name": "remote-unavailable",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "missing", "spaceId": null },
+      "remote": { "status": "unavailable", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": null,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "identityUnavailable" }
+  },
+  {
+    "name": "registry-identity-without-worktree",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "missing", "spaceId": null },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": "01J00000000000000000000000", "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": null,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "identityUnavailable" }
+  },
+  {
+    "name": "assign-new-space",
+    "observation": {
+      "targetExists": true,
+      "worktree": { "status": "missing", "spaceId": null },
+      "remote": { "status": "missing", "spaceId": null },
+      "registry": { "activeMountSpaceId": null, "sameIdOtherActiveMounts": [] },
+      "spaceJsonTracked": true,
+      "remoteFingerprintMatches": null,
+      "copyConfirmed": false,
+      "remoteIsolated": false
+    },
+    "expected": { "kind": "assign" }
+  }
+]

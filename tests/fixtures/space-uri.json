@@ -1,0 +1,72 @@
+[
+  {
+    "name": "ascii-file",
+    "uri": "gitnote://space/01J00000000000000000000000/ops/deploy.pdf?kind=file",
+    "valid": true,
+    "spaceId": "01J00000000000000000000000",
+    "path": "ops/deploy.pdf",
+    "kind": "file"
+  },
+  {
+    "name": "encoded-unicode-and-space",
+    "uri": "gitnote://space/01J00000000000000000000000/run%20books/%E9%83%A8%E7%BD%B2.md?kind=file",
+    "valid": true,
+    "spaceId": "01J00000000000000000000000",
+    "path": "run books/部署.md",
+    "kind": "file"
+  },
+  {
+    "name": "literal-percent",
+    "uri": "gitnote://space/01J00000000000000000000000/100%25/plan.md?kind=file",
+    "valid": true,
+    "spaceId": "01J00000000000000000000000",
+    "path": "100%/plan.md",
+    "kind": "file"
+  },
+  {
+    "name": "folder",
+    "uri": "gitnote://space/01J00000000000000000000000/runbooks?kind=folder",
+    "valid": true,
+    "spaceId": "01J00000000000000000000000",
+    "path": "runbooks",
+    "kind": "folder"
+  },
+  {
+    "name": "nfc-and-combining",
+    "uri": "gitnote://space/01J00000000000000000000000/caf%C3%A9/cafe%CC%81.md?kind=file",
+    "valid": true,
+    "spaceId": "01J00000000000000000000000",
+    "path": "café/café.md",
+    "kind": "file"
+  },
+  {
+    "name": "tilde-is-unreserved",
+    "uri": "gitnote://space/01J00000000000000000000000/a~b.md?kind=file",
+    "valid": true,
+    "spaceId": "01J00000000000000000000000",
+    "path": "a~b.md",
+    "kind": "file"
+  },
+  { "name": "reject-lowercase-id", "uri": "gitnote://space/01j00000000000000000000000/a.md?kind=file", "valid": false },
+  { "name": "reject-invalid-id-symbol", "uri": "gitnote://space/01J0000000000000000000000I/a.md?kind=file", "valid": false },
+  { "name": "reject-traversal", "uri": "gitnote://space/01J00000000000000000000000/%2E%2E/secret?kind=file", "valid": false },
+  { "name": "reject-empty-segment", "uri": "gitnote://space/01J00000000000000000000000/a//b?kind=file", "valid": false },
+  { "name": "reject-encoded-slash", "uri": "gitnote://space/01J00000000000000000000000/a%2Fb?kind=file", "valid": false },
+  { "name": "reject-backslash", "uri": "gitnote://space/01J00000000000000000000000/a%5Cb?kind=file", "valid": false },
+  { "name": "reject-malformed-escape", "uri": "gitnote://space/01J00000000000000000000000/a%2.md?kind=file", "valid": false },
+  { "name": "reject-absolute-path", "uri": "gitnote://space/01J00000000000000000000000/%2Fetc/passwd?kind=file", "valid": false },
+  { "name": "reject-unknown-kind", "uri": "gitnote://space/01J00000000000000000000000/a.md?kind=other", "valid": false },
+  { "name": "reject-extra-query", "uri": "gitnote://space/01J00000000000000000000000/a.md?kind=file&path=C%3A", "valid": false },
+  { "name": "reject-fragment", "uri": "gitnote://space/01J00000000000000000000000/a.md?kind=file#L2", "valid": false },
+  { "name": "reject-unknown-scheme", "uri": "https://space/01J00000000000000000000000/a.md?kind=file", "valid": false },
+  { "name": "reject-nul", "uri": "gitnote://space/01J00000000000000000000000/a%00b.md?kind=file", "valid": false },
+  { "name": "reject-c0-control", "uri": "gitnote://space/01J00000000000000000000000/a%1Fb.md?kind=file", "valid": false },
+  { "name": "reject-del", "uri": "gitnote://space/01J00000000000000000000000/a%7Fb.md?kind=file", "valid": false },
+  { "name": "reject-c1-control-80", "uri": "gitnote://space/01J00000000000000000000000/a%C2%80b.md?kind=file", "valid": false },
+  { "name": "reject-c1-control-85", "uri": "gitnote://space/01J00000000000000000000000/a%C2%85b.md?kind=file", "valid": false },
+  { "name": "reject-c1-control-9f", "uri": "gitnote://space/01J00000000000000000000000/a%C2%9Fb.md?kind=file", "valid": false },
+  { "name": "reject-invalid-utf8", "uri": "gitnote://space/01J00000000000000000000000/a%FFb.md?kind=file", "valid": false },
+  { "name": "reject-windows-drive-absolute", "uri": "gitnote://space/01J00000000000000000000000/C%3A/Windows/win.ini?kind=file", "valid": false },
+  { "name": "reject-windows-drive-relative", "uri": "gitnote://space/01J00000000000000000000000/C%3Afoo?kind=file", "valid": false },
+  { "name": "reject-windows-drive-lowercase", "uri": "gitnote://space/01J00000000000000000000000/c%3A/Windows?kind=file", "valid": false }
+]

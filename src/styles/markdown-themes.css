@@ -1,0 +1,329 @@
+/* 编辑器 / 预览主题。通过局部变量映射，不影响应用其他页面。 */
+:root {
+  --note-bg: var(--bg-primary);
+  --note-surface: var(--bg-secondary);
+  --note-muted: var(--bg-tertiary);
+  --note-ink: var(--text-primary);
+  --note-secondary: var(--text-secondary);
+  --note-tertiary: var(--text-tertiary);
+  --note-border: var(--border);
+  --note-accent: var(--accent);
+  --note-accent-soft: var(--accent-soft);
+  --note-success: var(--success);
+  --note-warning: var(--warning);
+  --note-danger: var(--danger);
+  /* 内容排版 Token：所见即所得编辑（softRender）与 react-markdown 预览共用，
+     使「所见」与「所得」在字体、行高、阅读列宽、内联代码样式上保持一致。 */
+  /* 西文优先 + 显式 CJK fallback + emoji：中英混排时字形统一，跨平台观感可控。
+     顺序参考 GitHub / Apple 系统字体栈；中文按 macOS → Linux → Windows 兜底。 */
+  --note-body-font-sans:
+    -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "PingFang SC", "Hiragino Sans GB",
+    "Source Han Sans SC", "Noto Sans CJK SC", "Noto Sans SC",
+    "Microsoft YaHei", "Microsoft YaHei UI",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --note-body-font-serif:
+    Georgia, "Times New Roman",
+    "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun",
+    serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --note-body-font: var(--note-body-font-sans);
+  --note-code-font:
+    ui-monospace, "JetBrains Mono", "SF Mono", "SFMono-Regular", Menlo, Consolas,
+    "Liberation Mono", "Courier New",
+    "PingFang SC", "Hiragino Sans GB",
+    "Source Han Sans SC", "Noto Sans CJK SC", "Noto Sans Mono CJK SC",
+    "Microsoft YaHei",
+    monospace;
+  /* 代码层 token：预览 / 软渲染 / 富文本 / CodeMirror 共用，随阅读主题切换。
+     默认即 classic（经典亮色，GitHub Light 系配色）。 */
+  --note-code-bg: #f6f8fa;
+  --note-code-padding: 16px;
+  --note-code-radius: 6px;
+  --note-code-size: 0.92em;
+  --note-code-keyword: #cf222e;
+  --note-code-string: #0a3069;
+  --note-code-number: #0550ae;
+  --note-code-comment: #6e7781;
+  --note-code-type: #953800;
+  --note-code-function: #8250df;
+  --note-code-var: #953800;
+  --note-font-size: 15px;
+  /* 任务勾选框边长：富文本编辑器 / Markdown 软渲染 / 只读预览 / 打印共用 */
+  --note-check-size: 1.05em;
+  --note-line-height: 1.7;
+  --note-reading-width: 72ch;
+  --note-block-margin: 0.6em;
+  --note-heading-margin: 1.2em;
+}
+
+[data-note-theme="paper"] {
+  --note-bg: #fbf7ef;
+  --note-surface: #f3ecdf;
+  --note-muted: #e9decd;
+  --note-ink: #3f3528;
+  --note-secondary: #75634d;
+  --note-tertiary: #9a8569;
+  --note-border: #ddcdb7;
+  --note-accent: #b45309;
+  --note-accent-soft: #f7dfc3;
+  --note-success: #3f7d58;
+  --note-warning: #a16207;
+  --note-danger: #b94a48;
+  --note-code-bg: #f3ecdf;
+  --note-code-keyword: #a94442;
+  --note-code-string: #586e9a;
+  --note-code-number: #8a5a19;
+  --note-code-comment: #8a7a63;
+  --note-code-type: #9a6b1f;
+  --note-code-function: #7d5ba6;
+  --note-code-var: #9a6b1f;
+}
+
+[data-note-theme="midnight"] {
+  --note-bg: #111827;
+  --note-surface: #172235;
+  --note-muted: #22324a;
+  --note-ink: #e5edf8;
+  --note-secondary: #a8b8cf;
+  --note-tertiary: #8fa4c0;
+  --note-border: #40587c;
+  --note-accent: #7dd3fc;
+  --note-accent-soft: #183d58;
+  --note-success: #8bd5a6;
+  --note-warning: #f4c56a;
+  --note-danger: #ff9b9b;
+  --note-code-bg: #0d1526;
+  --note-code-keyword: #ff7b72;
+  --note-code-string: #a5d6ff;
+  --note-code-number: #79c0ff;
+  --note-code-comment: #8b949e;
+  --note-code-type: #ffa657;
+  --note-code-function: #d2a8ff;
+  --note-code-var: #ffa657;
+}
+
+[data-note-theme="forest"] {
+  --note-bg: #f1f7f2;
+  --note-surface: #e3efe5;
+  --note-muted: #d3e5d7;
+  --note-ink: #244239;
+  --note-secondary: #537265;
+  --note-tertiary: #789486;
+  --note-border: #c3d8c8;
+  --note-accent: #2f855a;
+  --note-accent-soft: #cfe8d6;
+  --note-success: #2f855a;
+  --note-warning: #a66a1f;
+  --note-danger: #b94a48;
+  --note-code-bg: #e3efe5;
+  --note-code-keyword: #9c2f2f;
+  --note-code-string: #2f5f8f;
+  --note-code-number: #7a5a12;
+  --note-code-comment: #6c8779;
+  --note-code-type: #8a5a10;
+  --note-code-function: #6b5ba0;
+  --note-code-var: #8a5a10;
+}
+
+[data-note-theme="solar"] {
+  --note-bg: #f5f8fc;
+  --note-surface: #e9eff7;
+  --note-muted: #dbe4f0;
+  --note-ink: #26344c;
+  --note-secondary: #5b6c85;
+  --note-tertiary: #8494ab;
+  --note-border: #cdd8e8;
+  --note-accent: #2f6fed;
+  --note-accent-soft: #dbe7ff;
+  --note-success: #2f8f5b;
+  --note-warning: #a06a12;
+  --note-danger: #c33b4f;
+  --note-code-bg: #eef3fa;
+  --note-code-keyword: #c33b4f;
+  --note-code-string: #1f5f8f;
+  --note-code-number: #2f6fed;
+  --note-code-comment: #7b8aa3;
+  --note-code-type: #8a5a10;
+  --note-code-function: #7d4fc0;
+  --note-code-var: #8a5a10;
+}
+
+[data-note-theme="graphite"] {
+  --note-bg: #14161b;
+  --note-surface: #1c1f25;
+  --note-muted: #272b33;
+  --note-ink: #e9ebec;
+  --note-secondary: #a4a9b0;
+  --note-tertiary: #8b929b;
+  --note-border: #4b515b;
+  --note-accent: #8fa6ff;
+  --note-accent-soft: #262d47;
+  --note-success: #7fd1a0;
+  --note-warning: #e0b060;
+  --note-danger: #f08a8a;
+  --note-code-bg: #101216;
+  --note-code-keyword: #ff9a9a;
+  --note-code-string: #a5d6ff;
+  --note-code-number: #82aaff;
+  --note-code-comment: #808891;
+  --note-code-type: #ffc48a;
+  --note-code-function: #c3a6ff;
+  --note-code-var: #ffc48a;
+}
+
+[data-note-theme="inkblue"] {
+  --note-bg: #0c1424;
+  --note-surface: #131e31;
+  --note-muted: #1c2a42;
+  --note-ink: #dbe6f5;
+  --note-secondary: #93a5c2;
+  --note-tertiary: #89a0c5;
+  --note-border: #3b4d70;
+  --note-accent: #5aa2ff;
+  --note-accent-soft: #16314f;
+  --note-success: #67d3a0;
+  --note-warning: #e3b45c;
+  --note-danger: #f18484;
+  --note-code-bg: #0a1120;
+  --note-code-keyword: #ff8f8f;
+  --note-code-string: #9fdcff;
+  --note-code-number: #6fb6ff;
+  --note-code-comment: #6d7f9e;
+  --note-code-type: #ffc08a;
+  --note-code-function: #c3a6ff;
+  --note-code-var: #ffc08a;
+}
+
+[data-note-theme="warmdark"] {
+  --note-bg: #1b1712;
+  --note-surface: #231e18;
+  --note-muted: #2f2922;
+  --note-ink: #ece4d7;
+  --note-secondary: #b3a793;
+  --note-tertiary: #ad9f89;
+  --note-border: #574c3e;
+  --note-accent: #e8a34d;
+  --note-accent-soft: #3a2e1c;
+  --note-success: #9ccb7d;
+  --note-warning: #d9a24f;
+  --note-danger: #e08181;
+  --note-code-bg: #15110c;
+  --note-code-keyword: #f08a8a;
+  --note-code-string: #e2c08c;
+  --note-code-number: #d9a24f;
+  --note-code-comment: #8b806f;
+  --note-code-type: #e3a857;
+  --note-code-function: #c9a6e8;
+  --note-code-var: #e3a857;
+}
+
+.note-theme-surface {
+  --bg-primary: var(--note-bg);
+  --bg-secondary: var(--note-surface);
+  --bg-tertiary: var(--note-muted);
+  --text-primary: var(--note-ink);
+  --text-secondary: var(--note-secondary);
+  --text-tertiary: var(--note-tertiary);
+  --border: var(--note-border);
+  --accent: var(--note-accent);
+  --accent-soft: var(--note-accent-soft);
+  --success: var(--note-success);
+  --warning: var(--note-warning);
+  --danger: var(--note-danger);
+  min-width: 0;
+  background: var(--note-bg);
+  color: var(--note-ink);
+}
+
+.note-theme-surface .cm-editor,
+.note-theme-surface .note-preview-pane {
+  background: var(--note-bg);
+  color: var(--note-ink);
+}
+
+.note-theme-surface .cm-editor .cm-content {
+  caret-color: var(--note-accent);
+}
+
+.note-theme-surface .markdown-body {
+  max-width: var(--note-reading-width);
+}
+
+.note-theme-surface .markdown-body h1 {
+  letter-spacing: -0.025em;
+  color: var(--note-ink);
+}
+
+.note-theme-surface .markdown-body h2,
+.note-theme-surface .markdown-body h3,
+.note-theme-surface .markdown-body h4 {
+  color: var(--note-ink);
+}
+
+.note-theme-surface .markdown-body hr {
+  border-top-color: var(--note-border);
+}
+
+/* 阅读主题的工作区联动层：只染色导航壳，内容区仍使用完整阅读主题。 */
+.workspace-shell[data-note-theme] {
+  /* 阅读主题主导色相，应用主题只校准少量明度，避免暗色主题被混成灰色。 */
+  --workspace-nav-bg: color-mix(in srgb, var(--note-surface) 96%, var(--app-bg-secondary));
+  --workspace-sidebar-bg: color-mix(in srgb, var(--note-bg) 94%, var(--app-bg-secondary));
+  --workspace-toolbar-bg: color-mix(in srgb, var(--note-bg) 96%, var(--app-bg-primary));
+  --workspace-tertiary-bg: color-mix(in srgb, var(--note-muted) 92%, var(--app-bg-tertiary));
+  --workspace-text-primary: color-mix(in srgb, var(--note-ink) 90%, var(--app-text-primary));
+  --workspace-text-secondary: color-mix(in srgb, var(--note-secondary) 90%, var(--app-text-secondary));
+  --workspace-text-tertiary: color-mix(in srgb, var(--note-secondary) 86%, var(--app-text-secondary));
+  --workspace-border: color-mix(in srgb, var(--note-border) 90%, var(--app-border));
+  --workspace-accent: color-mix(in srgb, var(--note-accent) 94%, var(--app-accent));
+  --workspace-accent-soft: color-mix(in srgb, var(--note-accent-soft) 92%, var(--app-accent-soft));
+}
+
+.workspace-shell.workspace-theme-linked .workspace-nav-rail,
+.workspace-shell.workspace-theme-linked .workspace-sidebar,
+.workspace-shell.workspace-theme-linked .workspace-columns,
+.workspace-shell.workspace-theme-linked .workspace-toolbar,
+.workspace-shell.workspace-theme-linked .workspace-todo {
+  --bg-primary: var(--workspace-toolbar-bg);
+  --bg-secondary: var(--workspace-nav-bg);
+  --bg-tertiary: var(--workspace-tertiary-bg);
+  --text-primary: var(--workspace-text-primary);
+  --text-secondary: var(--workspace-text-secondary);
+  --text-tertiary: var(--workspace-text-tertiary);
+  --border: var(--workspace-border);
+  --accent: var(--workspace-accent);
+  --accent-soft: var(--workspace-accent-soft);
+}
+
+.workspace-shell.workspace-theme-linked .workspace-nav-rail {
+  --bg-primary: var(--workspace-toolbar-bg);
+}
+
+.workspace-shell.workspace-theme-linked .workspace-sidebar {
+  --bg-primary: var(--workspace-sidebar-bg);
+  --bg-secondary: var(--workspace-sidebar-bg);
+}
+
+/* 待办工作区的任务列等价于目录侧栏：只换侧栏底色，主内容列仍用工具栏底色，
+   保住两列的层次（不加这条会两级同色，边界消失）。 */
+.workspace-shell.workspace-theme-linked .workspace-todo-list {
+  --bg-secondary: var(--workspace-sidebar-bg);
+}
+
+/* AI 回答使用 Tailwind Typography 的独立灰阶，需显式映射回阅读主题。 */
+.ai-ask-panel .prose {
+  --tw-prose-body: var(--note-ink);
+  --tw-prose-headings: var(--note-ink);
+  --tw-prose-links: var(--note-accent);
+  --tw-prose-bold: var(--note-ink);
+  --tw-prose-counters: var(--note-secondary);
+  --tw-prose-bullets: var(--note-secondary);
+  --tw-prose-hr: var(--note-border);
+  --tw-prose-quotes: var(--note-secondary);
+  --tw-prose-quote-borders: var(--note-border);
+  --tw-prose-captions: var(--note-tertiary);
+  --tw-prose-code: var(--note-code-string);
+  --tw-prose-pre-code: var(--note-ink);
+  --tw-prose-pre-bg: var(--note-code-bg);
+}

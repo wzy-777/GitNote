@@ -1,0 +1,166 @@
+/* 移动端只通过 shell 类名作用，避免影响桌面工作区样式。 */
+.mobile-workspace-shell {
+  /* 键盘遮挡高度由 platform/keyboard-inset 写入：Android edge-to-edge 下系统不再因键盘缩窗口，
+     壳高度必须自己收到键盘上方（覆盖 JSX 上的 h-[100dvh]），编辑器滚动容器才有正确可视高度。 */
+  height: calc(100dvh - var(--kb-inset, 0px));
+  /* 底部安全区（系统导航栏 / 手势条）：列表页由底部导航内边距消费，编辑器页由编辑器容器消费。 */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg-primary);
+}
+.mobile-workspace-header { min-height: 56px; }
+.mobile-icon-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.mobile-icon-button:hover, .mobile-icon-button:focus-visible { background: var(--bg-secondary); color: var(--text-primary); }
+.mobile-icon-button:disabled { opacity: .45; }
+.mobile-sync-pill {
+  display: inline-flex;
+  max-width: 132px;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mobile-sync-pill.is-synced { color: var(--success); }
+.mobile-sync-pill.is-pending { color: var(--warning); }
+.mobile-sync-pill.is-conflict { color: var(--danger); }
+.mobile-sync-pill.is-offline { color: var(--text-secondary); }
+.mobile-status-dot, .mobile-network-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--text-tertiary); }
+.mobile-status-dot.is-online { background: var(--success); }
+.mobile-list-tabs { gap: 4px; scrollbar-width: none; }
+.mobile-list-tabs::-webkit-scrollbar { display: none; }
+.mobile-list-tab {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.mobile-list-tab.is-active { background: var(--accent-soft); color: var(--accent); }
+.mobile-list-tab:active { transform: scale(.98); }
+.mobile-list-content .workspace-sidebar { width: 100% !important; }
+.mobile-list-content .tree-search-input { font-size: 16px; }
+.mobile-list-content .tree-search-input::placeholder { font-size: 15px; }
+.mobile-bottom-nav { min-height: 64px; }
+.mobile-nav-button {
+  display: flex;
+  min-width: 64px;
+  min-height: 56px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.mobile-nav-button.is-active { color: var(--accent); }
+.mobile-sidebar-pane nav button { min-height: 44px; }
+.mobile-sidebar-pane .tree-file,
+.mobile-sidebar-pane .tree-folder { width: 20px; height: 20px; }
+.mobile-sidebar-pane .tree-create-trigger { width: 44px; height: 44px; }
+/* 编辑器工具栏在手机上收成一行：标题吃掉剩余宽度，视图切换与「⋯」贴右端。
+   `flex: 1 1 0` 让换行只取决于右组宽度——标题再长也只截断，不会把右组挤到第二行；
+   只有保存失败需要整行说明时（右组多出 role="status"），才退回上下两行。 */
+.mobile-editor-pane .workspace-toolbar { min-height: 44px; flex-wrap: wrap; gap: 4px; padding: 4px 8px; }
+.mobile-editor-pane .workspace-toolbar > div:first-child { flex: 1 1 0; width: auto; min-width: 0; }
+.mobile-editor-pane .workspace-toolbar > div:last-child { flex: 0 1 auto; width: auto; min-width: 0; justify-content: flex-start; overflow: visible; }
+.mobile-editor-pane .workspace-toolbar > div:last-child > div { flex-wrap: nowrap; gap: 2px; }
+.mobile-editor-pane .workspace-toolbar:has(> div:last-child > span[role="status"]) > div:first-child,
+.mobile-editor-pane .workspace-toolbar:has(> div:last-child > span[role="status"]) > div:last-child { flex: 0 0 100%; width: 100%; }
+/* 保存失败要能读全：让错误信息在右组里独占一行（右组同时启用换行），
+   不再和视图切换、⋯ 抢那点宽度被省略号截断。 */
+.mobile-editor-pane .workspace-toolbar:has(> div:last-child > span[role="status"]) > div:last-child { flex-wrap: wrap; }
+.mobile-editor-pane .workspace-toolbar > div:last-child > span[role="status"] { flex-basis: 100%; min-width: 0; align-items: flex-start; }
+.mobile-editor-pane .workspace-toolbar [role="tablist"] button { width: 36px; justify-content: center; padding: 0; }
+.mobile-editor-pane .workspace-toolbar [role="tablist"] .mode-tab-label { display: none; }
+.mobile-editor-pane .workspace-toolbar .inline-flex { width: 36px; height: 36px; }
+/* 标题输入框跟随剩余宽度（自身仍按内容伸缩），行高抬到 36px 只为触控更好点 */
+.mobile-editor-pane .workspace-toolbar > div:first-child > div:first-child { flex: 1 1 auto; min-width: 0; }
+.mobile-editor-pane .note-title-input { max-width: 100%; min-height: 36px; }
+.mobile-editor-pane .workspace-toolbar #note-title-error { max-width: 100%; }
+/* 格式工具栏只横向滑动：tooltip 内联挂在按钮下方（absolute），会撑出 27px 纵向滚动区，
+   手机上竖划就会误滚工具栏；滑轨也一并隐藏，和列表标签页、冲突分页签保持一致。 */
+.mobile-editor-pane .format-toolbar { height: auto; min-height: 48px; gap: 0; padding: 4px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.mobile-editor-pane .format-toolbar::-webkit-scrollbar { display: none; }
+.mobile-editor-pane .format-toolbar > div { flex-shrink: 0; gap: 0; }
+.mobile-editor-pane .format-toolbar button,
+.mobile-editor-pane .format-toolbar label { width: 36px; height: 36px; }
+.mobile-editor-pane .format-toolbar .relative > button { min-width: 36px; min-height: 36px; white-space: nowrap; padding: 0 4px; font-size: 11px; }
+.mobile-editor-pane .note-outline-floating { left: auto; right: 12px; }
+.mobile-editor-pane .note-outline-floating-trigger { width: 40px; height: 40px; }
+.mobile-editor-pane .note-outline-floating-panel { left: auto; right: 0; }
+.mobile-editor-pane .note-preview-pane { padding: 16px; }
+/* 编辑器页没有底部导航，正文滚动容器必须自己避开系统导航栏（背景仍铺满，避免主题色带），
+   并在滚动到底时留一段呼吸位。 */
+.mobile-editor-pane .cm-editor .cm-content,
+.mobile-editor-pane .cm-soft-render-shell .cm-editor .cm-content { padding-bottom: calc(var(--safe-bottom) + 1.5rem); }
+.mobile-editor-pane .note-preview-pane,
+.mobile-editor-pane .rich-text-scroll { padding-bottom: calc(16px + var(--safe-bottom)); }
+.mobile-editor-pane .editor-status-bar { min-height: calc(2rem + var(--safe-bottom)); padding-bottom: var(--safe-bottom); }
+
+/* 移动端把核心覆盖层统一成全屏工作面；桌面壳不加载这些规则。 */
+@media (max-width: 767px) {
+  /* 全屏工作面同样让出键盘高度：键盘未弹起时 --kb-inset 为 0，行为与之前一致。 */
+  [data-mobile-overlay] { align-items: stretch; justify-content: stretch; padding: env(safe-area-inset-top) 0 var(--kb-inset, 0px); }
+  [data-mobile-overlay] > [role="dialog"] { width: 100vw; height: 100%; margin: 0; border-radius: 0; }
+  [data-mobile-overlay="palette"] { align-items: stretch; }
+  [data-modal-sheet] { align-items: flex-end; padding-bottom: var(--kb-inset, 0px); }
+  [data-modal-sheet] > [role="dialog"] { max-height: 92dvh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .mobile-workspace-shell .ai-ask-panel { position: fixed; inset: 0; z-index: 70; width: 100dvw; height: calc(100dvh - var(--kb-inset, 0px)); border-left: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  .history-panel-body { flex-direction: column; }
+  .history-panel-body > ul { width: 100% !important; max-height: 34dvh; border-right: 0; border-bottom: 1px solid var(--border); }
+  .history-panel-body > section { border-left: 0; }
+  .graph-panel-body { flex-direction: column; }
+  .graph-panel-body > section { width: 100% !important; max-height: 30dvh; border-right: 0; border-left: 0; border-bottom: 1px solid var(--border); }
+  .graph-panel-body > section:last-child { max-height: none; border-bottom: 0; }
+
+  /* 冲突面板：桌面三栏并排在手机宽度下不可读，移动端改为分页签单栏 + 底部操作条。
+     操作条要自己让出系统导航栏安全区（弹窗挂在移动壳内，沿用壳上的 --safe-bottom）。 */
+  .conflict-mobile-body .conflict-mobile-actions {
+    padding-bottom: calc(0.5rem + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+  /* 分页签已经标出当前栏，合并结果栏不必再重复一次标题 */
+  .conflict-mobile-body .conflict-merge-header { display: none; }
+  .conflict-file-tabs { scrollbar-width: none; }
+  .conflict-file-tabs::-webkit-scrollbar { display: none; }
+
+  /* iOS/WebKit 在聚焦字号小于 16px 的可编辑控件时会把整个 WebView 自动放大（并按失焦后
+     不还原的缩放状态保留），移动壳因此左右两侧被裁切。移动端统一抬高可编辑控件的字号下限，
+     从源头避免聚焦缩放；字号本身仍由各控件样式决定，只有低于 16px 时才会被抬到 16px。 */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  /* 正文编辑器保留用户的排版字号偏好，但移动端不低于 16px */
+  .cm-editor .cm-content[contenteditable="true"],
+  .rich-text-editor .ProseMirror[contenteditable="true"] {
+    font-size: max(16px, var(--note-font-size, 15px));
+  }
+  .note-title-input { font-size: 16px; }
+}

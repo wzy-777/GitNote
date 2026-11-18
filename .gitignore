@@ -1,0 +1,87 @@
+# ============================================================
+# GitNote .gitignore
+# 原则：只忽略本机/可再生产物；源码、文档、锁文件、CA 证书必须入库。
+# 注意：docs/screenshots/ 是 README 引用的交付截图，不要忽略。
+# ============================================================
+
+# ---------- 依赖与包管理 ----------
+node_modules/
+.pnpm-store/
+
+# ---------- 构建产物 ----------
+dist/
+android-dist/
+src-tauri/target/
+*.apk
+*.aab
+*.ipa
+
+# ---------- 构建缓存 ----------
+.vite/
+.eslintcache
+/*.tsbuildinfo
+
+# ---------- 测试与覆盖率 ----------
+test-results/
+playwright-report/
+blob-report/
+/coverage/
+/lcov.info
+/cobertura.xml
+/tarpaulin-report.*
+*.profraw
+*.profdata
+
+# ---------- 日志与临时文件 ----------
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+*.rs.bk
+
+# ---------- 本地环境变量与签名密钥（绝不提交） ----------
+# Vite 的 .env.local / .env.*.local 只存本机覆盖值；.env 可保留为共享默认值
+/.env*.local
+*.jks
+*.keystore
+**/local.properties
+**/key.properties
+**/keystore.properties
+AuthKey_*.p8
+src-tauri/gen/apple/*.p12
+src-tauri/gen/apple/*.mobileprovision
+
+# ---------- Android 原生工程本地产物 ----------
+**/.kotlin/
+**/.idea/
+*.iml
+
+# ---------- iOS / macOS 原生工程本地产物 ----------
+src-tauri/gen/apple/Pods/
+src-tauri/gen/apple/*.xcworkspace/
+
+# ---------- 编辑器 / IDE ----------
+/.vscode/
+*.swp
+*.swo
+*~
+
+# ---------- 操作系统垃圾文件 ----------
+.DS_Store
+._*
+Thumbs.db
+[Dd]esktop.ini
+
+# ---------- 本地工具与数据 ----------
+# 设计工具（impeccable）本地产物
+.impeccable/
+# Claude Code 本地配置
+.claude/
+# 本地截图/调试输出（交付截图在 docs/screenshots/）
+/.screenshots/
+# 本地笔记仓库数据，绝不提交
+/local-repos/
+# 本地 AI 协作说明（按需本地维护）
+/AGENTS.md
+/CLAUDE.md

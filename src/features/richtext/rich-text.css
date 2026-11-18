@@ -1,0 +1,256 @@
+/* 真富文本编辑器（TipTap）排版：引用 note token，随阅读主题切换 */
+.rich-text-editor .ProseMirror {
+  outline: none;
+  min-height: 100%;
+  color: var(--note-ink);
+  font-family: var(--note-body-font);
+  font-size: var(--note-font-size);
+  line-height: var(--note-line-height);
+  caret-color: var(--note-accent);
+}
+.rich-text-editor .rich-text-scroll .ProseMirror {
+  max-width: var(--note-reading-width);
+  margin-inline: auto;
+}
+.rich-text-editor .ProseMirror > * + * {
+  margin-top: 0.5em;
+}
+.rich-text-editor .ProseMirror h1,
+.rich-text-editor .ProseMirror h2,
+.rich-text-editor .ProseMirror h3,
+.rich-text-editor .ProseMirror h4,
+.rich-text-editor .ProseMirror h5,
+.rich-text-editor .ProseMirror h6 {
+  font-weight: 700;
+  color: var(--note-ink);
+  line-height: 1.3;
+}
+.rich-text-editor .ProseMirror h1 { font-size: 1.7rem; margin: 0.6em 0 0.3em; }
+.rich-text-editor .ProseMirror h2 { font-size: 1.35rem; margin: 0.6em 0 0.3em; }
+.rich-text-editor .ProseMirror h3 { font-size: 1.12rem; margin: 0.6em 0 0.3em; }
+.rich-text-editor .ProseMirror h4 { font-size: 1rem; margin: 0.6em 0 0.3em; }
+.rich-text-editor .ProseMirror h5 { font-size: 0.95rem; margin: 0.6em 0 0.3em; }
+.rich-text-editor .ProseMirror h6 { font-size: 0.875rem; margin: 0.6em 0 0.3em; color: var(--note-secondary); }
+.rich-text-editor .ProseMirror p { margin: 0.4em 0; }
+.rich-text-editor .ProseMirror ul { list-style: disc; padding-left: 1.4rem; }
+.rich-text-editor .ProseMirror ol { list-style: decimal; padding-left: 1.4rem; }
+.rich-text-editor .ProseMirror li { margin: 0.15em 0; }
+.rich-text-editor .ProseMirror blockquote {
+  border-left: 3px solid var(--note-accent);
+  padding-left: 1rem;
+  color: var(--note-secondary);
+  margin: 0.5em 0;
+}
+.rich-text-editor .ProseMirror code {
+  font-family: var(--note-code-font);
+  background: var(--note-code-bg);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.rich-text-editor .ProseMirror pre code { background: none; padding: 0; }
+/* 代码块语法高亮：与 Markdown 预览（.markdown-code-block）同一套 hljs 语义配色 */
+.rich-text-editor .ProseMirror pre code .hljs-comment,
+.rich-text-editor .ProseMirror pre code .hljs-quote { color: var(--note-code-comment); font-style: italic; }
+.rich-text-editor .ProseMirror pre code .hljs-keyword,
+.rich-text-editor .ProseMirror pre code .hljs-selector-tag,
+.rich-text-editor .ProseMirror pre code .hljs-literal,
+.rich-text-editor .ProseMirror pre code .hljs-type { color: var(--note-code-keyword); }
+.rich-text-editor .ProseMirror pre code .hljs-title,
+.rich-text-editor .ProseMirror pre code .hljs-function,
+.rich-text-editor .ProseMirror pre code .hljs-title.function_ { color: var(--note-code-function); }
+.rich-text-editor .ProseMirror pre code .hljs-string,
+.rich-text-editor .ProseMirror pre code .hljs-name,
+.rich-text-editor .ProseMirror pre code .hljs-attribute { color: var(--note-code-string); }
+.rich-text-editor .ProseMirror pre code .hljs-number,
+.rich-text-editor .ProseMirror pre code .hljs-symbol,
+.rich-text-editor .ProseMirror pre code .hljs-bullet { color: var(--note-code-number); }
+.rich-text-editor .ProseMirror pre code .hljs-built_in,
+.rich-text-editor .ProseMirror pre code .hljs-variable,
+.rich-text-editor .ProseMirror pre code .hljs-template-variable { color: var(--note-code-var); }
+.rich-text-editor .ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--note-border);
+  margin: 1em 0;
+}
+.rich-text-editor .ProseMirror .ProseMirror-selectednode {
+  outline: 2px solid var(--note-accent);
+  border-radius: 4px;
+}
+.rich-text-editor .ProseMirror img {
+  max-width: 100%;
+  border-radius: 6px;
+  margin: 0.5rem 0;
+}
+.rich-text-editor .ProseMirror table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+.rich-text-editor .ProseMirror th,
+.rich-text-editor .ProseMirror td {
+  border: 1px solid var(--note-border);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.rich-text-editor .ProseMirror th {
+  background: var(--note-surface);
+  font-weight: 600;
+}
+.rich-text-editor .ProseMirror .selectedCell:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--note-accent) 18%, transparent);
+  pointer-events: none;
+}
+.rich-text-editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background: var(--note-accent);
+  pointer-events: none;
+}
+.rich-text-editor .ProseMirror .wiki-link {
+  color: var(--note-accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.rich-text-editor .ProseMirror .wiki-link:hover {
+  background: var(--note-accent-soft);
+}
+.rich-text-editor .ProseMirror .link-mark {
+  color: var(--note-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.rich-text-editor .ProseMirror .link-mark:hover {
+  background: var(--note-accent-soft);
+}
+/* ── 任务列表 ─────────────────────────────────────────────────────────
+   勾选框本体（尺寸 / 圆角 / 描边 / 对勾取色）在 styles/note-task-check.css，与 Markdown
+   软渲染、只读预览、打印共用一套绘制；这里只管任务项的排版。
+   NodeView 里 li 只有 data-checked（data-type 只出现在静态 HTML），所以统一按「taskList 的
+   直系子项」选择；行内间距交给内容区的 padding-left，不留「复选框右侧点不进去」的死区。 */
+.rich-text-editor .ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li {
+  display: flex;
+  align-items: flex-start;
+  padding: 0.15em 0;
+}
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li > label {
+  display: block;
+  flex: 0 0 auto;
+  /* 与首行文字中线对齐（字号可调，所以按 em 计算） */
+  margin-top: calc((1em * var(--note-line-height) - var(--note-check-size)) / 2);
+  user-select: none;
+  line-height: 0;
+}
+/* 共享样式里勾选框是行内元素（软渲染 / 预览与文字同行）；任务项这里是 flex 行，改回块级 */
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li input[type="checkbox"] {
+  display: block;
+  vertical-align: baseline;
+}
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 0.6em;
+}
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li > div > p {
+  margin: 0;
+}
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li[data-checked="true"] > div {
+  text-decoration: line-through;
+  color: var(--note-tertiary);
+}
+/* 空任务项占位：空段落里只有一个 trailing <br>，用 :has 精确命中，避免正文段落也出现提示。
+   float + height:0 让光标与占位文字重叠在同一行首（与主流编辑器占位实现一致）。 */
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li > div > p:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: var(--task-placeholder, "");
+  float: left;
+  height: 0;
+  color: var(--note-tertiary);
+  pointer-events: none;
+}
+/* 嵌套任务列表补缩进：外层 ul 的 padding 已被清零，内层不补会与父项文字齐平；
+   父项内容区自带 0.6em 缩进，这里补差额到 1.4rem，与嵌套无序列表的层级感一致 */
+.rich-text-editor .ProseMirror ul[data-type="taskList"] > li ul[data-type="taskList"] {
+  padding-left: calc(1.4rem - 0.6em);
+}
+.rich-text-editor .ProseMirror .tag-mark {
+  color: var(--note-accent);
+  background: var(--note-accent-soft);
+  border-radius: 4px;
+  padding: 0 0.25em;
+}
+
+/* ── 字符级样式（字体 / 字号 / 颜色 / 高亮） ─────────────────────────────
+   派生公式与取值理由见 docs/RICHTEXT_FORMATTING_PLAN.md §3.3；比例常量必须与
+   utils/textStyles.ts 的 TEXT_COLOR_MIX(0.78) / MARK_ALPHA(0.30) 保持一致
+   （utils/textStyles.contrast.test.ts 会同时校验公式与对比度）。
+   刻意不加作用域：样式面板 portal 到 body、打印页也不在 .rich-text-editor 内，
+   两处都要命中同一套规则；取值取自最近一层的 --note-* token（主题表面提供，:root 兜底）。 */
+
+.rt-font-sans { font-family: var(--note-body-font-sans); }
+.rt-font-serif { font-family: var(--note-body-font-serif); }
+.rt-font-mono { font-family: var(--note-code-font); }
+
+.rt-size-sm { font-size: 0.875em; }
+.rt-size-lg { font-size: 1.25em; }
+.rt-size-xl { font-size: 1.5em; }
+
+/* 不支持 color-mix 的旧 WebView 兜底：直接用语义 token（forest / solar 下略低于 AA，但不丢样式） */
+.rt-fg-accent { color: var(--note-accent); }
+.rt-fg-success { color: var(--note-success); }
+.rt-fg-warning { color: var(--note-warning); }
+.rt-fg-danger { color: var(--note-danger); }
+.rt-fg-muted { color: var(--note-secondary); }
+
+/* <mark> 的 UA 默认色（MarkText）必须覆盖，否则暗色主题下高亮里的文字会变黑 */
+.rt-mark-yellow,
+.rt-mark-green,
+.rt-mark-blue,
+.rt-mark-pink,
+.rt-mark-gray {
+  background-color: var(--note-muted);
+  color: inherit;
+}
+
+@supports (color: color-mix(in oklab, red, blue)) {
+  .rt-fg-accent { color: color-mix(in oklab, var(--note-accent) 78%, var(--note-ink)); }
+  .rt-fg-success { color: color-mix(in oklab, var(--note-success) 78%, var(--note-ink)); }
+  .rt-fg-warning { color: color-mix(in oklab, var(--note-warning) 78%, var(--note-ink)); }
+  .rt-fg-danger { color: color-mix(in oklab, var(--note-danger) 78%, var(--note-ink)); }
+  .rt-fg-muted { color: color-mix(in oklab, var(--note-secondary) 78%, var(--note-ink)); }
+
+  .rt-mark-yellow { background-color: color-mix(in oklab, var(--note-warning) 30%, transparent); }
+  .rt-mark-green { background-color: color-mix(in oklab, var(--note-success) 30%, transparent); }
+  .rt-mark-blue { background-color: color-mix(in oklab, var(--note-accent) 30%, transparent); }
+  .rt-mark-pink { background-color: color-mix(in oklab, var(--note-danger) 30%, transparent); }
+  .rt-mark-gray { background-color: color-mix(in oklab, var(--note-secondary) 30%, transparent); }
+}
+
+/* 打印 / PDF：A4 为浅色纸面，若阅读主题是暗色系，派生色会算出「暗底暗字」。
+   这里在 PDF 预览作用域内自带一份浅色基线 token（与 .pdf-export-root 的浅色覆盖一致），
+   使暗色主题下选的高亮与文字色在打印页上仍然可读。 */
+.pdf-export-root {
+  --note-bg: #ffffff;
+  --note-ink: #1f2937;
+  --note-secondary: #4b5563;
+  --note-accent: #3f6fe5;
+  --note-success: #1a7f37;
+  --note-warning: #9a6700;
+  --note-danger: #cf222e;
+}
