@@ -1,6 +1,6 @@
 /* global Buffer, console */
 // 生成与桌面端视觉一致的移动端应用图标（Android / iOS）。
-// 桌面端图标是唯一基准：品牌蓝 #3F6FE5 圆角方底 + 白色几何 N（几何取自 src-tauri/icons/icon.svg）。
+// 桌面端图标是唯一基准：品牌蓝 #3F6FE5 圆角方底 + 白色几何 G（几何取自 src-tauri/icons/icon.svg）。
 // 用法：node scripts/generate-mobile-icons.mjs
 // 输出：src-tauri/icons/{android,ios}（图标源）与 src-tauri/gen/{android,apple}（实际构建资源）。
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -15,20 +15,19 @@ const WHITE = [255, 255, 255];
 // --- 桌面 icon.svg 的几何（1024 坐标系） ---
 const CANVAS = 1024;
 const RECT = { x0: 24, y0: 24, x1: 1000, y1: 1000, r: 232 };
-const STROKE = 150;
-const SEGMENTS = [
-  [[336, 324], [336, 700]],
-  [[688, 324], [688, 700]],
-  [[336, 324], [688, 700]],
-];
-const N_WIDTH = 502;
-const N_CX = 512;
-const N_CY = 512;
+const STROKE = 110;
+// G 字标：圆心即画布中心，右上角留出 60° 缺口；横杠从右侧圆心高度收进圆心。
+const G_RADIUS = 235;
+const G_GAP_START = -Math.PI / 3;
+const G_CX = 512;
+const G_CY = 512;
+const G_BAR = [[G_CX, G_CY], [G_CX + G_RADIUS, G_CY]];
+const G_WIDTH = G_RADIUS * 2 + STROKE;
 const BLUE_SQUARE = RECT.x1 - RECT.x0;
 // 自适应图标可见区域为 108dp 前景层中央的 72dp 安全区。
 const SAFE_ZONE = 72 / 108;
-const N_TO_SQUARE = N_WIDTH / BLUE_SQUARE;
-const FG_N_RATIO = N_TO_SQUARE * SAFE_ZONE;
+const G_TO_SQUARE = G_WIDTH / BLUE_SQUARE;
+const FG_G_RATIO = G_TO_SQUARE * SAFE_ZONE;
 const SS = 4;
 
 function distanceToSegment(px, py, ax, ay, bx, by) {
@@ -56,22 +55,31 @@ function inCircle(x, y, size) {
   return Math.hypot(x - r, y - r) <= r;
 }
 
-function inN(x, y, size, scale) {
-  const radius = (STROKE * scale) / 2;
-  for (const [a, b] of SEGMENTS) {
-    const ax = (a[0] - N_CX) * scale + size / 2;
-    const ay = (a[1] - N_CY) * scale + size / 2;
-    const bx = (b[0] - N_CX) * scale + size / 2;
-    const by = (b[1] - N_CY) * scale + size / 2;
-    if (distanceToSegment(x, y, ax, ay, bx, by) <= radius) {
-      return true;
-    }
+function distanceToArc(px, py, cx, cy, radius) {
+  const dx = px - cx;
+  const dy = py - cy;
+  const angle = Math.atan2(dy, dx);
+  // 缺口位于右上角（-60°..0°）；缺口内取到两端圆头的最短距离。
+  if (!(angle > G_GAP_START && angle < 0)) {
+    return Math.abs(Math.hypot(dx, dy) - radius);
   }
-  return false;
+  return Math.min(
+    Math.hypot(px - cx, py - (cy - radius)),
+    Math.hypot(px - (cx + radius), py - cy),
+  );
+}
+
+function inG(x, y, size, scale) {
+  const px = (x - size / 2) / scale + G_CX;
+  const py = (y - size / 2) / scale + G_CY;
+  return (
+    distanceToArc(px, py, G_CX, G_CY, G_RADIUS) <= STROKE / 2 ||
+    distanceToSegment(px, py, G_BAR[0][0], G_BAR[0][1], G_BAR[1][0], G_BAR[1][1]) <= STROKE / 2
+  );
 }
 
 function render(size, kind) {
-  const scale = kind === "fg" ? (FG_N_RATIO * size) / N_WIDTH : size / CANVAS;
+  const scale = kind === "fg" ? (FG_G_RATIO * size) / G_WIDTH : size / CANVAS;
   const rgba = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py += 1) {
     for (let px = 0; px < size; px += 1) {
@@ -84,7 +92,7 @@ function render(size, kind) {
           const x = px + (sx + 0.5) / SS;
           const y = py + (sy + 0.5) / SS;
           let color = null;
-          if (inN(x, y, size, scale)) {
+          if (inG(x, y, size, scale)) {
             color = WHITE;
           } else if (kind === "fg") {
             color = null;
