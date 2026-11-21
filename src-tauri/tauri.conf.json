@@ -52,7 +52,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBEMTMyMDNCRDA1Mzc1QjIKUldTeWRWUFFPeUFURGVpaU5ydTJTSDQ4Z3JSclF5c0lSU3RvdE1HVklUanBVa3NrUm9jdFR1U1cK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFEMzUwODU0NUU1RTIwREQKUldUZElGNWVWQWcxSFJQS254azV2bi9jRDJBMmNrQXJuNlF0UThmNEhRaEFlQ1ZEbkJQVURrVlMK",
       "endpoints": [
         "https://github.com/wzy-777/GitNote/releases/latest/download/latest.json"
       ],
