@@ -22,6 +22,3 @@ pub mod repo_rewrite;
 pub mod repo_size;
 pub(crate) mod restore_files;
 pub mod task_files;
-pub mod trash_files;
-pub(crate) mod trash_id;
-pub(crate) mod trash_manifest;

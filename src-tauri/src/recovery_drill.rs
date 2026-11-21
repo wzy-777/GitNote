@@ -1,6 +1,6 @@
 //! 故障恢复演练：把「数据安全」关键场景固化为可重复运行的自动化测试。
 //!
-//! 覆盖场景：保存失败、误删（回收站）、仓库损坏 + 从备份恢复。
+//! 覆盖场景：保存失败、误删（从 Git 历史恢复）、仓库损坏 + 从备份恢复。
 //! 对应文档见 `docs/INCIDENT_RECOVERY.md`。
 
 #[cfg(test)]
@@ -18,7 +18,7 @@ mod tests {
     use crate::repositories::git_backend::GitBackend;
     use crate::repositories::repo_maintenance::RepoMaintenanceBackend;
     use crate::services::backup_service::{self, BackupOptions};
-    use crate::services::{note_service, restore_service, trash_service};
+    use crate::services::{history_service, note_service, restore_service};
 
     fn init_repo(path: &Path) {
         let repo = git2::Repository::init(path).unwrap();
@@ -28,9 +28,14 @@ mod tests {
     }
 
     fn commit_all(path: &Path, message: &str) {
+        let _ = commit_all_id(path, message);
+    }
+
+    fn commit_all_id(path: &Path, message: &str) -> String {
         Git2Backend
             .commit_all(path.to_str().unwrap(), message)
-            .unwrap();
+            .unwrap()
+            .expect("演练仓库应有待提交内容")
     }
 
     fn set_writable(path: &Path, writable: bool) {
@@ -66,9 +71,9 @@ mod tests {
         );
     }
 
-    /// 场景：误删笔记后可从回收站恢复，内容与路径保持不变。
+    /// 场景：误删已提交的笔记后，可从 Git 历史恢复，内容与路径保持不变。
     #[test]
-    fn drill_deleted_note_restores_from_trash() {
+    fn drill_deleted_note_restores_from_git_history() {
         let repo = tempdir().unwrap();
         init_repo(repo.path());
         note_service::create_note(
@@ -78,12 +83,11 @@ mod tests {
             Some("precious"),
         )
         .unwrap();
+        let commit = commit_all_id(repo.path(), "init");
         note_service::delete_note(repo.path(), "notes/a.md").unwrap();
         assert!(!repo.path().join("notes/a.md").exists());
 
-        let items = trash_service::list_trash(repo.path()).unwrap();
-        let item = items.iter().find(|item| item.path == "notes/a.md").unwrap();
-        trash_service::restore_trash_item(repo.path(), &item.id).unwrap();
+        history_service::restore_file(&Git2Backend, repo.path(), "notes/a.md", &commit).unwrap();
         assert_eq!(
             note_service::read_note(repo.path(), "notes/a.md")
                 .unwrap()

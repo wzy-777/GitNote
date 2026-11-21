@@ -22,7 +22,7 @@ const LOSS_LABEL_KEYS: Record<ConversionLoss, TranslationKey> = {
   inlineStyle: "richtext.convertLossInlineStyle",
 };
 
-/** 转换为富文本前的确认对话框：逐项列出将丢失的内容，并说明回收站/Git 提交回滚保障。Esc 取消、Enter 确认。 */
+/** 转换为富文本前的确认对话框：逐项列出将丢失的内容，并说明 Git 提交回滚保障。Esc 取消、Enter 确认。 */
 export function ConvertNoteDialog({ open, losses, converting = false, onCancel, onConfirm }: ConvertNoteDialogProps) {
   const { t } = useTranslation();
   return (

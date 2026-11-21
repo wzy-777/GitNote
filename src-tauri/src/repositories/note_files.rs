@@ -3,8 +3,10 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 use crate::domain::error::AppError;
+use crate::domain::note::is_note_file;
+use crate::domain::path::to_slash;
 use crate::repositories::asset_files;
-use crate::repositories::trash_files;
+use crate::repositories::file_storage::is_hidden;
 
 /// 仓库相对路径校验：拒绝空、绝对路径、`..`、以 `.` 开头的路径段（路径穿越防御）。
 pub fn validate_rel_path(rel: &str) -> Result<PathBuf, AppError> {
@@ -137,8 +139,75 @@ pub fn move_note(root: &Path, from: &str, to: &str) -> Result<(), AppError> {
     fs::rename(&src, &dst).map_err(|err| AppError::io_context("移动失败", &src, err))
 }
 
-/// 转换笔记类型：写入新扩展名文件后，原文件软删除移入回收站（可恢复，P0 数据安全），
-/// 不再直接 `remove_file`（内容已由前端转换好）。
+/// 永久删除单篇笔记（不进入回收站）。
+pub fn delete_note(root: &Path, rel: &str) -> Result<(), AppError> {
+    let target = resolve_within_root(root, &validate_rel_path(rel)?)?;
+    if !target.is_file() {
+        return Err(AppError::NoteNotFound(rel.to_string()));
+    }
+    fs::remove_file(&target).map_err(|err| AppError::io_context("删除失败", &target, err))
+}
+
+/// 永久删除目录及其中的全部笔记（不进入回收站）。
+/// 目录内存在附件等非笔记文件时拒绝删除，避免永久误删用户数据。
+pub fn delete_folder(root: &Path, rel: &str) -> Result<(), AppError> {
+    let target = resolve_within_root(root, &validate_rel_path(rel)?)?;
+    if !target.is_dir() {
+        return Err(AppError::NoteNotFound(rel.to_string()));
+    }
+    ensure_only_note_files(&target)?;
+    fs::remove_dir_all(&target).map_err(|err| AppError::io_context("删除目录失败", &target, err))
+}
+
+/// 目录（含子目录）内存在「非笔记且非隐藏」条目（含符号链接）时拒绝删除；
+/// 错误消息最多列出前几个文件名。隐藏文件（如 `.DS_Store`）除外，避免 macOS 误伤。
+fn ensure_only_note_files(dir: &Path) -> Result<(), AppError> {
+    const MAX_LISTED: usize = 3;
+    let mut offenders: Vec<String> = Vec::new();
+    collect_non_note_files(dir, dir, &mut offenders, MAX_LISTED)?;
+    if offenders.is_empty() {
+        return Ok(());
+    }
+    Err(AppError::FolderHasNonNoteFiles(format!(
+        "目录包含非笔记文件，已取消删除（请先移出）：{}",
+        offenders.join("、")
+    )))
+}
+
+fn collect_non_note_files(
+    base: &Path,
+    dir: &Path,
+    out: &mut Vec<String>,
+    max: usize,
+) -> Result<(), AppError> {
+    if out.len() >= max {
+        return Ok(());
+    }
+    let entries = fs::read_dir(dir).map_err(|err| AppError::io_context("列目录失败", dir, err))?;
+    for entry in entries {
+        let entry = entry.map_err(|err| AppError::io_context("列目录失败", dir, err))?;
+        let file_type = entry
+            .file_type()
+            .map_err(|err| AppError::io_context("读取文件类型失败", dir, err))?;
+        let path = entry.path();
+        if is_hidden(&path) {
+            continue;
+        }
+        // 符号链接（含指向祖先的目录链接）不跟随，按非笔记条目计入，拒绝删除以防误删
+        if file_type.is_symlink() || (file_type.is_file() && !is_note_file(&path)) {
+            let shown = path.strip_prefix(base).unwrap_or(&path);
+            out.push(to_slash(shown));
+        } else if file_type.is_dir() {
+            collect_non_note_files(base, &path, out, max)?;
+        }
+        if out.len() >= max {
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
+/// 转换笔记类型：写入新扩展名文件后删除原文件（内容已由前端转换好）。
 pub fn convert_note(root: &Path, from: &str, to: &str, content: &str) -> Result<(), AppError> {
     let src = resolve_within_root(root, &validate_rel_path(from)?)?;
     let dst = resolve_within_root(root, &validate_rel_path(to)?)?;
@@ -150,10 +219,10 @@ pub fn convert_note(root: &Path, from: &str, to: &str, content: &str) -> Result<
             .map_err(|err| AppError::io_context("创建目录失败", parent, err))?;
     }
     fs::write(&dst, content).map_err(|err| AppError::io_context("写入失败", &dst, err))?;
-    // 回收站失败时回滚新文件，避免新旧两份并存造成内容分叉
-    if let Err(err) = trash_files::soft_delete_note(root, from) {
+    // 删除源文件失败时回滚新文件，避免新旧两份并存造成内容分叉
+    if let Err(err) = fs::remove_file(&src) {
         let _ = fs::remove_file(&dst);
-        return Err(err);
+        return Err(AppError::io_context("删除源文件失败", &src, err));
     }
     Ok(())
 }
@@ -236,30 +305,71 @@ mod tests {
     }
 
     #[test]
-    fn convert_replaces_content_and_moves_source_to_trash() {
+    fn convert_replaces_content_and_removes_source() {
         let (_t, root) = setup();
         write_note(&root, "a.md", "# 旧内容").unwrap();
         convert_note(&root, "a.md", "a.gitnote", "{\"type\":\"doc\"}").unwrap();
         assert_eq!(read_note(&root, "a.gitnote").unwrap(), "{\"type\":\"doc\"}");
         assert!(read_note(&root, "a.md").is_err());
-        // 原文件保留在回收站，可恢复
-        let items = trash_files::list(&root).unwrap();
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0].path, "a.md");
-        let restored = trash_files::restore(&root, &items[0].id).unwrap();
-        assert_eq!(restored, "a.md");
-        assert_eq!(read_note(&root, "a.md").unwrap(), "# 旧内容");
+        assert!(!root.join("a.md").exists());
     }
 
     #[test]
-    fn convert_reverse_direction_also_keeps_source_in_trash() {
+    fn convert_reverse_direction_also_removes_source() {
         let (_t, root) = setup();
         write_note(&root, "a.gitnote", "{\"type\":\"doc\"}").unwrap();
         convert_note(&root, "a.gitnote", "a.md", "# 标题").unwrap();
         assert_eq!(read_note(&root, "a.md").unwrap(), "# 标题");
-        let items = trash_files::list(&root).unwrap();
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0].path, "a.gitnote");
+        assert!(!root.join("a.gitnote").exists());
+    }
+
+    #[test]
+    fn delete_note_removes_file_permanently() {
+        let (_t, root) = setup();
+        write_note(&root, "daily/a.md", "# a").unwrap();
+        delete_note(&root, "daily/a.md").unwrap();
+        assert!(!root.join("daily/a.md").exists());
+
+        assert!(matches!(
+            delete_note(&root, "daily/a.md"),
+            Err(AppError::NoteNotFound(_))
+        ));
+    }
+
+    #[test]
+    fn delete_folder_removes_directory_recursively() {
+        let (_t, root) = setup();
+        write_note(&root, "daily/a.md", "# a").unwrap();
+        write_note(&root, "daily/sub/b.md", "# b").unwrap();
+        delete_folder(&root, "daily").unwrap();
+        assert!(!root.join("daily").exists());
+
+        assert!(matches!(
+            delete_folder(&root, "daily"),
+            Err(AppError::NoteNotFound(_))
+        ));
+    }
+
+    #[test]
+    fn delete_folder_refuses_non_note_files() {
+        let (_t, root) = setup();
+        write_note(&root, "daily/a.md", "# a").unwrap();
+        fs::write(root.join("daily/pic.png"), b"png").unwrap();
+        assert!(matches!(
+            delete_folder(&root, "daily"),
+            Err(AppError::FolderHasNonNoteFiles(_))
+        ));
+        assert!(root.join("daily/a.md").exists());
+        assert!(root.join("daily/pic.png").exists());
+    }
+
+    #[test]
+    fn delete_folder_allows_hidden_files() {
+        let (_t, root) = setup();
+        write_note(&root, "daily/a.md", "# a").unwrap();
+        fs::write(root.join("daily/.DS_Store"), b"x").unwrap();
+        delete_folder(&root, "daily").unwrap();
+        assert!(!root.join("daily").exists());
     }
 
     #[test]

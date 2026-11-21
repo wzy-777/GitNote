@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode, type RefObject } from "react";
-import { Clock, FolderTree, GitGraph, Hash, List, ListTodo, Settings, Star, Trash2, type LucideIcon } from "lucide-react";
+import { Clock, FolderTree, GitGraph, Hash, List, ListTodo, Settings, Star, type LucideIcon } from "lucide-react";
 import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
 import { useSync } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure } from "@/features/sync/utils/status";
@@ -101,7 +101,6 @@ const MOBILE_LIST_TITLES: Record<SidebarTab, TranslationKey> = {
   favorites: "app.favorites",
   todo: "todo.title",
   tags: "wiki.tags",
-  trash: "trash.title",
 };
 
 function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, editor, sidebar, repoPath }: { showEditor: boolean; sidebarTab: SidebarTab; setSidebarTab: (tab: SidebarTab) => void; onOpenGraph: () => void; editor: ReactNode; sidebar: ReactNode; repoPath: string | null }) {
@@ -170,7 +169,6 @@ function MobileListTabs({ active, onChange, onOpenGraph }: { active: SidebarTab;
     { id: "favorites", label: t("app.favorites"), icon: Star },
     { id: "todo", label: t("todo.title"), icon: ListTodo },
     { id: "tags", label: t("wiki.tags"), icon: Hash },
-    { id: "trash", label: t("trash.title"), icon: Trash2 },
     { id: "graph", label: t("graph.title"), icon: GitGraph },
   ];
   return (

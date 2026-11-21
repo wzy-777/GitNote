@@ -73,7 +73,7 @@ test.describe("可恢复 UI 收口（E3-T5）", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("删除确认：说明进入回收站并提供恢复入口", async ({ page }) => {
+  test("删除确认：提示不可恢复并确认删除", async ({ page }) => {
     await openWorkspace(page, baseState());
 
     await page.getByRole("button", { name: "daily", exact: true }).click();
@@ -81,11 +81,11 @@ test.describe("可恢复 UI 收口（E3-T5）", () => {
     await page.getByRole("menuitem", { name: "删除笔记" }).click();
 
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("删除后可在回收站中恢复。");
-    await expect(dialog).toContainText("恢复入口：侧边栏「回收站」");
-    await dialog.getByRole("button", { name: "打开回收站" }).click();
+    await expect(dialog).toContainText("删除后无法恢复。");
+    await expect(dialog).not.toContainText("回收站");
+    await dialog.getByRole("button", { name: "删除", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(page.getByText("回收站是空的")).toBeVisible();
+    await expect(page.getByRole("button", { name: "a", exact: true })).toHaveCount(0);
   });
 });
 

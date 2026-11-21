@@ -72,7 +72,7 @@ test.describe("GitNote 桌面核心流程", () => {
     expect(labels.slice(0, 7)).toEqual(["立即同步", "笔记", "待办", "最近", "收藏", "标签", "版本"]);
   });
 
-  test("导航轨：功能组组内 6px / 分组 12px，回收站与设置贴底", async ({ page }) => {
+  test("导航轨：功能组组内 6px / 分组 12px，设置贴底", async ({ page }) => {
     await openWorkspace(page, baseState([{ path: "first.md", content: "# 第一篇" }]));
     const rail = page.locator(".workspace-nav-rail");
     const railBox = await rail.boundingBox();
@@ -86,9 +86,8 @@ test.describe("GitNote 桌面核心流程", () => {
     const gaps = rects.slice(0, -1).map((rect, index) => (rects[index + 1]?.top ?? 0) - rect.bottom);
     // 同步 | 笔记 待办 最近 收藏 标签 | 版本 …：分组处多 6px
     expect(gaps.slice(0, 6)).toEqual([12, 6, 6, 6, 6, 12]);
-    // 「回收站/设置」系统组由 mt-auto 顶到导轨底部：与上一组拉开距离，组内仍 6px
+    // 设置入口由 mt-auto 顶到导轨底部：与版本组拉开距离
     expect(gaps[6]).toBeGreaterThan(12);
-    expect(gaps[7]).toBe(6);
     const settings = rects[rects.length - 1];
     expect(Math.round(railBox.y + railBox.height - (settings?.bottom ?? 0))).toBeLessThanOrEqual(16);
   });

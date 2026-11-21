@@ -5,7 +5,7 @@ use crate::domain::error::AppError;
 use crate::domain::note::{NoteContent, NoteKind, NoteMeta};
 use crate::domain::rich_text;
 use crate::domain::sync::TreeNode;
-use crate::repositories::{file_storage, file_tree, note_files, trash_files};
+use crate::repositories::{file_storage, file_tree, note_files};
 use crate::services::note_content;
 
 const NEW_NOTE_TEMPLATE: &str = "# 未命名\n";
@@ -81,14 +81,14 @@ pub fn update_note(repo_path: &Path, rel: &str, content: &str) -> Result<(), App
     note_content::overwrite_text(repo_path, rel, content)
 }
 
-/// 用例：删除笔记（软删除：移入回收站 `.trash`，可恢复，P2）
+/// 用例：永久删除笔记（不进入回收站）。
 pub fn delete_note(repo_path: &Path, rel: &str) -> Result<(), AppError> {
-    trash_files::soft_delete_note(repo_path, rel).map(|_| ())
+    note_files::delete_note(repo_path, rel)
 }
 
-/// 用例：递归删除目录及其中的笔记（软删除：全部移入回收站，P2）
+/// 用例：永久递归删除目录及其中的笔记（不进入回收站）。
 pub fn delete_folder(repo_path: &Path, rel: &str) -> Result<(), AppError> {
-    trash_files::soft_delete_folder(repo_path, rel).map(|_| ())
+    note_files::delete_folder(repo_path, rel)
 }
 
 /// 用例：移动/重命名笔记

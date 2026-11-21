@@ -3,7 +3,6 @@ import { RecentPanel } from "@/features/recent/components/RecentPanel";
 import { FavoritePanel } from "@/features/favorites/components/FavoritePanel";
 import { TodoPanel } from "@/features/todo/components/TodoPanel";
 import { TagIndex } from "@/features/wiki/components/TagIndex";
-import { TrashPanel } from "@/features/trash/components/TrashPanel";
 import { RepoSwitcher } from "@/features/file-tree/components/RepoSwitcher";
 import { useUiStore } from "@/stores/ui.store";
 import type { NoteKind } from "@/api/types";
@@ -40,7 +39,7 @@ export function WorkspaceSidebar({
 
   return (
     <div className="workspace-sidebar flex h-full min-h-0 shrink-0 flex-col overflow-hidden bg-bg-secondary" style={{ width: sidebarWidth }}>
-      {/* 仓库标识：目录、最近、收藏、标签、回收站都只作用于当前仓库，多仓库时才常驻显示 */}
+      {/* 仓库标识：目录、最近、收藏、标签都只作用于当前仓库，多仓库时才常驻显示 */}
       <RepoSwitcher />
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         {tab === "tree" ? (
@@ -53,9 +52,7 @@ export function WorkspaceSidebar({
           <TodoPanel repoPath={repoPath} />
         ) : tab === "tags" ? (
           <TagIndex repoPath={repoPath} onSelect={onSelect} />
-        ) : (
-          <TrashPanel repoPath={repoPath} onSelect={onSelect} />
-        )}
+        ) : null}
       </div>
     </div>
   );

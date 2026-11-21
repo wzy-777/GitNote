@@ -61,7 +61,7 @@
 - 笔记树、创建/编辑/删除/移动、Markdown 和富文本。
 - 3 秒防抖落盘、Git commit、手动同步和离线待同步状态。
 - 启动及回到前台时检查远端更新。
-- 搜索、标签、双链、收藏、最近和回收站。
+- 搜索、标签、双链、收藏和最近。
 - 附件选择、导入 `assets/` 和本地图片预览。
 - 冲突时提供“保留本地/使用远端”二选一。
 - 主题、语言、AI 基础能力使用现有业务实现。
@@ -89,7 +89,7 @@ View -> Hooks/Queries -> src/api -> Tauri IPC -> commands
 复用范围包括：
 
 - `domain/` DTO、错误码、笔记类型和同步状态。
-- `services/` 笔记、Git、搜索、wiki、收藏、回收站、AI 业务用例。
+- `services/` 笔记、Git、搜索、wiki、收藏、AI 业务用例。
 - `repositories/` `git2`、文件树、笔记文件和索引实现。
 - `src/api/`、TanStack Query、Zustand、编辑器纯函数与现有单测。
 
@@ -199,7 +199,7 @@ trait SecureStore {
 
 ### 阶段 5：功能补齐
 
-- 搜索、wiki、收藏、最近、回收站、附件和 AI 面板。
+- 搜索、wiki、收藏、最近、附件和 AI 面板。
 - 逐项把桌面弹窗改为移动页面或 Sheet，不复制业务逻辑。
 
 ### 阶段 6：测试与发布

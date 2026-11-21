@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, ListTodo, Settings, Star, Tags, Trash2, TriangleAlert } from "lucide-react";
+import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, ListTodo, Settings, Star, Tags, TriangleAlert } from "lucide-react";
 import { NavCountBadge } from "@/components/atoms/NavCountBadge";
 import { Tooltip } from "@/components/atoms/Tooltip";
 import { useTodoNavBadge } from "@/features/todo/hooks/useTodoAlertCounts";
@@ -38,7 +38,6 @@ export function WorkspaceNavRail({ repoPath, startupSyncing, sync }: WorkspaceNa
       <SyncNavButton repoPath={repoPath} startupSyncing={startupSyncing} sync={sync} />
       <NavigationItems repoPath={repoPath} />
       <VersionNavMenu repoPath={repoPath} hasUncommitted={sync.status.hasUncommitted} buttonClass={NAV_BUTTON_CLASS} />
-      <TrashNavButton />
       <SettingsNavButton />
     </nav>
   );
@@ -69,25 +68,12 @@ function NavigationItems({ repoPath }: { repoPath: string | null }) {
   );
 }
 
-function TrashNavButton() {
-  const { t } = useTranslation();
-  const sidebarTab = useUiStore((state) => state.sidebarTab);
-  const active = sidebarTab === "trash";
-  return (
-    // mt-auto 必须落在 Tooltip 外层 span 上：它才是导航轨的 flex item，
-    // 加在按钮上只会被包一层外壳吞掉，系统组不会贴底。
-    <Tooltip content={t("trash.title")} placement="right" className="mt-auto">
-      <button type="button" aria-label={t("trash.title")} aria-current={active ? "page" : undefined} onClick={() => useUiStore.getState().setSidebarTab("trash")} className={`${NAV_BUTTON_CLASS} ${active ? "bg-bg-primary text-accent shadow-sm" : ""}`}>
-        <Trash2 size={18} strokeWidth={active ? 2.3 : 1.9} />
-      </button>
-    </Tooltip>
-  );
-}
-
 function SettingsNavButton() {
   const { t } = useTranslation();
   return (
-    <Tooltip content={t("settings.title")} placement="right">
+    // mt-auto 必须落在 Tooltip 外层 span 上：它才是导航轨的 flex item，
+    // 加在按钮上只会被包一层外壳吞掉，系统组不会贴底。
+    <Tooltip content={t("settings.title")} placement="right" className="mt-auto">
       <button type="button" aria-label={t("settings.title")} onClick={() => useUiStore.getState().openSettings()} className={NAV_BUTTON_CLASS}>
         <Settings size={18} />
       </button>

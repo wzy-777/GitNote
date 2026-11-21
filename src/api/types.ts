@@ -339,18 +339,6 @@ export interface RepoSizeDto {
   bytes: number;
 }
 
-/** trash_list 返回：回收站条目（与 Rust domain/trash.rs 一致） */
-export interface TrashItem {
-  /** 唯一标识 */
-  id: string;
-  /** 删除前的原始相对路径（恢复目标） */
-  path: string;
-  /** 删除时间（Unix 秒） */
-  deletedAt: number;
-  /** 删除时解析的笔记标题 */
-  title: string;
-}
-
 /** export_diagnostics 返回：诊断包保存位置与内容清单 */
 export interface DiagnosticsExportDto {
   path: string;

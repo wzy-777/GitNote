@@ -54,8 +54,8 @@ fn normalize_paths(files: &[String]) -> Result<Vec<String>, AppError> {
     Ok(paths.into_iter().collect())
 }
 
-/// 仓库相对路径校验（比笔记路径宽松）：允许 `.gitnote/`、`.trash/`、`.gitignore`
-/// 这类隐藏路径（它们同样是待提交变更），但拒绝绝对路径、`..`、`.` 段与首段 `.git`
+/// 仓库相对路径校验（比笔记路径宽松）：允许 `.gitnote/`、`.gitignore` 这类隐藏路径
+/// （它们同样是待提交变更），但拒绝绝对路径、`..`、`.` 段与首段 `.git`
 /// ——写进 `.git/` 会破坏仓库，宁可拒绝。
 fn validate_repo_rel_path(rel: &str) -> Result<String, AppError> {
     let invalid = || AppError::InvalidPath(rel.to_string());

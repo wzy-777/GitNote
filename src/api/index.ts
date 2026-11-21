@@ -24,7 +24,6 @@ export type {
   MetricsExportDto,
   MetricsExportFormat,
 } from "./metrics.api";
-export { trashApi } from "./trash.api";
 export { taskApi } from "./task.api";
 export type { CreateTaskInput, UpdateTaskInput } from "./task.api";
 export { openExternal, printPage } from "./app.api";
@@ -84,7 +83,6 @@ export type {
   TaskBoardDto,
   TaskItemDto,
   TaskPriority,
-  TrashItem,
   TreeNode,
 } from "./types";
 export type { McpAction, McpIntegration, McpNotesChanged, McpStatus, McpToolInfo } from "./mcp.types";

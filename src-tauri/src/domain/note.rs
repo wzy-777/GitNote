@@ -51,7 +51,7 @@ pub struct NoteContent {
 
 /// 纯函数：取 Markdown 展示标题。优先使用 frontmatter 里的显式 `title`；
 /// 否则使用文件名（不含扩展名）。正文标题属于内容，不参与标题推导。
-/// 置于 domain 供 note/search/wiki/trash 各层复用（repository 只允许依赖 domain）。
+/// 置于 domain 供 note/search/wiki 各层复用（repository 只允许依赖 domain）。
 pub fn extract_title(content: &str, fallback: &str) -> String {
     frontmatter_title(content).unwrap_or_else(|| fallback.to_string())
 }

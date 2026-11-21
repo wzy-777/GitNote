@@ -111,6 +111,26 @@ export const noteCommandHandlers: Record<string, NoteCommandHandler> = {
     }
     return null;
   },
+  delete_note: (args, ctx) => {
+    const path = String(args.path ?? "");
+    needNote(ctx.store.notes, path);
+    ctx.store.notes.delete(path);
+    markWorkspaceDirty(ctx.store, path, "deleted");
+    return null;
+  },
+  delete_folder: (args, ctx) => {
+    const dir = String(args.path ?? "");
+    let removed = 0;
+    for (const path of [...ctx.store.notes.keys()]) {
+      if (path === dir || path.startsWith(`${dir}/`)) {
+        ctx.store.notes.delete(path);
+        markWorkspaceDirty(ctx.store, path, "deleted");
+        removed += 1;
+      }
+    }
+    if (removed === 0) throw noteError(`folder not found: ${dir}`);
+    return null;
+  },
   create_note: (args, ctx) => {
     const path = String(args.path ?? "");
     const kind = String(args.kind ?? "markdown") as "markdown" | "richText";

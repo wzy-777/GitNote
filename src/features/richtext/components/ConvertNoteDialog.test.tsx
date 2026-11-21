@@ -15,7 +15,7 @@ describe("ConvertNoteDialog", () => {
     render(<ConvertNoteDialog open losses={[]} onCancel={vi.fn()} onConfirm={vi.fn()} />);
 
     expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByText(/回收站/)).toBeTruthy();
+    expect(screen.getByText(/Git 提交/)).toBeTruthy();
   });
 
   it("Enter 确认、Esc 取消", () => {
