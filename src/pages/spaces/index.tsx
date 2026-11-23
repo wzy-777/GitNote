@@ -8,6 +8,7 @@ import { SpaceFileBrowser } from "@/features/space-browser/components/SpaceFileB
 import { SpaceList } from "@/features/space-browser/components/SpaceList";
 import { useSpaceRegistration } from "@/features/space-browser/hooks/useSpaceRegistration";
 import { useSpaceListQuery, useSwitchSpaceMutation } from "@/queries/space.queries";
+import { isDesktopApp } from "@/platform/runtime";
 import { useTranslation } from "@/i18n";
 
 /** 空间工作台：笔记空间与普通 Git 同步文件夹并列管理。 */
@@ -33,6 +34,7 @@ export function SpacesPage() {
           spaces={spaces}
           selectedId={selected?.id ?? null}
           adding={registration.busy}
+          canAdd={isDesktopApp()}
           onSelect={(space) => setSelectedId(space.id)}
           onAdd={() => void registration.add()}
         />

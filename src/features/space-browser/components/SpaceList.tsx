@@ -7,12 +7,14 @@ interface SpaceListProps {
   spaces: SpaceInfo[];
   selectedId: string | null;
   adding: boolean;
+  /** 目录选择是桌面端能力；移动端隐藏添加入口。 */
+  canAdd: boolean;
   onSelect: (space: SpaceInfo) => void;
   onAdd: () => void;
 }
 
 /** 空间列表：笔记空间与同步文件夹分组展示，身份状态可见。 */
-export function SpaceList({ spaces, selectedId, adding, onSelect, onAdd }: SpaceListProps) {
+export function SpaceList({ spaces, selectedId, adding, canAdd, onSelect, onAdd }: SpaceListProps) {
   const { t } = useTranslation();
   const notebooks = spaces.filter((space) => space.kind === "notebook");
   const syncFolders = spaces.filter((space) => space.kind === "syncFolder");
@@ -21,16 +23,18 @@ export function SpaceList({ spaces, selectedId, adding, onSelect, onAdd }: Space
     <aside className="flex min-h-0 w-full shrink-0 flex-col border-b border-border bg-bg-tertiary/40 max-lg:max-h-56 lg:w-72 lg:border-b-0 lg:border-r">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <span className="text-xs font-medium text-text-secondary">{t("spaces.title")}</span>
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={adding}
-          aria-label={t("spaces.addSyncFolder")}
-          className="flex items-center gap-1 rounded-md border border-border bg-bg-primary px-2 py-1 text-xs text-text-secondary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60 max-md:min-h-9"
-        >
-          <Plus size={13} aria-hidden="true" />
-          {adding ? t("spaces.adding") : t("spaces.addSyncFolder")}
-        </button>
+        {canAdd ? (
+          <button
+            type="button"
+            onClick={onAdd}
+            disabled={adding}
+            aria-label={t("spaces.addSyncFolder")}
+            className="flex items-center gap-1 rounded-md border border-border bg-bg-primary px-2 py-1 text-xs text-text-secondary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60 max-md:min-h-9"
+          >
+            <Plus size={13} aria-hidden="true" />
+            {adding ? t("spaces.adding") : t("spaces.addSyncFolder")}
+          </button>
+        ) : null}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
         <SectionLabel>{t("spaces.notebook")}</SectionLabel>
