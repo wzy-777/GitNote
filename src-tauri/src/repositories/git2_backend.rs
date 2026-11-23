@@ -45,6 +45,70 @@ pub(crate) fn current_branch(repo: &Repository) -> Result<String, AppError> {
         .ok_or_else(|| AppError::Git("HEAD 不是有效分支引用".into()))
 }
 
+/// 读取 origin 默认分支上的文本文件；只读本地引用，不发起网络请求。
+fn read_remote_file(repo_path: &str, rel: &str) -> Result<Option<String>, AppError> {
+    let repo = open(repo_path)?;
+    let Some(commit) = origin_head_commit(&repo)? else {
+        return Ok(None);
+    };
+    let tree = commit.tree().map_err(to_git)?;
+    let Ok(entry) = tree.get_path(std::path::Path::new(rel)) else {
+        return Ok(None);
+    };
+    let blob = repo.find_blob(entry.id()).map_err(to_git)?;
+    String::from_utf8(blob.content().to_vec())
+        .map(Some)
+        .map_err(|_| AppError::Space("远端身份文件不是 UTF-8 文本".into()))
+}
+
+fn origin_head_commit(repo: &Repository) -> Result<Option<git2::Commit<'_>>, AppError> {
+    if let Ok(reference) = repo.find_reference("refs/remotes/origin/HEAD") {
+        return Ok(Some(reference.peel_to_commit().map_err(to_git)?));
+    }
+    for name in ["refs/remotes/origin/main", "refs/remotes/origin/master"] {
+        if let Ok(reference) = repo.find_reference(name) {
+            return Ok(Some(reference.peel_to_commit().map_err(to_git)?));
+        }
+    }
+    Ok(None)
+}
+
+fn commit_paths(
+    repo_path: &str,
+    message: &str,
+    paths: &[String],
+) -> Result<Option<String>, AppError> {
+    let repo = open(repo_path)?;
+    let mut index = repo.index().map_err(to_git)?;
+    for rel in paths {
+        index
+            .add_path(std::path::Path::new(rel))
+            .map_err(to_git)?;
+    }
+    index.write().map_err(to_git)?;
+    let tree_id = index.write_tree().map_err(to_git)?;
+    let tree = repo.find_tree(tree_id).map_err(to_git)?;
+    let parents = parents_of(&repo)?;
+    if let Some(parent) = parents.first() {
+        if parent.tree_id() == tree_id {
+            return Ok(None);
+        }
+    }
+    for rel in paths {
+        if tree.get_path(std::path::Path::new(rel)).is_err() {
+            return Err(AppError::Git(format!(
+                "提交树中缺少指定路径: {rel}"
+            )));
+        }
+    }
+    let sig = signature(&repo)?;
+    let parent_refs: Vec<&git2::Commit> = parents.iter().collect();
+    let oid = repo
+        .commit(Some("HEAD"), &sig, &sig, message, &tree, &parent_refs)
+        .map_err(to_git)?;
+    Ok(Some(oid.to_string()))
+}
+
 fn commit_all(repo_path: &str, message: &str) -> Result<Option<String>, AppError> {
     let repo = open(repo_path)?;
     if !has_uncommitted(&repo)? {
@@ -149,6 +213,25 @@ impl GitBackend for Git2Backend {
 
     fn commit_all(&self, path: &str, message: &str) -> Result<Option<String>, AppError> {
         commit_all(path, message)
+    }
+
+    fn commit_paths(
+        &self,
+        path: &str,
+        message: &str,
+        paths: &[String],
+    ) -> Result<Option<String>, AppError> {
+        commit_paths(path, message, paths)
+    }
+
+    fn is_path_tracked(&self, path: &str, rel: &str) -> Result<bool, AppError> {
+        let repo = open(path)?;
+        let index = repo.index().map_err(to_git)?;
+        Ok(index.get_path(std::path::Path::new(rel), 0).is_some())
+    }
+
+    fn read_remote_file(&self, path: &str, rel: &str) -> Result<Option<String>, AppError> {
+        read_remote_file(path, rel)
     }
 
     fn fetch(&self, path: &str, cred: &RemoteCredential) -> Result<(), AppError> {

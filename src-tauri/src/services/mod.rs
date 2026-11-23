@@ -27,6 +27,8 @@ pub(crate) mod restore_service;
 pub(crate) mod retry;
 pub mod search_service;
 pub mod secure_store;
+pub mod space_router_service;
+pub mod space_service;
 pub mod sync_service;
 pub mod task_service;
 pub mod update_service;

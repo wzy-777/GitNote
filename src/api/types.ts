@@ -339,6 +339,54 @@ export interface RepoSizeDto {
   bytes: number;
 }
 
+/** Space 形态：Notebook 承载笔记语义，SyncFolder 只做普通 Git 文件空间 */
+export type SpaceKind = "notebook" | "syncFolder";
+
+/** Space 身份状态；与 Rust `IdentityStatus` 及共享 fixture 一致 */
+export type SpaceIdentityStatus = "valid" | "missing" | "invalid" | "unavailable";
+
+/** space_list 返回的统一 Space 视图 */
+export interface SpaceInfo {
+  /** 稳定句柄：有身份时为 spaceId，旧笔记仓库为 `repo:<repoId>` */
+  id: string;
+  spaceId: string | null;
+  kind: SpaceKind;
+  name: string;
+  remoteUrl: string | null;
+  identity: SpaceIdentityStatus;
+  active: boolean;
+}
+
+/** 登记 Sync Folder 的决策结果 */
+export type RegisterSpaceDecision = "bind" | "idempotent" | "assign";
+
+export interface RegisterSpaceResult {
+  spaceId: string | null;
+  decision: RegisterSpaceDecision;
+  /** 身份写入后的本地提交；未分配或无需提交时为 null（不自动推送） */
+  committed: string | null;
+}
+
+/** space_resolve_uri 返回：只含逻辑资源，不含本机绝对路径 */
+export interface ResolvedSpaceResource {
+  spaceId: string;
+  spaceKind: SpaceKind;
+  path: string;
+  kind: "file" | "folder";
+}
+
+/** Sync Folder 目录项（space_list_entries 返回） */
+export interface SpaceEntry {
+  name: string;
+  /** 相对 Space 根目录，`/` 分隔 */
+  path: string;
+  kind: "dir" | "file";
+  size: number;
+  modifiedAt: number;
+  /** 扩展名启发式；决定 UI 是否提供文本预览 */
+  isText: boolean;
+}
+
 /** export_diagnostics 返回：诊断包保存位置与内容清单 */
 export interface DiagnosticsExportDto {
   path: string;

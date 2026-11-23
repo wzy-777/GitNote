@@ -1,7 +1,7 @@
 # ADR-0001：多空间仓库工作台评估与阶段 0 契约
 
-> 状态：独立架构计划；阶段 0 契约与本地 Rust 验证完成，剩余设备/集成验收
-> 日期：2026-11-03
+> 状态：独立架构计划；阶段 0 契约完成；**阶段 1 已获用户授权（2026-11-23），首版纵向切片实现中**
+> 日期：2026-11-03（阶段 0）、2026-11-23（阶段 1 授权）
 > 来源：[架构评估与目标架构设计](../GITNOTE_ARCHITECTURE_REDESIGN_REPORT.md)
 
 ## 背景
@@ -198,7 +198,35 @@ cargo test --locked --lib --manifest-path src-tauri/Cargo.toml perf_baseline_100
 - 2026-11-04：CI 新增 `rust-windows` job（`windows-latest` 跑 `cargo test`），补 Windows 单元测试证据；完整 Windows 应用构建仍由 `release.yml` 的 `publish-tauri` 覆盖。该改动尚未推送。
 - 2026-11-04：确认 Space 身份策略：单设备首次分配、每设备单活跃 mount、URI 宽松解析 + 规范构建；新增 `tests/fixtures/space-identity.json` 与 TS 纯函数 `decideSpaceIdentity`（14 条场景）。
 
+## 阶段 1 授权与首版实现范围（2026-11-23）
+
+用户明确要求实现本架构计划，阶段 1 由此获得实现授权。首版按纵向切片推进，仍不迁移既有笔记仓库注册表，也不改变笔记工作区的 `active_repo_id` 运行模型。
+
+### 已实现
+
+- `domain/space.rs`：Space 类型、Space ID 语法与 ULID 文本编码、`.gitnote/space.json` 严格解析、与 TS 共用 `tests/fixtures/space-identity.json` 的身份决策。
+- `repositories/space_identity.rs`：身份文件原子写入、canonical containment、相对路径校验（含 Windows 盘符）。
+- `config/spaces.rs`：本机 Space Registry（`app_config_dir/spaces.json`），登记 / 重命名 / 移除 / 活动空间切换均为纯逻辑 + 单测。
+- `repositories/git_backend.rs` / `git2_backend.rs`：新增 `commit_paths`（只提交指定路径并核验进入 tree）、`is_path_tracked` 与 `read_remote_file`；身份分配只提交 `.gitnote/space.json`，不扫入其它变更。`read_remote_file` 读取本地已 fetch 的 `origin/HEAD`（回退 `origin/main` / `origin/master`）上的身份文件，使「远端已有身份」时不会生成新 ID，并复用 `PullThenBind` / `IdentityConflict` 决策。
+- `services/space_service.rs`：统一 Space 列表（Notebook + Sync Folder）、Sync Folder 登记、显式身份分配（`confirmAssign`）、切换 / 移除 / 重命名。
+- `services/space_router_service.rs` 与 `repositories/space_files.rs`：URI 解析、mount 内路径校验、只读目录浏览与文本预览（2 MiB 上限、`.gitignore` 生效、不跟随符号链接）。
+- IPC：`space_list` / `space_register_sync_folder` / `space_switch` / `space_remove` / `space_rename` / `space_resolve_uri` / `space_list_entries` / `space_read_file` / `space_pick_directory`。
+- 前端：`api/space.api.ts`、`queries/space.queries.ts`、独立 `/spaces` 空间工作台（空间列表、Sync Folder 只读浏览与文本预览、身份分配确认）；桌面导航轨与设置页仓库分区均提供入口。
+
+### 明确未包含（后续切片）
+
+- 远端身份读取当前只覆盖本地已 fetch 的 `origin` 引用，不触发网络 fetch；远端指纹规范化与 `DuplicateSpaceId(remote)` 判定、身份分配后的自动推送仍未包含。
+- 现有笔记仓库迁移到统一 Registry、Notebook 的 Space URI 生成与跨空间链接编辑。
+- Sync Folder 的正文搜索、独立同步调度 / 冲突面板与大文件系统打开器。
+- Android / iOS 真机证据与完整 Tauri Windows 构建验证仍按阶段 0 剩余项处理。
+
+### 验证
+
+- `pnpm exec tsc --noEmit`、`pnpm lint` 通过。
+- Rust `cargo check --lib` 通过；完整单测 468 passed / 0 failed / 8 ignored，其中 Space 相关 31 项覆盖身份 fixture、Registry、身份文件、远端身份读取、路径 containment、目录浏览与 `.gitignore`；前端 1579 passed / 1 skipped。
+- 本次改动为 `shared` 影响面；桌面与移动复用同一页面与 IPC，未新增平台分支。
+
 ## 影响面
 
-- Desktop Impact：阶段 0 文档与测量计划；无运行时代码影响。
-- Mobile Impact：阶段 0 文档与测量计划；无运行时代码影响。
+- Desktop Impact：阶段 0 为文档与测量计划；阶段 1 首版新增独立 `/spaces` 页面、导航轨入口与只读 Sync Folder 浏览，不改变笔记编辑与同步链路。
+- Mobile Impact：阶段 0 为文档与测量计划；阶段 1 首版复用同一 `/spaces` 页面与 IPC，设置页仓库分区提供入口；未采集真机证据。

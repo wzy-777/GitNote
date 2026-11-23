@@ -21,4 +21,6 @@ pub mod repo_maintenance;
 pub mod repo_rewrite;
 pub mod repo_size;
 pub(crate) mod restore_files;
+pub mod space_files;
+pub mod space_identity;
 pub mod task_files;

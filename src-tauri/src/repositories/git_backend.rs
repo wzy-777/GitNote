@@ -18,6 +18,19 @@ pub trait GitBackend: Send + Sync {
     fn ls_remote(&self, url: &str, cred: &RemoteCredential) -> Result<(), AppError>;
     /// 提交全部变更；无变更返回 None，有则返回 commit id
     fn commit_all(&self, path: &str, message: &str) -> Result<Option<String>, AppError>;
+    /// 只提交指定路径（仓库相对路径，调用方已校验）；不会扫入其它未提交变更。
+    /// 无实际变化返回 None。用于 `.gitnote/space.json` 等必须精确纳入的仓库元数据。
+    fn commit_paths(
+        &self,
+        path: &str,
+        message: &str,
+        paths: &[String],
+    ) -> Result<Option<String>, AppError>;
+    /// 指定相对路径是否被 Git 跟踪（索引中存在）。身份文件必须被跟踪才能作为权威身份。
+    fn is_path_tracked(&self, path: &str, rel: &str) -> Result<bool, AppError>;
+    /// 读取 `origin` 默认分支上指定相对路径的文本内容；无远端 ref 或路径不存在返回 None。
+    /// 只读本地已 fetch 的远端引用，不触发网络请求。
+    fn read_remote_file(&self, path: &str, rel: &str) -> Result<Option<String>, AppError>;
     /// 契约保留项：独立 fetch（当前仅被 pull 内部复用，暂无单独 Command）
     #[allow(dead_code)]
     fn fetch(&self, path: &str, cred: &RemoteCredential) -> Result<(), AppError>;
@@ -64,6 +77,8 @@ pub trait GitBackend: Send + Sync {
 #[derive(Default)]
 pub struct MockGitBackend {
     pub is_repo: bool,
+    /// `is_path_tracked` 的返回；身份测试需显式置 true。
+    pub path_tracked: bool,
     pub uncommitted: bool,
     pub changed: Vec<ChangedFile>,
     pub merging: bool,
@@ -86,6 +101,8 @@ pub struct MockGitBackend {
     pub discard_fails: bool,
     /// 这些路径按「新增文件」返回（deleted），其余按「恢复到 HEAD」返回（restored）
     pub discard_as_deleted: Vec<String>,
+    /// `read_remote_file` 的返回；None 表示远端无该文件。
+    pub remote_space_json: Option<String>,
     pub calls: std::sync::Mutex<Vec<String>>,
     /// 每次远端操作收到的凭证（用于断言平台用户名 / 令牌透传）
     pub credentials: std::sync::Mutex<Vec<RemoteCredential>>,
@@ -151,6 +168,27 @@ impl GitBackend for MockGitBackend {
             return Err(AppError::Io("mock 磁盘写入失败".into()));
         }
         Ok(self.uncommitted.then(|| "mock-commit-id".to_string()))
+    }
+
+    fn commit_paths(
+        &self,
+        _path: &str,
+        message: &str,
+        paths: &[String],
+    ) -> Result<Option<String>, AppError> {
+        self.record(format!("commit_paths:{message}:{}", paths.join(",")));
+        if self.commit_fails {
+            return Err(AppError::Io("mock 磁盘写入失败".into()));
+        }
+        Ok(Some("mock-commit-id".into()))
+    }
+
+    fn is_path_tracked(&self, _path: &str, _rel: &str) -> Result<bool, AppError> {
+        Ok(self.path_tracked)
+    }
+
+    fn read_remote_file(&self, _path: &str, _rel: &str) -> Result<Option<String>, AppError> {
+        Ok(self.remote_space_json.clone())
     }
 
     fn fetch(&self, _path: &str, cred: &RemoteCredential) -> Result<(), AppError> {
