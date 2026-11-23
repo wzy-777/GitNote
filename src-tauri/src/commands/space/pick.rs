@@ -1,8 +1,6 @@
 use tauri::AppHandle;
 
-use crate::domain::error::AppErrorDto;
-#[cfg(desktop)]
-use crate::domain::error::AppError;
+use crate::domain::error::{AppError, AppErrorDto};
 
 /// Controller：选择本机目录（用于登记 Sync Folder）。用户取消时返回 null。
 ///
