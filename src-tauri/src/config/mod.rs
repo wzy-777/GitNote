@@ -3,6 +3,7 @@
 
 pub(crate) mod logging;
 pub(crate) mod repos;
+pub(crate) mod spaces;
 
 use std::fs;
 use std::path::PathBuf;

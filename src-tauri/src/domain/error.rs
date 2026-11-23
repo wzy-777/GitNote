@@ -29,6 +29,9 @@ pub enum AppError {
     AuthNetwork(String),
     #[error("repo error: {0}")]
     Repo(String),
+    /// 多空间注册 / 身份 / 路由错误（不自动修复、不静默改写 URI 或 Space ID）。
+    #[error("space error: {0}")]
+    Space(String),
     /// 目录内存在非笔记文件（图片等），拒绝删除以避免不可恢复的数据丢失（消息列出前几个文件名）
     #[error("{0}")]
     FolderHasNonNoteFiles(String),
@@ -157,6 +160,7 @@ impl From<AppError> for AppErrorDto {
             AppError::AuthLoginRequired { .. } => ("AUTH_2001", ErrorKind::Auth, false),
             AppError::AuthNetwork(_) => ("AUTH_2002", ErrorKind::Auth, true),
             AppError::Repo(_) => ("REPO_3001", ErrorKind::Unknown, false),
+            AppError::Space(_) => ("SPACE_9001", ErrorKind::Unknown, false),
             AppError::FolderHasNonNoteFiles(_) => ("REPO_3002", ErrorKind::Unknown, false),
             AppError::Conflict(_) => ("SYNC_4001", ErrorKind::Conflict, false),
             AppError::Git(_) => ("GIT_4001", ErrorKind::Unknown, false),
@@ -265,6 +269,7 @@ mod tests {
         );
         assert_eq!(dto(AppError::AuthNetwork("down".into())).code, "AUTH_2002");
         assert_eq!(dto(AppError::Repo("x".into())).code, "REPO_3001");
+        assert_eq!(dto(AppError::Space("x".into())).code, "SPACE_9001");
         let folder_err = dto(AppError::FolderHasNonNoteFiles("pic.png".into()));
         assert_eq!(folder_err.code, "REPO_3002");
         assert!(!folder_err.retriable, "数据安全拒绝不可自动重试");

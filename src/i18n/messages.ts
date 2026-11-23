@@ -1,5 +1,6 @@
 import type { Locale } from "@/stores/ui.store";
 import { DOCUMENT_IMPORT_MESSAGES_EN, DOCUMENT_IMPORT_MESSAGES_ZH } from "./documentImportMessages";
+import { SPACE_MESSAGES_EN, SPACE_MESSAGES_ZH } from "./spaceMessages";
 
 const EDITOR_SEARCH_MESSAGES_ZH = {
   "note.wrapCode": "自动换行",
@@ -47,7 +48,7 @@ const EDITOR_SEARCH_MESSAGES_EN = {
   "search.filterEmpty": "No results match the current filters",
 } as const;
 
-const zhCN = { ...EDITOR_SEARCH_MESSAGES_ZH,
+const zhCN = { ...EDITOR_SEARCH_MESSAGES_ZH, ...SPACE_MESSAGES_ZH,
   "common.back": "返回", "repo.bindLoginRequired": "登录 {provider} 后继续", "repo.loginHint": "请先到「设置 → 账户」登录 {provider} 账号。",
   "richtext.paragraph": "正文", "richtext.insert": "插入", "richtext.more": "更多",
   "ai.capability": "AI 能力", "ai.summary": "{providers} 个服务商 · {models} 个模型 · 默认 {model}", "ai.defaultModelEmpty": "未设置", "ai.enabled": "已启用", "ai.disabled": "已停用", "ai.unnamedProvider": "未命名服务商", "ai.baseUrlMissing": "未设置接口地址", "ai.modelCatalog": "模型目录", "ai.modelsEmpty": "还没有模型，点击“添加模型”或先拉取模型列表。", "ai.remoteModelsHint": "点击模型名可快速加入目录。", "ai.unnamedModel": "未命名模型", "ai.apiKeySavedPlaceholder": "留空保持不变（已加密存储）", "ai.apiKeyPlaceholderEmpty": "输入 API Key（加密存储）",
@@ -140,7 +141,7 @@ const zhCN = { ...EDITOR_SEARCH_MESSAGES_ZH,
   "mcp.integrationPath": "配置文件", "mcp.integrationDetectedCount": "已检测到 {count} 个客户端",
   ...DOCUMENT_IMPORT_MESSAGES_ZH,
 } as const;
-const enUS: Record<keyof typeof zhCN, string> = { ...EDITOR_SEARCH_MESSAGES_EN,
+const enUS: Record<keyof typeof zhCN, string> = { ...EDITOR_SEARCH_MESSAGES_EN, ...SPACE_MESSAGES_EN,
 
   "todo.overviewTitle": "Overview", "todo.backToOverview": "Back to overview",
   "repo.sizeLabel": "Current repository size", "repo.sizeLoading": "Calculating…", "repo.sizeRefresh": "Refresh repository size", "repo.sizeUnavailable": "Unavailable",

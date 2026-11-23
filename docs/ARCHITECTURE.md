@@ -45,7 +45,9 @@
 
 ## 2. 当前系统架构
 
-本节及后续第 3–6 节描述当前已实现架构，不代表多空间目标态。候选目标与阶段状态见 `docs/ADR/0001-multi-space-workbench.md` 和 `docs/GITNOTE_ARCHITECTURE_REDESIGN_REPORT.md`。在 ADR 状态变更前，现有 `active_repo_id` 单活动仓库运行模型仍是实现事实与兼容基线。
+本节及后续第 3–6 节描述当前已实现架构，不代表多空间目标态。候选目标与阶段状态见 `docs/ADR/0001-multi-space-workbench.md` 和 `docs/GITNOTE_ARCHITECTURE_REDESIGN_REPORT.md`。现有 `active_repo_id` 单活动仓库运行模型仍是笔记工作区的实现事实与兼容基线。
+
+阶段 1 首版（2026-11-23）在笔记工作区之外新增了多空间基础模块：`domain/space.rs`、`repositories/space_identity.rs`、`repositories/space_files.rs`、`config/spaces.rs`、`services/space_service.rs`、`services/space_router_service.rs` 与 `commands/space/`，以及独立 `/spaces` 页面。它不迁移既有仓库、不改变笔记索引与同步链路；Notebook 仍由 `config::repos` 持有，Sync Folder 只读浏览且不进入笔记 / Wiki 索引。
 
 ```mermaid
 flowchart TB

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, ListTodo, Settings, Star, Tags, TriangleAlert } from "lucide-react";
+import { useNavigate } from "react-router";
+import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, Layers, ListTodo, Settings, Star, Tags, TriangleAlert } from "lucide-react";
 import { NavCountBadge } from "@/components/atoms/NavCountBadge";
 import { Tooltip } from "@/components/atoms/Tooltip";
 import { useTodoNavBadge } from "@/features/todo/hooks/useTodoAlertCounts";
@@ -45,6 +46,7 @@ export function WorkspaceNavRail({ repoPath, startupSyncing, sync }: WorkspaceNa
 
 function NavigationItems({ repoPath }: { repoPath: string | null }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const sidebarTab = useUiStore((state) => state.sidebarTab);
   const setSidebarTab = useUiStore((state) => state.setSidebarTab);
   // 待办入口常驻显示逾期 / 今日到期的数量角标（无待处理任务时不渲染）
@@ -64,6 +66,11 @@ function NavigationItems({ repoPath }: { repoPath: string | null }) {
           </Tooltip>
         );
       })}
+      <Tooltip content={t("spaces.title")} placement="right">
+        <button type="button" aria-label={t("spaces.title")} onClick={() => navigate("/spaces")} className={NAV_BUTTON_CLASS}>
+          <Layers size={18} />
+        </button>
+      </Tooltip>
     </>
   );
 }

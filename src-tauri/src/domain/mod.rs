@@ -20,6 +20,7 @@ pub mod path;
 pub mod remote;
 pub mod rich_text;
 pub mod search;
+pub mod space;
 pub mod space_uri;
 pub mod sync;
 pub mod task;

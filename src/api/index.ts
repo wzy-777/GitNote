@@ -2,6 +2,7 @@ export { call } from "./client";
 export { noteApi } from "./note.api";
 export { favoriteApi } from "./favorite.api";
 export { repoApi } from "./repo.api";
+export { spaceApi } from "./space.api";
 export { syncApi } from "./sync.api";
 export { authApi } from "./auth.api";
 export { aiApi } from "./ai.api";
@@ -73,8 +74,14 @@ export type {
   UnlinkedMentionRef,
   WikiHeading,
   WikiLinkContext,
+  RegisterSpaceResult,
   RepoInfo,
   RepoPathDto,
+  ResolvedSpaceResource,
+  SpaceEntry,
+  SpaceIdentityStatus,
+  SpaceInfo,
+  SpaceKind,
   RestoreResultDto,
   SearchResult,
   SyncStatus,
