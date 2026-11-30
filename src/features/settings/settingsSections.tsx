@@ -6,7 +6,7 @@ import { isDesktopApp } from "@/platform/runtime";
 import { UpdateSettings } from "@/features/update/components/UpdateSettings";
 import { McpSettings } from "@/features/mcp/components/McpSettings";
 import { AccountSettings } from "./components/AccountSettings";
-import { CaptureSettings } from "./components/CaptureSettings";
+import { GeneralSettings } from "./components/GeneralSettings";
 import { AiSettings } from "./components/AiSettings";
 import { LanguageSettings } from "./components/LanguageSettings";
 import { RepoManager } from "./components/RepoManager";
@@ -24,7 +24,7 @@ export interface SettingsSectionMeta {
 }
 
 const ALL_SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionMeta> = [
-  { id: "general", labelKey: "settings.sectionGeneral", descriptionKey: "settings.generalDescription", icon: Settings2, component: CaptureSettings },
+  { id: "general", labelKey: "settings.sectionGeneral", descriptionKey: "settings.generalDescription", icon: Settings2, component: GeneralSettings },
   { id: "repositories", labelKey: "settings.sectionRepositories", descriptionKey: "settings.repositoriesDescription", icon: FolderGit2, component: RepoManager },
   { id: "appearance", labelKey: "settings.appearance", descriptionKey: "settings.appearanceDescription", icon: Palette, component: ThemeSettings },
   { id: "language", labelKey: "settings.language", descriptionKey: "settings.languageDescription", icon: Languages, component: LanguageSettings },

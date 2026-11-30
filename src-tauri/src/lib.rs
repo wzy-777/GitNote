@@ -48,6 +48,14 @@ pub fn run() {
             )
             .build(),
     );
+    // 开机自启动读写系统登录启动项（Windows Run / macOS LaunchAgent / Linux autostart），
+    // 实际状态以操作系统为准，不额外写入 gitnote.json。
+    #[cfg(desktop)]
+    let builder = builder.plugin(
+        tauri_plugin_autostart::Builder::new()
+            .app_name("GitNote")
+            .build(),
+    );
     #[cfg(desktop)]
     let builder = builder.manage(platform::tray::TrayState::default());
     #[cfg(desktop)]
@@ -197,6 +205,8 @@ pub fn run() {
             commands::asset::import::import_asset,
             commands::asset::import_bytes::import_asset_bytes,
             commands::app::open_external,
+            commands::autostart::autostart_status,
+            commands::autostart::autostart_set_enabled,
             commands::close_guard::confirm_close,
             commands::close_guard::set_draft_dirty,
             commands::print::print_current_page,

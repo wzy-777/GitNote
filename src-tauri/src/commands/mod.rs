@@ -2,6 +2,7 @@ pub mod ai;
 pub mod app;
 pub mod asset;
 pub mod auth;
+pub mod autostart;
 pub mod blocking;
 pub mod capture;
 pub mod close_guard;

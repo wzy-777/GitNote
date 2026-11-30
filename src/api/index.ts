@@ -28,6 +28,7 @@ export type {
 export { taskApi } from "./task.api";
 export type { CreateTaskInput, UpdateTaskInput } from "./task.api";
 export { openExternal, printPage } from "./app.api";
+export { autostartApi } from "./autostart.api";
 export { supportApi } from "./support.api";
 export type { FrontendLogLevel } from "./support.api";
 export { isTauriRuntime, onAndroidBackButton } from "./back-button.api";
