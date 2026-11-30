@@ -5,7 +5,11 @@
 //! - 以所有显示器 work area 的并集作为可见桌面；
 //! - 窗口可以跨屏，但外框不能超出可见桌面；
 //! - 尺寸异常时按外框裁到桌面内，并把窗口移回可见区域；
-//! - 允许用户主动把窗口部分移出屏幕，只要求保留最小可操作区域。
+//! - 允许用户主动把窗口部分移出屏幕，只要求保留最小可操作区域；
+//! - 找回几乎不可见的窗口时用 [`best_work_area`] 选一个真实工作区：异尺寸多屏
+//!   布局的并集盒内存在「死角」，落在死角里的窗口用并集盒校正会得到空调整；
+//! - 目标内尺寸不低于窗口最小尺寸约束（minWidth × 缩放）：工作区装不下最小
+//!   尺寸时，宁可让窗口超出工作区，也不请求一个会被系统钳回、永不收敛的尺寸。
 
 /// 最小可见宽度：低于该值时窗口视为“找不回来”，需要重新夹紧。
 pub const MIN_VISIBLE_WIDTH: u32 = 96;
@@ -90,7 +94,16 @@ pub fn union_work_area(areas: &[Rect]) -> Option<Rect> {
 }
 
 /// 计算窗口需要执行的校正；完全合法时返回空调整。
-pub fn fit_frame_to_work_area(frame: WindowFrame, work_area: Rect) -> BoundsAdjustment {
+///
+/// `min_inner` 是窗口在当前缩放下允许的最小内尺寸（物理像素）。系统会按它
+/// 钳制 `set_size`（Windows 走 `WM_GETMINMAXINFO`），目标低于它时请求永远
+/// 无法生效：校正不收敛，还可能反复空转。因此工作区装不下最小尺寸时，目标
+/// 被抬到 `min_inner`，窗口宁可超出工作区。
+pub fn fit_frame_to_work_area(
+    frame: WindowFrame,
+    work_area: Rect,
+    min_inner: Size,
+) -> BoundsAdjustment {
     if work_area.width == 0 || work_area.height == 0 {
         return BoundsAdjustment::default();
     }
@@ -100,8 +113,14 @@ pub fn fit_frame_to_work_area(frame: WindowFrame, work_area: Rect) -> BoundsAdju
     let target_outer_width = frame.outer.width.min(work_area.width);
     let target_outer_height = frame.outer.height.min(work_area.height);
     let target_inner = Size::new(
-        target_outer_width.saturating_sub(chrome_width).max(1),
-        target_outer_height.saturating_sub(chrome_height).max(1),
+        target_outer_width
+            .saturating_sub(chrome_width)
+            .max(min_inner.width)
+            .max(1),
+        target_outer_height
+            .saturating_sub(chrome_height)
+            .max(min_inner.height)
+            .max(1),
     );
 
     let size = if differs(frame.inner.width, target_inner.width)
@@ -146,8 +165,51 @@ pub fn has_usable_visibility(outer: Rect, work_areas: &[Rect]) -> bool {
     })
 }
 
+/// 找回不可见窗口时选定的目标工作区：与窗口外框重叠面积最大者；
+/// 没有任何重叠时取边界距离最近者（切比雪夫距离）；完全并列取列表靠前者。
+pub fn best_work_area(outer: Rect, work_areas: &[Rect]) -> Option<Rect> {
+    let mut best: Option<(i64, i64, Rect)> = None;
+    for &area in work_areas {
+        if area.width == 0 || area.height == 0 {
+            continue;
+        }
+        let candidate = (overlap_area(outer, area), rect_distance(outer, area));
+        let better = match best {
+            Some((overlap, distance, _)) => {
+                candidate.0 > overlap || (candidate.0 == overlap && candidate.1 < distance)
+            }
+            None => true,
+        };
+        if better {
+            best = Some((candidate.0, candidate.1, area));
+        }
+    }
+    best.map(|(_, _, area)| area)
+}
+
+fn overlap_area(a: Rect, b: Rect) -> i64 {
+    overlap(a.x, a.width, b.x, b.width) * overlap(a.y, a.height, b.y, b.height)
+}
+
+/// 两个矩形的切比雪夫距离：相交或相邻时为 0。
+fn rect_distance(a: Rect, b: Rect) -> i64 {
+    gap_axis(a.x, a.width, b.x, b.width).max(gap_axis(a.y, a.height, b.y, b.height))
+}
+
+fn gap_axis(a_start: i32, a_size: u32, b_start: i32, b_size: u32) -> i64 {
+    let a_end = a_start as i64 + a_size as i64;
+    let b_end = b_start as i64 + b_size as i64;
+    (a_start as i64 - b_end).max(b_start as i64 - a_end).max(0)
+}
+
 fn differs(current: u32, target: u32) -> bool {
     current.abs_diff(target) > PIXEL_TOLERANCE
+}
+
+/// 实际内尺寸与目标是否相差超过取整容差：供壳层在 `set_size` 后回读验证，
+/// 目标被系统钳回时据此如实告警，而不是谎报校正成功。
+pub fn size_differs(actual: Size, target: Size) -> bool {
+    differs(actual.width, target.width) || differs(actual.height, target.height)
 }
 
 fn contain_axis(position: i32, size: u32, start: i32, extent: u32) -> i32 {
@@ -171,96 +233,5 @@ fn clamp_i64_to_i32(value: i64) -> i32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn frame(x: i32, y: i32, outer: Size, inner: Size) -> WindowFrame {
-        WindowFrame {
-            outer: Rect::new(x, y, outer.width, outer.height),
-            inner,
-        }
-    }
-
-    #[test]
-    fn keeps_window_that_already_fits() {
-        let work = Rect::new(0, 0, 1496, 967);
-        let window = frame(18, 60, Size::new(1200, 800), Size::new(1200, 772));
-
-        assert_eq!(
-            fit_frame_to_work_area(window, work),
-            BoundsAdjustment::default()
-        );
-    }
-
-    #[test]
-    fn shrinks_oversized_window_and_keeps_it_inside_work_area() {
-        let work = Rect::new(0, 0, 2992, 1934);
-        let window = frame(18, 158, Size::new(4432, 1688), Size::new(4432, 1688));
-
-        let adjustment = fit_frame_to_work_area(window, work);
-
-        assert_eq!(adjustment.size, Some(Size::new(2992, 1688)));
-        assert_eq!(adjustment.position, Some((0, 158)));
-    }
-
-    #[test]
-    fn accounts_for_outer_versus_inner_chrome() {
-        let work = Rect::new(0, 0, 1200, 800);
-        let window = frame(0, 0, Size::new(2000, 1000), Size::new(1990, 972));
-
-        let adjustment = fit_frame_to_work_area(window, work);
-
-        assert_eq!(adjustment.size, Some(Size::new(1190, 772)));
-        assert_eq!(adjustment.position, None);
-    }
-
-    #[test]
-    fn keeps_window_spanning_multiple_monitors() {
-        let areas = [Rect::new(-1920, 0, 1920, 1080), Rect::new(0, 0, 1496, 967)];
-        let desktop = union_work_area(&areas).expect("desktop");
-        let window = frame(-1200, 80, Size::new(2000, 800), Size::new(2000, 772));
-
-        assert_eq!(desktop, Rect::new(-1920, 0, 3416, 1080));
-        assert_eq!(
-            fit_frame_to_work_area(window, desktop),
-            BoundsAdjustment::default()
-        );
-    }
-
-    #[test]
-    fn moves_window_back_when_saved_position_is_offscreen() {
-        let work = Rect::new(0, 0, 1496, 967);
-        let window = frame(-1800, 100, Size::new(1200, 800), Size::new(1200, 772));
-
-        let adjustment = fit_frame_to_work_area(window, work);
-
-        assert_eq!(adjustment.size, None);
-        assert_eq!(adjustment.position, Some((0, 100)));
-    }
-
-    #[test]
-    fn union_uses_negative_monitor_origins() {
-        let areas = [Rect::new(0, 0, 1496, 967), Rect::new(-1728, 0, 1728, 1117)];
-
-        assert_eq!(
-            union_work_area(&areas),
-            Some(Rect::new(-1728, 0, 3224, 1117))
-        );
-    }
-
-    #[test]
-    fn reports_unusable_visibility_after_monitor_removal() {
-        let remaining = [Rect::new(0, 0, 1496, 967)];
-        let window = Rect::new(-1728, 120, 1799, 800);
-
-        assert!(!has_usable_visibility(window, &remaining));
-    }
-
-    #[test]
-    fn allows_intentionally_partially_offscreen_window() {
-        let remaining = [Rect::new(0, 0, 1496, 967)];
-        let window = Rect::new(-300, 120, 1200, 800);
-
-        assert!(has_usable_visibility(window, &remaining));
-    }
-}
+#[path = "window_geometry_tests.rs"]
+mod tests;

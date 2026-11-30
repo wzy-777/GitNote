@@ -26,3 +26,4 @@ pub mod sync;
 pub mod task;
 pub mod update;
 pub mod wiki;
+pub mod working_diff;

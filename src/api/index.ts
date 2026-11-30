@@ -74,6 +74,7 @@ export type {
   UnlinkedMentionRef,
   WikiHeading,
   WikiLinkContext,
+  WorkingDiff,
   RegisterSpaceResult,
   RepoInfo,
   RepoPathDto,

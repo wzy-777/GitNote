@@ -22,7 +22,15 @@ pub fn run() {
     // 幂等：正常路径上 `.so` 的 `.init_array` 构造器更早装好 hook，这里兜底防止构造器被链接器裁掉。
     #[cfg(target_os = "android")]
     platform::android_panic::install();
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // 单实例必须最先注册：重复启动时由插件把参数转发给已运行实例并静默退出，
+    // 避免托盘、全局快捷键与 MCP 端口被第二个进程重复注册。
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        log::info!(target: "gitnote::startup", "检测到重复启动，已聚焦现有实例");
+        platform::tray::reveal_main_window(app);
+    }));
+    let builder = builder
         .plugin(config::logging::plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -156,6 +164,7 @@ pub fn run() {
             commands::git::history::git_file_history,
             commands::git::graph::git_repo_history,
             commands::git::diff::git_file_diff,
+            commands::git::working_diff::git_working_diff,
             commands::git::restore::git_restore_file,
             commands::repo::bind::bind_repo,
             commands::repo::create::create_repo,
