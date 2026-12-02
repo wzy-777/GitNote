@@ -1,34 +1,25 @@
 //! 故障恢复演练：把「数据安全」关键场景固化为可重复运行的自动化测试。
 //!
-//! 覆盖场景：保存失败、误删（从 Git 历史恢复）、仓库损坏 + 从备份恢复。
+//! 覆盖场景：保存失败、误删（从 Git 历史恢复）。
 //! 对应文档见 `docs/INCIDENT_RECOVERY.md`。
 
 #[cfg(test)]
 mod tests {
     use std::fs;
     use std::path::Path;
-    use std::sync::atomic::AtomicBool;
 
     use tempfile::tempdir;
 
-    use crate::domain::maintenance::IssueSeverity;
     use crate::domain::note::NoteKind;
     use crate::repositories::git2_backend::Git2Backend;
-    use crate::repositories::git2_maintenance::Git2Maintenance;
     use crate::repositories::git_backend::GitBackend;
-    use crate::repositories::repo_maintenance::RepoMaintenanceBackend;
-    use crate::services::backup_service::{self, BackupOptions};
-    use crate::services::{history_service, note_service, restore_service};
+    use crate::services::{history_service, note_service};
 
     fn init_repo(path: &Path) {
         let repo = git2::Repository::init(path).unwrap();
         let mut config = repo.config().unwrap();
         config.set_str("user.name", "GitNote").unwrap();
         config.set_str("user.email", "gitnote@localhost").unwrap();
-    }
-
-    fn commit_all(path: &Path, message: &str) {
-        let _ = commit_all_id(path, message);
     }
 
     fn commit_all_id(path: &Path, message: &str) -> String {
@@ -96,68 +87,4 @@ mod tests {
         );
     }
 
-    /// 场景：仓库对象损坏 → 完整性检查报错 → 从备份恢复后内容与健康状态恢复。
-    #[test]
-    fn drill_corrupted_repo_recovers_from_backup() {
-        let repo = tempdir().unwrap();
-        init_repo(repo.path());
-        note_service::create_note(
-            repo.path(),
-            "notes/a.md",
-            NoteKind::Markdown,
-            Some("precious"),
-        )
-        .unwrap();
-        commit_all(repo.path(), "init");
-
-        let backup_dir = tempdir().unwrap();
-        let zip = backup_dir.path().join("backup.zip");
-        let cancel = AtomicBool::new(false);
-        backup_service::export(
-            repo.path(),
-            &zip,
-            &BackupOptions {
-                exclude_assets: false,
-            },
-            &cancel,
-            |_| {},
-        )
-        .unwrap()
-        .unwrap();
-
-        corrupt_first_object(repo.path());
-        let damaged = Git2Maintenance.check_integrity(repo.path()).unwrap();
-        assert!(damaged.iter().any(|item| item.code == "REPO_3102"));
-
-        let notes = tempdir().unwrap();
-        let result = restore_service::restore(&zip, notes.path()).unwrap();
-        let restored = Path::new(&result.repo_path);
-        assert_eq!(
-            fs::read_to_string(restored.join("notes/a.md")).unwrap(),
-            "precious"
-        );
-
-        let healthy = Git2Maintenance.check_integrity(restored).unwrap();
-        assert!(!healthy
-            .iter()
-            .any(|item| item.severity == IssueSeverity::Error));
-    }
-
-    fn corrupt_first_object(repo_path: &Path) {
-        let objects = repo_path.join(".git/objects");
-        for entry in fs::read_dir(&objects).unwrap().flatten() {
-            if !entry.path().is_dir() {
-                continue;
-            }
-            for inner in fs::read_dir(entry.path()).unwrap().flatten() {
-                let path = inner.path();
-                if path.is_file() {
-                    set_writable(&path, true);
-                    fs::write(&path, b"corrupted").unwrap();
-                    return;
-                }
-            }
-        }
-        panic!("no loose object found to corrupt");
-    }
 }

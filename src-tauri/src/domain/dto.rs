@@ -80,7 +80,7 @@ mod tests {
             RepoInfoDto::provider_of(Some("git@github.com:u/notes.git")),
             Some("github")
         );
-        // 从备份恢复或早期迁移的仓库没有远端记录，不得标成默认平台。
+        // 早期迁移的仓库没有远端记录，不得标成默认平台。
         assert_eq!(RepoInfoDto::provider_of(None), None);
         // 自建托管无法判断归属，同样不展示标签。
         assert_eq!(

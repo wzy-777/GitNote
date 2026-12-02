@@ -1,5 +1,4 @@
 pub mod asset_files;
-pub(crate) mod backup_files;
 pub(crate) mod ca_bundle;
 pub(crate) mod diagnostics_files;
 pub mod favorite_files;
@@ -21,7 +20,6 @@ pub mod note_files;
 pub mod repo_maintenance;
 pub mod repo_rewrite;
 pub mod repo_size;
-pub(crate) mod restore_files;
 pub mod space_files;
 pub mod space_identity;
 pub mod task_files;

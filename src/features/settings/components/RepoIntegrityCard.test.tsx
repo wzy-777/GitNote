@@ -33,7 +33,7 @@ describe("RepoIntegrityCard", () => {
     repoApiMock.integrity.mockResolvedValue({
       ok: false,
       issues: [
-        { code: "REPO_3102", severity: "error", message: "Git 对象损坏或缺失", fixHint: "从备份恢复或重新克隆" },
+        { code: "REPO_3102", severity: "error", message: "Git 对象损坏或缺失", fixHint: "重新克隆远端或从系统级文件备份恢复" },
       ],
     });
     renderCard();
@@ -42,7 +42,7 @@ describe("RepoIntegrityCard", () => {
     expect(await screen.findByText(/发现 1 个需要处理的问题/)).toBeTruthy();
     expect(screen.getByText(/REPO_3102/)).toBeTruthy();
     expect(screen.getByText("Git 对象损坏或缺失")).toBeTruthy();
-    expect(screen.getByText("建议：从备份恢复或重新克隆")).toBeTruthy();
+    expect(screen.getByText("建议：重新克隆远端或从系统级文件备份恢复")).toBeTruthy();
   });
 
   it("仅有提示时仍显示问题列表", async () => {

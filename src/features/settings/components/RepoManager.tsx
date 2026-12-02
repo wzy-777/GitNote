@@ -11,8 +11,6 @@ import { RemoveRepoDialog } from "./RemoveRepoDialog";
 import { RenameRepoDialog } from "./RenameRepoDialog";
 import { RepoSizeCard } from "./RepoSizeCard";
 import { RepoIntegrityCard } from "./RepoIntegrityCard";
-import { RepoBackupCard } from "./RepoBackupCard";
-import { RepoRestoreCard } from "./RepoRestoreCard";
 import { RepoResetHistoryCard } from "./RepoResetHistoryCard";
 import { useTranslation } from "@/i18n";
 
@@ -32,8 +30,6 @@ export function RepoManager() {
       <SpaceWorkbenchCard />
       {activePath && <RepoSizeCard key={activePath} />}
       {activePath && <RepoIntegrityCard key={`${activePath}-integrity`} />}
-      {activePath && <RepoBackupCard key={`${activePath}-backup`} />}
-      <RepoRestoreCard />
       {activePath && (
         <RepoResetHistoryCard key={`${activePath}-reset`} repoName={activeRepo?.name ?? ""} />
       )}

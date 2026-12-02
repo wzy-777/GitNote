@@ -59,7 +59,7 @@ describe("RepoManager 列表与切换", () => {
   it("按远端平台展示标签，没有远端的仓库不展示平台标签", async () => {
     renderManager();
     expect(await screen.findByText("Gitee")).toBeTruthy();
-    // 从备份恢复 / 早期迁移的仓库没有远端，不得被标成默认平台
+    // 早期迁移的仓库没有远端，不得被标成默认平台
     expect(screen.queryByText("GitHub")).toBeNull();
   });
 

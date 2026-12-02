@@ -1,7 +1,6 @@
 pub mod ai;
 pub mod ai_settings;
 pub mod asset;
-pub mod backup;
 pub mod capture;
 pub mod commit;
 pub mod diagnostics;

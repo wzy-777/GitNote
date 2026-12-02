@@ -12,7 +12,7 @@ use crate::domain::update::{ApkDownloadDto, InstallApkDto, UpdateDownloadProgres
 use crate::platform;
 use crate::services::update_service;
 
-/// 当前进行中的下载取消标志；同时只允许一个下载任务（与 BackupState 同模式）。
+/// 当前进行中的下载取消标志；同时只允许一个下载任务。
 /// 必须走 acquire/release：无条件覆盖会让并发下载共享同一 updates 目录时互相
 /// 删 .part 文件、并清掉对方的取消标志。
 #[derive(Default)]

@@ -86,7 +86,6 @@ function ResetHistoryForm(props: ResetHistoryFormProps) {
         <li>{t("repo.resetHistoryNotReversible")}</li>
         <li>{t("repo.resetHistoryRemoteWarning")}</li>
         <li>{t("repo.resetHistoryUncommittedHint")}</li>
-        <li>{t("repo.resetHistoryBackupHint")}</li>
       </ul>
       <label className={labelClass} htmlFor="reset-history-message">
         {t("repo.resetHistoryMessageLabel")}

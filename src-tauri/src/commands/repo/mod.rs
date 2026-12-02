@@ -1,4 +1,3 @@
-pub mod backup;
 pub mod bind;
 pub mod create;
 pub mod integrity;
@@ -7,7 +6,6 @@ pub mod path;
 pub mod remove;
 pub mod rename;
 pub mod reset_history;
-pub mod restore;
 pub mod size;
 pub mod switch;
 pub mod validate;

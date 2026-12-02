@@ -26,7 +26,7 @@ impl RepoMaintenanceBackend for Git2Maintenance {
                 issues.push(issue(
                     "REPO_3101",
                     format!("无法打开 Git 仓库：{}", err.message()),
-                    "确认仓库目录存在且 .git 未被删除；必要时从备份恢复。",
+                    "确认仓库目录存在且 .git 未被删除；必要时重新克隆远端。",
                 ));
                 return Ok(issues);
             }
@@ -48,7 +48,7 @@ fn check_objects(repo: &Repository, issues: &mut Vec<IntegrityIssue>) {
             issues.push(issue(
                 "REPO_3102",
                 format!("无法读取对象数据库：{}", err.message()),
-                "从备份恢复仓库，或重新克隆远端。",
+                "重新克隆远端，或从系统级文件备份恢复。",
             ));
             return;
         }
@@ -65,13 +65,13 @@ fn check_objects(repo: &Repository, issues: &mut Vec<IntegrityIssue>) {
         issues.push(issue(
             "REPO_3102",
             format!("Git 对象损坏或缺失（{detail}）"),
-            "从备份恢复，或删除本地仓库后重新克隆；请先备份未同步的笔记。",
+            "先备份未同步的笔记，再删除本地仓库并重新克隆远端。",
         ));
     } else if let Err(err) = walk {
         issues.push(issue(
             "REPO_3102",
             format!("遍历 Git 对象失败：{}", err.message()),
-            "从备份恢复，或删除本地仓库后重新克隆；请先备份未同步的笔记。",
+            "先备份未同步的笔记，再删除本地仓库并重新克隆远端。",
         ));
     }
 }

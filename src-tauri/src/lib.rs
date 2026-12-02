@@ -66,7 +66,6 @@ pub fn run() {
         .manage(platform::capture_shortcut::CaptureShortcutState::default())
         .manage(services::mcp::McpState::default());
     builder
-        .manage(commands::repo::backup::BackupState::default())
         .manage(commands::update::UpdateDownloadState::default())
         .manage(services::repo_lock::RepoWriteLock::default())
         .manage(commands::close_guard::CloseGuard::default())
@@ -176,9 +175,6 @@ pub fn run() {
             commands::git::restore::git_restore_file,
             commands::repo::bind::bind_repo,
             commands::repo::create::create_repo,
-            commands::repo::backup::export_repo_backup,
-            commands::repo::backup::cancel_repo_backup,
-            commands::repo::restore::restore_repo_backup,
             commands::repo::integrity::check_repo_integrity,
             commands::repo::list::list_repos,
             commands::repo::rename::rename_repo,
