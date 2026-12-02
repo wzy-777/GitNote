@@ -1735,7 +1735,7 @@ dependencies = [
 
 [[package]]
 name = "gitnote-core"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
