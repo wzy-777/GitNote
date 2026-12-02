@@ -1,0 +1,5 @@
+# Windows GNU 目标（x86_64-pc-windows-gnullvm，MSYS2 clang64）链接 cdylib 时
+# 默认导出全部符号，容易超过 Windows DLL 的 65535 符号上限。
+# 这里只对 Windows + GNU 环境排除自动导出，不影响 macOS / Linux / Windows MSVC。
+[target.'cfg(all(windows, target_env = "gnu"))']
+rustflags = ["-C", "link-arg=-Wl,--exclude-all-symbols"]
