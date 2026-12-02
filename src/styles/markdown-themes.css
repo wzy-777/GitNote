@@ -56,6 +56,8 @@
   --note-code-function: #8250df;
   --note-code-var: #953800;
   --note-font-size: 16px;
+  /* 脚注区字号：预览、软渲染与 PDF 导出共用；em 跟随正文字号缩放。 */
+  --note-footnote-size: 0.75em;
   /* 任务勾选框边长：富文本编辑器 / Markdown 软渲染 / 只读预览 / 打印共用 */
   --note-check-size: 1.05em;
   /* GitHub 排版节奏：正文 16px / 1.5，块间距 16px，标题上间距 24px。

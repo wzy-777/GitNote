@@ -745,14 +745,15 @@ html[lang="zh-CN"] .markdown-callout-danger::before { content: "危险"; }
   background: var(--note-border);
 }
 /* 脚注（remark-gfm）：与 GitHub 一致，正文角标带方括号，脚注区小字弱化。 */
+.markdown-body [data-footnote-ref] { font-size: var(--note-footnote-size); }
 .markdown-body [data-footnote-ref]::before { content: "["; }
 .markdown-body [data-footnote-ref]::after { content: "]"; }
 .markdown-body .footnotes {
   margin-top: var(--note-heading-margin);
   color: var(--note-secondary);
-  font-size: 12px;
+  font-size: var(--note-footnote-size);
 }
-.markdown-body .footnotes ol { padding-left: 1.6em; }
+.markdown-body .footnotes ol { padding-left: 1.5em; }
 .markdown-body .footnotes li + li { margin-top: 0.5em; }
 .markdown-body [data-footnote-backref] { text-decoration: none; }
 /* 行间公式超宽时横向滚动，与 GitHub 一致。 */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/i18n";
-import { mermaidConfig } from "../utils/mermaidTheme";
+import { renderMermaid } from "../utils/mermaidRender";
 
 interface MermaidBlockProps {
   source: string;
@@ -13,17 +13,9 @@ export function MermaidBlock({ source, line }: MermaidBlockProps) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const id = `mermaid-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    void import("mermaid").then(({ default: mermaid }) => {
-      mermaid.initialize(mermaidConfig(ref.current));
-      return mermaid.render(id, source);
-    }).then(({ svg }) => {
-      if (active && ref.current) ref.current.innerHTML = svg;
-    }).catch(() => {
-      if (active) setError(true);
-    });
-    return () => { active = false; };
+    const container = ref.current;
+    if (!container) return;
+    return renderMermaid(container, source, { onError: () => setError(true) });
   }, [source]);
 
   if (error) {

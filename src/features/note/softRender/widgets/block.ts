@@ -1,11 +1,12 @@
 import { EditorView, WidgetType } from "@codemirror/view";
 import { highlightCode } from "../utils/highlight";
 import { renderMath } from "../utils/math";
-import { renderMermaid } from "../utils/mermaidRender";
+import { renderMermaid } from "../../utils/mermaidRender";
 import { mountSoftCodeBlock } from "./softCodeBlock";
 
 // CodeMirror 可复用相等 Widget 的 DOM，但替换 Widget 实例；资源跟随 DOM 而非实例。
 const mountedBlocks = new WeakMap<HTMLElement, ReturnType<typeof mountSoftCodeBlock>>();
+const mermaidCleanups = new WeakMap<HTMLElement, () => void>();
 
 /** 在 widget 根节点记录源码区间，供点击进入编辑使用。 */
 export function markRange(el: HTMLElement, from: number, to: number): void {
@@ -145,7 +146,12 @@ export class MermaidWidget extends WidgetType {
     container.className = "cm-sr-mermaid";
     container.textContent = this.source;
     markRange(container, this.from, this.to);
-    void renderMermaid(container, this.source);
+    mermaidCleanups.set(container, renderMermaid(container, this.source));
     return container;
+  }
+
+  destroy(dom: HTMLElement): void {
+    mermaidCleanups.get(dom)?.();
+    mermaidCleanups.delete(dom);
   }
 }
