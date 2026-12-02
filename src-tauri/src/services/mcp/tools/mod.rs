@@ -137,11 +137,6 @@ pub fn execute(
 
 /// 把领域错误收敛为不泄漏本机绝对路径 / IO 细节的工具错误。
 pub fn map_app_error(err: &AppError) -> ToolError {
-    log::warn!(
-        target: "gitnote::mcp",
-        "工具执行失败: {}",
-        crate::config::logging::redact(&err.to_string())
-    );
     match err {
         AppError::NoteNotFound(path) => {
             ToolError::new("MCP_NOTE_NOT_FOUND", format!("Note not found: {path}"))

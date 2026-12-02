@@ -1,12 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AppError } from "@/api/error";
 import { useUiStore } from "@/stores/ui.store";
 import type { SyncController } from "../hooks/useSync";
 import { SyncNotice } from "./SyncNotice";
-
-const supportApiMock = vi.hoisted(() => ({ exportDiagnostics: vi.fn() }));
-vi.mock("@/api", () => ({ supportApi: supportApiMock }));
 
 const NETWORK_ERROR: AppError = {
   code: "SYNC_4002",
@@ -51,7 +48,6 @@ describe("SyncNotice", () => {
     expect(screen.getByText("连接超时")).toBeTruthy();
     expect(screen.getByText("网络连接异常，请检查网络后重试")).toBeTruthy();
     expect(screen.getByRole("button", { name: "重试同步" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "导出诊断包" })).toBeTruthy();
   });
 
   it("点击重试触发同步", () => {
@@ -70,14 +66,6 @@ describe("SyncNotice", () => {
     expect(screen.getByRole("button", { name: "重新登录" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "重试同步" })).toBeNull();
     expect(screen.getByText("登录凭证已失效，请在「设置 → 账户」重新登录")).toBeTruthy();
-  });
-
-  it("导出诊断包走 IPC 并反馈结果", async () => {
-    supportApiMock.exportDiagnostics.mockResolvedValue({ path: "/tmp/a.zip", bytes: 1, files: [] });
-    render(<SyncNotice sync={controller(NETWORK_ERROR)} />);
-    fireEvent.click(screen.getByRole("button", { name: "导出诊断包" }));
-    await waitFor(() => expect(supportApiMock.exportDiagnostics).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("已导出")).toBeTruthy();
   });
 
   it("自动重试中显示进度与取消入口", () => {

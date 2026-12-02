@@ -43,10 +43,10 @@ pub fn handle_window_event(window: &Window, event: &WindowEvent) {
     let state = window.app_handle().state::<WindowBoundsState>();
     match event {
         WindowEvent::ScaleFactorChanged { .. } => {
-            log_adjustment("缩放变化", normalize(window, state.inner()));
+            let _ = normalize(window, state.inner());
         }
         WindowEvent::Resized(_) | WindowEvent::Moved(_) | WindowEvent::Focused(true) => {
-            log_adjustment("窗口事件兜底", repair_if_unusable(window, state.inner()));
+            let _ = repair_if_unusable(window, state.inner());
         }
         _ => {}
     }
@@ -59,20 +59,7 @@ pub fn ensure_main_window_in_bounds(app: &AppHandle) {
     };
     let window = webview.as_ref().window();
     let state = app.state::<WindowBoundsState>();
-    log_adjustment("启动/唤回", normalize(&window, state.inner()));
-}
-
-fn log_adjustment(reason: &str, result: tauri::Result<bool>) {
-    match result {
-        Ok(true) => log::info!(
-            target: "gitnote::window",
-            "已按当前显示器工作区校正窗口几何（{reason}）"
-        ),
-        Ok(false) => {}
-        Err(error) => {
-            log::debug!(target: "gitnote::window", "窗口几何校正失败（{reason}）: {error}")
-        }
-    }
+    let _ = normalize(&window, state.inner());
 }
 
 fn normalize(window: &Window, state: &WindowBoundsState) -> tauri::Result<bool> {
@@ -163,10 +150,6 @@ fn apply_fit(window: &Window, adjustment: BoundsAdjustment) -> tauri::Result<boo
         window.set_size(PhysicalSize::new(size.width, size.height))?;
         let actual = window.inner_size()?;
         if size_differs(Size::new(actual.width, actual.height), size) {
-            log::warn!(
-                target: "gitnote::window",
-                "窗口尺寸校正未生效：目标 {size:?}，实际 {actual:?}（通常因工作区装不下 minWidth×scale 的最小尺寸约束）"
-            );
             size_applied = false;
         }
     }

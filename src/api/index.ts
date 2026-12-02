@@ -17,18 +17,8 @@ export { releaseApi } from "./release.api";
 export type { ReleaseInfo } from "./release.api";
 export { mobileUpdateApi } from "./mobile-update.api";
 export type { ApkDownloadProgress, ApkDownloadResult, InstallApkResult } from "./mobile-update.api";
-export { metricsApi, recordMetric } from "./metrics.api";
-export type {
-  MetricEventName,
-  MetricsSnapshotDto,
-  MetricTotalDto,
-  MetricsExportDto,
-  MetricsExportFormat,
-} from "./metrics.api";
 export { openExternal, printPage } from "./app.api";
 export { autostartApi } from "./autostart.api";
-export { supportApi } from "./support.api";
-export type { FrontendLogLevel } from "./support.api";
 export { isTauriRuntime, onAndroidBackButton } from "./back-button.api";
 export { isAppError, loginProviderOf, messageOf } from "./error";
 export type { AppError, ErrorKind } from "./error";
@@ -52,7 +42,6 @@ export type {
   CommitInfo,
   ConflictExportDto,
   DiscardReport,
-  DiagnosticsExportDto,
   DiffLine,
   DiffLineKind,
   FileDiff,
@@ -81,7 +70,6 @@ export type {
   SpaceKind,
   SearchResult,
   SyncStatus,
-  SupportInfoDto,
   SyncProgress,
   TreeNode,
 } from "./types";

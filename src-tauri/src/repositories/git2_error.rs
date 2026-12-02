@@ -76,7 +76,7 @@ pub(crate) fn classify(class: ErrorClass, message: &str) -> SyncErrorKind {
 /// 把网络操作的 libgit2 错误转成带语义的 `AppError`；无法判定时退回通用 Git 错误。
 /// 消息统一过 `redact`：libgit2 原文可能含本机绝对路径或 URL 内嵌凭证，不透传到前端。
 pub(crate) fn to_sync(err: git2::Error) -> AppError {
-    let message = crate::config::logging::redact(err.message());
+    let message = crate::config::redact::redact(err.message());
     match classify(err.class(), &message) {
         SyncErrorKind::Auth => AppError::SyncAuth(message),
         SyncErrorKind::Network => AppError::SyncNetwork(message),

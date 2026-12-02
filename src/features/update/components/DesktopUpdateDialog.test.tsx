@@ -7,7 +7,7 @@ const updateApiMock = vi.hoisted(() => ({
   installUpdate: vi.fn(),
 }));
 
-vi.mock("@/api", () => ({ updateApi: updateApiMock, recordMetric: vi.fn() }));
+vi.mock("@/api", () => ({ updateApi: updateApiMock }));
 
 import { useUiStore } from "@/stores/ui.store";
 import { INITIAL_DESKTOP_UPDATE_STATE, useDesktopUpdateStore } from "../stores/desktop-update.store";

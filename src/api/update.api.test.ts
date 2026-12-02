@@ -2,12 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateApi } from "./update.api";
 
 const updaterMock = vi.hoisted(() => ({ check: vi.fn(), relaunch: vi.fn() }));
-const supportMock = vi.hoisted(() => ({ log: vi.fn() }));
 
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn() }));
 vi.mock("@tauri-apps/plugin-updater", () => updaterMock);
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }));
-vi.mock("./support.api", () => ({ supportApi: supportMock }));
 
 const UPDATE_WITHOUT_NOTES = {
   version: "0.23.2",
@@ -19,8 +17,6 @@ const UPDATE_WITHOUT_NOTES = {
 
 function resetMocks(): void {
   updaterMock.check.mockReset();
-  supportMock.log.mockReset();
-  supportMock.log.mockResolvedValue(undefined);
 }
 
 describe("updateApi 检查更新", () => {
@@ -57,7 +53,6 @@ describe("updateApi 检查更新", () => {
       body: "- 修复更新弹窗没有说明",
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(supportMock.log).not.toHaveBeenCalled();
   });
 });
 
@@ -72,21 +67,8 @@ describe("updateApi 发布说明兜底失败", () => {
     await expect(updateApi.checkForUpdate()).resolves.toMatchObject({ body: null });
   });
 
-  it("回退失败时写告警日志，不再静默吞掉", async () => {
+  it("回退请求失败时不影响检查结果", async () => {
     updaterMock.check.mockResolvedValue({ ...UPDATE_WITHOUT_NOTES });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 403 })));
-
-    await expect(updateApi.checkForUpdate()).resolves.toMatchObject({ body: null });
-    expect(supportMock.log).toHaveBeenCalledWith(
-      "warn",
-      "更新说明获取失败 version=0.23.2",
-      "UPDATE_RELEASE_NOTES_UNAVAILABLE",
-    );
-  });
-
-  it("日志上报失败也不影响检查结果", async () => {
-    updaterMock.check.mockResolvedValue({ ...UPDATE_WITHOUT_NOTES });
-    supportMock.log.mockRejectedValue(new Error("ipc down"));
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 
     await expect(updateApi.checkForUpdate()).resolves.toMatchObject({ body: null });

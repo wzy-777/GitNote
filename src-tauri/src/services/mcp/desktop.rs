@@ -183,9 +183,7 @@ pub fn set_port(app: &AppHandle, port: u16) -> Result<McpActionDto, AppError> {
     let (token, _) = ensure_token(&state, app)?;
     if let Err(error) = start_with(&state, app, port, &token) {
         // 尽力恢复旧端口，避免“改端口失败后服务彻底停了”。
-        if let Err(restore) = start_with(&state, app, old_port, &token) {
-            log::warn!(target: "gitnote::mcp", "恢复旧 MCP 端口失败: {restore}");
-        }
+        let _ = start_with(&state, app, old_port, &token);
         state.set_last_error(Some(error.to_string()));
         return Err(error);
     }
@@ -256,12 +254,8 @@ pub fn install_detected(app: &AppHandle) -> Result<McpActionDto, AppError> {
 
 /// 启动时自动恢复（失败只记录，不阻断应用启动）。
 pub fn start_if_enabled(app: &AppHandle) {
-    let enabled = match config::mcp_enabled(app) {
-        Ok(enabled) => enabled,
-        Err(error) => {
-            log::warn!(target: "gitnote::mcp", "读取 MCP 开关失败: {error}");
-            return;
-        }
+    let Ok(enabled) = config::mcp_enabled(app) else {
+        return;
     };
     if !enabled {
         return;
@@ -274,17 +268,14 @@ pub fn start_if_enabled(app: &AppHandle) {
     match token::read_token(app) {
         Ok(Some(token)) => {
             if let Err(error) = start_with(&state, app, port, &token) {
-                log::warn!(target: "gitnote::mcp", "自动启动 MCP 失败: {error}");
                 state.set_last_error(Some(error.to_string()));
             }
         }
         Ok(None) => {
             let message = "MCP Token 缺失，请在设置中重新生成后再启用".to_string();
-            log::warn!(target: "gitnote::mcp", "{message}");
             state.set_last_error(Some(message));
         }
         Err(error) => {
-            log::warn!(target: "gitnote::mcp", "读取 MCP Token 失败: {error}");
             state.set_last_error(Some(error.to_string()));
         }
     }

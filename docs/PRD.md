@@ -95,7 +95,7 @@
 
 #### 2.7.1 快速捕捉
 
-- **桌面入口**：新增 `tauri-plugin-global-shortcut`，默认 `CommandOrControl+Shift+Space`；快捷键与托盘「快速捕捉」都会恢复主窗口并发送 `capture:open`。设置页「通用」分区支持录制、修改、恢复默认；注册失败保留旧快捷键、不持久化新值并返回 `CAPTURE_10001`，启动时注册失败只记日志，设置页显示「当前不可用」。
+- **桌面入口**：新增 `tauri-plugin-global-shortcut`，默认 `CommandOrControl+Shift+Space`；快捷键与托盘「快速捕捉」都会恢复主窗口并发送 `capture:open`。设置页「通用」分区支持录制、修改、恢复默认；注册失败保留旧快捷键、不持久化新值并返回 `CAPTURE_10001`，启动时注册失败静默降级，设置页显示「当前不可用」。
 - **捕获规则**：单正文框，首行生成标题；支持标签与读取剪贴板 URL；`Cmd/Ctrl+Enter` 保存，`Esc` 关闭。保存成功关闭并提示「已捕获」，提示中可打开新笔记；失败保留输入。路径固定为 `inbox/YYYY-MM-DD-HHmmss-<首行slug>.md`，重名追加序号；正文保留原始输入，frontmatter 写标题，链接与标签分别成行。无仓库时不保存，只展示绑定入口。
 - **离线语义**：直接写本地仓库，不访问网络；待重试与后续同步继续沿用现有 Git 待提交链路，不建立第二套队列。
 - **Android 分享**：`MainActivity` 覆盖冷启动与 `onNewIntent` 的 `ACTION_SEND`；`ShareIntake.kt` 将文本/元数据原子写入 app cache，`content://` 图片复制到 cache 且限制 20MB。前端启动与重新聚焦时读取待处理分享，用户确认后才创建笔记并导入图片；取消或无仓库时保留 intake，下次启动可恢复。本轮不支持 `ACTION_SEND_MULTIPLE`，iOS 分享扩展留待后续。
@@ -140,7 +140,7 @@
 - **P1-MCP-2 读取与检索**：Agent 可列出当前活动仓库笔记、读取单篇全文与 revision、全文搜索标题/路径/正文。
 - **P1-MCP-3 新建与修改**：Agent 可新建 Markdown 笔记，整篇覆盖、追加或精确片段替换已有 `.md` 笔记。写入使用 `expectedRevision` 乐观并发；旧 revision 返回冲突且不覆盖。
 - **P1-MCP-4 数据安全与协同**：编辑器存在未落盘草稿时写工具被拒绝；同步/提交进行中返回可重试忙碌错误；写入不自动创建 Git 提交，仍走用户手动提交或同步前兜底；写入后 UI 自动失效查询并在无脏草稿时重载当前笔记。
-- **P1-MCP-5 凭证与边界**：Token 只存平台安全存储，仅在首次生成/轮换时一次性展示；日志只记录方法与工具名，不含 Token、正文或绝对路径。移动端不提供服务与入口，保持共享代码可编译。
+- **P1-MCP-5 凭证与边界**：Token 只存平台安全存储，仅在首次生成/轮换时一次性展示；运行时不记录 Token、笔记正文或绝对路径，也不写本地日志。移动端不提供服务与入口，保持共享代码可编译。
 - **P1-MCP-6 一键写入客户端**：设置页可直接把当前地址与 Token 写入 Claude Code、Codex、Cursor、VS Code、Windsurf、Cline 的本机 MCP 配置；只替换 `gitnote` 条目，保留其他服务器；解析失败不覆盖原文件；轮换 Token / 改端口后自动同步已写入的客户端。客户端配置含 Token 明文，界面明确提示文件权限风险。Claude Desktop 的远程连接器需在其 Connectors UI 添加，本版本不写 `claude_desktop_config.json`。
 - **验收**：7 个工具可被真实 MCP 客户端调用；创建/修改后列表、目录树、编辑器刷新；revision 冲突、草稿守卫、加密锁定、Token 轮换、错误 Origin、端口占用均有明确反馈；`pnpm build && pnpm test && pnpm lint` 与 `cargo test` 通过。
 

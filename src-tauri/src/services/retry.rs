@@ -120,7 +120,6 @@ where
                 }
                 wait(ctx, delay);
                 if ctx.cancel.load(Ordering::SeqCst) {
-                    log::info!(target: "gitnote::sync", "自动重试已取消 retry={retries}");
                     return Err(error);
                 }
             }

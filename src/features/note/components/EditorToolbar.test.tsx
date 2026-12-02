@@ -104,9 +104,9 @@ describe("EditorToolbar / 保存失败", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it("未知错误码仍给出重试与诊断包建议", () => {
+  it("未知错误码仍给出重试与反馈建议", () => {
     renderToolbar({ saveError: "未知故障", saveErrorCode: "NOTE_1001" });
-    expect(screen.getByText("请重试；若持续失败，请在「设置 → 诊断与反馈」导出诊断包")).toBeTruthy();
+    expect(screen.getByText("请重试；若持续失败，请在 GitHub Issues 中附上错误信息")).toBeTruthy();
   });
 
   it("没有保存失败时不渲染错误区", () => {

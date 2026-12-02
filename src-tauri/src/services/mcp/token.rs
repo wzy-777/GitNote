@@ -54,9 +54,8 @@ pub fn ensure_token(app: &AppHandle) -> Result<(String, bool), AppError> {
             save_token(app, &token)?;
             Ok((token, true))
         }
-        Err(err) => {
+        Err(_) => {
             // 密文损坏/密钥丢失时重新生成：本地集成凭证可重新签发，不阻断用户。
-            log::warn!(target: "gitnote::mcp", "读取 MCP Token 失败，重新生成: {err}");
             let token = generate_token()?;
             save_token(app, &token)?;
             Ok((token, true))

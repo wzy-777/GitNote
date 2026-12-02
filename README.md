@@ -158,9 +158,9 @@ flowchart LR
 - **没有自建同步服务器。** 笔记同步直接走 Git 远端；使用在线 AI 时，当前上下文只会发送给你选择的 Provider。
 - **凭证不暴露。** GitHub Token 与 AI API Key 在桌面端使用 AES-256-GCM 加密文件保存，移动端进入系统钥匙串；前端永远拿不到明文。
 - **渲染有安全边界。** Markdown 渲染经过 sanitize，默认不解析原始 HTML。
-- **诊断数据不碰笔记。** 本地日志写入前统一脱敏，不记录 Token、API Key、笔记正文或仓库路径；没有远程崩溃上报，诊断包只在用户主动导出时生成。
+- **不采集诊断数据。** 应用不写本地日志、不做本机使用计数、不生成或导出诊断包，也没有任何远程上报；错误文本在展示或经 IPC 返回前统一脱敏，不包含 Token、API Key、笔记正文或仓库路径。
 
-完整的采集范围、存储位置与关闭方式见 [隐私说明](docs/PRIVACY.md)。安全漏洞请优先通过 GitHub [私下安全报告](https://github.com/wzy-777/GitNote/security/advisories/new) 提交。
+完整的数据处理说明见 [隐私说明](docs/PRIVACY.md)。安全漏洞请优先通过 GitHub [私下安全报告](https://github.com/wzy-777/GitNote/security/advisories/new) 提交。
 
 ## 本地开发
 

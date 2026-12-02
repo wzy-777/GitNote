@@ -96,7 +96,6 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     }
     builder.build(app)?;
     app.state::<TrayState>().mark_ready();
-    log::info!(target: "gitnote::tray", "托盘图标已就绪：关闭按钮将把窗口收进托盘");
     Ok(())
 }
 
@@ -112,10 +111,7 @@ pub fn handle_close_requested(window: &Window, api: &tauri::CloseRequestApi) {
     if app.state::<TrayState>().is_ready() {
         // 隐藏到托盘不退出也不丢数据，因此不必探测待保存变更（每点一次都跑 git status 会卡主线程）。
         api.prevent_close();
-        match window.hide() {
-            Ok(()) => log::info!(target: "gitnote::tray", "主窗口已收进托盘，应用继续在后台运行"),
-            Err(error) => log::warn!(target: "gitnote::tray", "隐藏到托盘失败: {error}"),
-        }
+        let _ = window.hide();
         return;
     }
     api.prevent_close();
@@ -159,11 +155,7 @@ pub fn reveal_main_window(app: &AppHandle) {
     // 托盘隐藏期间可能拔掉外接屏或修改缩放；先校正再显示，避免把旧尺寸带回前台。
     let _ = window.unminimize();
     window_bounds::ensure_main_window_in_bounds(app);
-    let revealed = window.show().and_then(|_| window.set_focus());
-    match revealed {
-        Ok(()) => log::info!(target: "gitnote::tray", "已从托盘恢复主窗口"),
-        Err(error) => log::warn!(target: "gitnote::tray", "恢复主窗口失败: {error}"),
-    }
+    let _ = window.show().and_then(|_| window.set_focus());
 }
 
 #[cfg(test)]

@@ -157,7 +157,7 @@ Desktop packages are not yet Apple-notarized or Windows code-signed, so the firs
 - **No GitNote sync server.** Notes sync directly through Git. When you use an online AI provider, the current context is sent only to the provider you choose.
 - **Credentials stay out of the frontend.** GitHub tokens and AI API keys use AES-256-GCM encrypted files on desktop and system keychains on mobile; the frontend never receives plaintext.
 - **Safe rendering boundaries.** Markdown is sanitized, and raw HTML is not rendered by default.
-- **Diagnostics never contain your notes.** Local logs are redacted before writing and do not include tokens, API keys, note text, or repository paths. There is no remote crash reporting, and diagnostic bundles are created only when you export them.
+- **No local telemetry.** GitNote does not write local logs, does not count usage on this device, and does not create or export diagnostic bundles. Nothing is reported to a remote server.
 
 See [Privacy](docs/PRIVACY.md) for the full collection scope, storage locations, and opt-out controls. Please report vulnerabilities through GitHub [private vulnerability reporting](https://github.com/wzy-777/GitNote/security/advisories/new), not a public issue.
 

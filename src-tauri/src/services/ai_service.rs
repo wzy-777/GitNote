@@ -158,11 +158,7 @@ fn complete(
 ) -> Result<String, AppError> {
     let store = AiStore::from_app(app)?;
     let (runtime, key) = resolve_request(&store, model_id)?;
-    let result = client.complete(&runtime, key.as_deref(), messages);
-    result.map_err(|err| {
-        log::error!(target: "gitnote::ai", "AI 请求失败 model={} error={err}", runtime.model);
-        err
-    })
+    client.complete(&runtime, key.as_deref(), messages)
 }
 
 fn complete_stream(
@@ -175,11 +171,7 @@ fn complete_stream(
     let store = AiStore::from_app(app)?;
     let (runtime, key) = resolve_request(&store, model_id)?;
     let mut on_delta = on_delta;
-    let result = client.complete_stream(&runtime, key.as_deref(), messages, &mut on_delta);
-    result.map_err(|err| {
-        log::error!(target: "gitnote::ai", "AI 流式请求失败 model={} error={err}", runtime.model);
-        err
-    })
+    client.complete_stream(&runtime, key.as_deref(), messages, &mut on_delta)
 }
 
 fn resolve_request(

@@ -1,6 +1,5 @@
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
-import { ExportDiagnosticsButton } from "@/features/support/components/ExportDiagnosticsButton";
 import { useTranslation } from "@/i18n";
 import { useUiStore } from "@/stores/ui.store";
 import type { SyncFailureState } from "../utils/status";
@@ -97,7 +96,6 @@ function SyncFailureActions({ failure, retrying, onRetry }: SyncFailureBannerPro
           {t("sync.failedRetry")}
         </Button>
       )}
-      <ExportDiagnosticsButton className="text-xs" />
     </div>
   );
 }

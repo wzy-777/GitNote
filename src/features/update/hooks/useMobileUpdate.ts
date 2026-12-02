@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { mobileUpdateApi, recordMetric, releaseApi } from "@/api";
-import { reportFrontendError } from "@/features/support/error-report";
+import { mobileUpdateApi, releaseApi } from "@/api";
 import { isAndroidApp } from "@/platform/runtime";
 import { useMobileUpdateStore } from "../stores/mobile-update.store";
 import { isNewerVersion } from "../utils/version";
@@ -18,7 +17,6 @@ async function checkLatestRelease(): Promise<void> {
   const store = useMobileUpdateStore.getState();
   if (store.phase === "checking") return;
   store.report({ phase: "checking", currentVersion: store.currentVersion, release: null });
-  recordMetric("update_checked");
 
   try {
     const release = await releaseApi.fetchLatestRelease();
@@ -28,9 +26,8 @@ async function checkLatestRelease(): Promise<void> {
       currentVersion: release.currentVersion,
       release: available ? release : null,
     });
-  } catch (error) {
-    // 无网络或接口异常一律静默降级，不打扰用户；原因写入本地日志便于诊断
-    reportFrontendError(error, "mobile-update-check");
+  } catch {
+    // 无网络或接口异常一律静默降级，不打扰用户
     // 保留已知版本号：检查失败不代表版本信息失效，避免设置页闪现「—」
     useMobileUpdateStore.getState().report({
       phase: "failed",
@@ -67,10 +64,9 @@ async function downloadAndInstall(): Promise<void> {
       { url: release.apkUrl, sha256Url: release.apkSha256Url, version: release.version },
       (progress) => useMobileUpdateStore.getState().reportProgress(progress),
     );
-  } catch (error) {
+  } catch {
     // 用户已取消：这次下载的失败不再打扰（后端稍后才察觉取消属于正常现象）
     if (generation !== downloadGeneration) return;
-    reportFrontendError(error, "mobile-update-download");
     useMobileUpdateStore.getState().reportDownloadFailed();
     return;
   }
@@ -84,8 +80,7 @@ async function downloadAndInstall(): Promise<void> {
   // 安装调起失败与下载失败分开：安装失败保留已下载的 APK，用户可直接重试
   try {
     await installApk(result.path);
-  } catch (error) {
-    reportFrontendError(error, "mobile-update-install");
+  } catch {
     useMobileUpdateStore.getState().reportInstallFailed();
   }
 }
@@ -106,8 +101,7 @@ export function useMobileUpdate() {
     if (!apkPath) return;
     try {
       await installApk(apkPath);
-    } catch (error) {
-      reportFrontendError(error, "mobile-update-install");
+    } catch {
       useMobileUpdateStore.getState().reportInstallFailed();
     }
   }, []);

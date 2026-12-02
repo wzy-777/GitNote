@@ -64,7 +64,6 @@ async function expectSettingsNavigation() {
   renderSettings();
   expect(screen.getByText("仓库")).toBeTruthy();
   expect(screen.getAllByText("外观").length).toBeGreaterThan(0);
-  expect(screen.getByText("语言")).toBeTruthy();
   expect(screen.getByText("AI")).toBeTruthy();
   expect(screen.getByText("软件更新")).toBeTruthy();
   expect(screen.getByText("账户")).toBeTruthy();

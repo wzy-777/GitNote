@@ -1,28 +1,15 @@
-import { useState } from "react";
-import { ArrowLeft, Copy, RotateCcw } from "lucide-react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { useTranslation } from "@/i18n";
-import { formatErrorReport } from "../error-report";
-import { ExportDiagnosticsButton } from "./ExportDiagnosticsButton";
 
 interface ErrorFallbackProps {
   error: Error;
   onRetry: () => void;
 }
 
-/** 渲染崩溃后的可恢复界面：重试 / 复制诊断信息 / 返回工作区。 */
+/** 渲染崩溃后的可恢复界面：重试 / 返回工作区。 */
 export function ErrorFallback({ error, onRetry }: ErrorFallbackProps) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-
-  async function copyReport(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(formatErrorReport(error, "react-render"));
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   return (
     <div className="grid min-h-screen place-items-center bg-bg-primary p-6">
@@ -40,20 +27,11 @@ export function ErrorFallback({ error, onRetry }: ErrorFallbackProps) {
           <Button
             className="inline-flex items-center gap-1.5"
             variant="ghost"
-            onClick={() => void copyReport()}
-          >
-            <Copy size={14} />
-            {copied ? t("support.copied") : t("support.copyReport")}
-          </Button>
-          <Button
-            className="inline-flex items-center gap-1.5"
-            variant="ghost"
             onClick={() => window.location.assign("/workspace")}
           >
             <ArrowLeft size={14} />
             {t("support.backToWorkspace")}
           </Button>
-          <ExportDiagnosticsButton />
         </div>
       </div>
     </div>

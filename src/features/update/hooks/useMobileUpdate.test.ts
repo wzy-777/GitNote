@@ -19,9 +19,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/platform/runtime", () => ({ isAndroidApp: () => state.android }));
-vi.mock("@/features/support/error-report", () => ({ reportFrontendError: vi.fn() }));
 vi.mock("@/api", () => ({
-  recordMetric: vi.fn(),
   mobileUpdateApi: api,
   releaseApi: {
     fetchLatestRelease: () =>

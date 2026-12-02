@@ -1,7 +1,7 @@
 //! 应用配置持久化：仓库注册表与非敏感认证状态存于 app config dir 下的 gitnote.json。
 //! 注册表纯逻辑见 config/repos.rs（可单测）。
 
-pub(crate) mod logging;
+pub(crate) mod redact;
 pub(crate) mod repos;
 pub(crate) mod spaces;
 
@@ -11,7 +11,6 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
-use crate::domain::diagnostics::DiagnosticsConfigSummary;
 use crate::domain::error::AppError;
 use crate::domain::mcp::DEFAULT_MCP_PORT;
 
@@ -49,12 +48,6 @@ pub(crate) struct AppConfig {
     pub(crate) active_repo_id: Option<String>,
     #[serde(default)]
     pub(crate) has_token: Option<bool>,
-    /// 本地日志开关；None 视为开启。
-    #[serde(default)]
-    pub(crate) logging_enabled: Option<bool>,
-    /// 本地指标开关；None 视为开启（D4：本地计数默认开启、不含笔记内容）。
-    #[serde(default)]
-    pub(crate) metrics_enabled: Option<bool>,
     /// 桌面快速捕捉快捷键；None 使用平台默认 CommandOrControl+Shift+Space。
     #[serde(default)]
     pub(crate) capture_shortcut: Option<String>,
@@ -120,40 +113,6 @@ pub fn load_repo_path(app: &AppHandle) -> Result<Option<String>, AppError> {
 pub fn load_auth_status(app: &AppHandle) -> Result<(bool, Option<String>), AppError> {
     let cfg = load_config(app)?;
     Ok((cfg.has_token.unwrap_or(false), repos::active_path_cfg(&cfg)))
-}
-
-/// 诊断用配置摘要：只返回计数与布尔值，不暴露仓库路径或远端 URL。
-pub fn summary(app: &AppHandle) -> Result<DiagnosticsConfigSummary, AppError> {
-    let cfg = load_config(app)?;
-    Ok(DiagnosticsConfigSummary {
-        repo_count: cfg.repos.len(),
-        has_active_repo: repos::active_path_cfg(&cfg).is_some(),
-        has_token: cfg.has_token.unwrap_or(false),
-    })
-}
-
-/// 本地日志是否开启（默认开启）。
-pub fn logging_enabled(app: &AppHandle) -> Result<bool, AppError> {
-    Ok(load_config(app)?.logging_enabled.unwrap_or(true))
-}
-
-/// 持久化本地日志开关。
-pub fn set_logging_enabled(app: &AppHandle, enabled: bool) -> Result<(), AppError> {
-    let mut cfg = load_config(app)?;
-    cfg.logging_enabled = Some(enabled);
-    save_config(app, &cfg)
-}
-
-/// 本地指标开关：默认开启；关闭后不再写入任何计数（含 `metrics_record`）。
-pub fn metrics_enabled(app: &AppHandle) -> Result<bool, AppError> {
-    Ok(load_config(app)?.metrics_enabled.unwrap_or(true))
-}
-
-/// 持久化本地指标开关。
-pub fn set_metrics_enabled(app: &AppHandle, enabled: bool) -> Result<(), AppError> {
-    let mut cfg = load_config(app)?;
-    cfg.metrics_enabled = Some(enabled);
-    save_config(app, &cfg)
 }
 
 /// MCP 本地服务是否启用（默认关闭）。

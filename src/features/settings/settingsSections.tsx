@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { CircleUser, FolderGit2, Languages, LifeBuoy, Palette, Plug, RefreshCw, Settings2, Sparkles } from "lucide-react";
+import { CircleUser, FolderGit2, Palette, Plug, RefreshCw, Settings2, Sparkles } from "lucide-react";
 import type { TranslationKey } from "@/i18n/messages";
 import type { SettingsTab } from "@/stores/ui.store";
 import { isDesktopApp } from "@/platform/runtime";
@@ -8,9 +8,7 @@ import { McpSettings } from "@/features/mcp/components/McpSettings";
 import { AccountSettings } from "./components/AccountSettings";
 import { GeneralSettings } from "./components/GeneralSettings";
 import { AiSettings } from "./components/AiSettings";
-import { LanguageSettings } from "./components/LanguageSettings";
 import { RepoManager } from "./components/RepoManager";
-import { SupportSettings } from "./components/SupportSettings";
 import { ThemeSettings } from "./components/ThemeSettings";
 
 export interface SettingsSectionMeta {
@@ -27,11 +25,9 @@ const ALL_SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionMeta> = [
   { id: "general", labelKey: "settings.sectionGeneral", descriptionKey: "settings.generalDescription", icon: Settings2, component: GeneralSettings },
   { id: "repositories", labelKey: "settings.sectionRepositories", descriptionKey: "settings.repositoriesDescription", icon: FolderGit2, component: RepoManager },
   { id: "appearance", labelKey: "settings.appearance", descriptionKey: "settings.appearanceDescription", icon: Palette, component: ThemeSettings },
-  { id: "language", labelKey: "settings.language", descriptionKey: "settings.languageDescription", icon: Languages, component: LanguageSettings },
   { id: "ai", labelKey: "ai.settings", descriptionKey: "settings.aiDescription", icon: Sparkles, component: AiSettings },
   { id: "mcp", labelKey: "settings.sectionMcp", descriptionKey: "settings.mcpDescription", icon: Plug, component: McpSettings, desktopOnly: true },
   { id: "updates", labelKey: "update.title", descriptionKey: "settings.updatesDescription", icon: RefreshCw, component: UpdateSettings },
-  { id: "support", labelKey: "settings.sectionSupport", descriptionKey: "settings.supportDescription", icon: LifeBuoy, component: SupportSettings },
   { id: "account", labelKey: "settings.account", descriptionKey: "settings.accountDescription", icon: CircleUser, component: AccountSettings },
 ];
 

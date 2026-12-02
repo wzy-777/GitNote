@@ -131,7 +131,7 @@ describe("deriveSyncFailure", () => {
   it("本地提交失败落到提交阶段并给出通用建议", () => {
     const failure = deriveSyncFailure(appError("GIT_4001", "commit failed"));
     expect(failure?.stage).toBe("本地提交");
-    expect(failure?.suggestion).toBe("请重试；若持续失败，请导出诊断包随反馈提交");
+    expect(failure?.suggestion).toBe("请重试；若持续失败，请在 GitHub Issues 中附上错误信息");
   });
 
   it("非 AppError 也给出可操作文案", () => {

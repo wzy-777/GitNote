@@ -37,7 +37,6 @@ impl CaptureShortcutState {
 /// 启动时注册配置中的快捷键；失败只记录状态，不阻断应用启动。
 pub fn init(app: &AppHandle, shortcut: &str) {
     if let Err(error) = replace(app, shortcut) {
-        log::warn!(target: "gitnote::capture", "快速捕捉快捷键注册失败 shortcut={shortcut}: {error}");
         app.state::<CaptureShortcutState>()
             .set(None, Some(error.to_string()));
     }
@@ -60,9 +59,7 @@ pub fn replace(app: &AppHandle, shortcut: &str) -> Result<(), AppError> {
                 return;
             }
             crate::platform::tray::reveal_main_window(app);
-            if let Err(error) = app.emit("capture:open", ()) {
-                log::warn!(target: "gitnote::capture", "发送快速捕捉事件失败: {error}");
-            }
+            let _ = app.emit("capture:open", ());
         }) {
         Ok(()) => {
             state.set(Some(shortcut.to_string()), None);

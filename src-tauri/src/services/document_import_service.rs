@@ -67,9 +67,7 @@ fn write_asset_new(root: &Path, file_name: &str, bytes: &[u8]) -> Result<PathBuf
 
 fn rollback(paths: &[PathBuf]) {
     for path in paths {
-        if let Err(err) = fs::remove_file(path) {
-            log::warn!(target: "gitnote::import", "回滚导入资产失败 path={} error={err}", path.display());
-        }
+        let _ = fs::remove_file(path);
     }
 }
 
@@ -77,11 +75,7 @@ fn cleanup_created_note(created: bool, path: &Path) {
     if !created {
         return;
     }
-    if let Err(err) = fs::remove_file(path) {
-        if err.kind() != std::io::ErrorKind::NotFound {
-            log::warn!(target: "gitnote::import", "回滚导入笔记失败 path={} error={err}", path.display());
-        }
-    }
+    let _ = fs::remove_file(path);
 }
 
 /// 只替换完整占位符，避免 `gitnote-asset://1` 误伤 `gitnote-asset://10`。

@@ -33,15 +33,13 @@ impl AppToolExecutor {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_string();
-        if let Err(error) = self.app.emit(
+        let _ = self.app.emit(
             "mcp:notes-changed",
             McpNotesChanged {
                 paths: vec![path],
                 tool: tool.to_string(),
             },
-        ) {
-            log::warn!(target: "gitnote::mcp", "广播笔记变更失败: {error}");
-        }
+        );
     }
 }
 

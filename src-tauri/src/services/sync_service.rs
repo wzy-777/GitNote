@@ -141,42 +141,29 @@ pub fn sync<B: GitBackend>(
             files,
         ));
     }
-    log::info!(target: "gitnote::sync", "同步开始 repo={}", crate::config::logging::redact(&path));
     let files = backend
         .changed_files(&path)
-        .map_err(|error| stage_failure("changed_files", SyncStage::Commit, error, Vec::new()))?;
+        .map_err(|error| stage_failure(SyncStage::Commit, error, Vec::new()))?;
     let message = build_commit_message(&files, &format_now());
     commit_pending(backend, repo_path, &message)
-        .map_err(|error| stage_failure("commit", SyncStage::Commit, error, Vec::new()))?;
+        .map_err(|error| stage_failure(SyncStage::Commit, error, Vec::new()))?;
     pull_stage(backend, repo_path, cred, ctx).map_err(|error| {
         let files = if matches!(error, AppError::Conflict(_)) {
             conflict_paths(backend, &path)
         } else {
             Vec::new()
         };
-        stage_failure("pull", SyncStage::Pull, error, files)
+        stage_failure(SyncStage::Pull, error, files)
     })?;
     backend
         .push(&path, cred)
-        .map_err(|error| stage_failure("push", SyncStage::Push, error, Vec::new()))?;
+        .map_err(|error| stage_failure(SyncStage::Push, error, Vec::new()))?;
     let result =
         status(backend, repo_path).map_err(|error| SyncFailure::new(None, error, Vec::new()))?;
-    log::info!(
-        target: "gitnote::sync",
-        "同步完成 ahead={} behind={}",
-        result.ahead,
-        result.behind
-    );
     Ok(result)
 }
 
-fn stage_failure(
-    stage: &str,
-    named: SyncStage,
-    error: AppError,
-    files: Vec<String>,
-) -> SyncFailure {
-    log::error!(target: "gitnote::sync", "同步失败 stage={stage} error={error}");
+fn stage_failure(named: SyncStage, error: AppError, files: Vec<String>) -> SyncFailure {
     SyncFailure::new(Some(named), error, files)
 }
 

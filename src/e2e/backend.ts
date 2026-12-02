@@ -6,11 +6,10 @@ import { needNote, noteCommandHandlers } from "./notes";
 import { emitE2eEvent, listenE2eEvent, unlistenE2eEvent } from "./events";
 import { captureCommandHandlers, type CaptureStore } from "./capture";
 import { wikiCommandHandlers } from "./wiki";
-import { metricsCommandHandlers, type MetricsStore } from "./metrics";
 import { aiCommandHandlers } from "./ai";
 import { searchNotes } from "./search";
 
-interface MockStore extends CaptureStore, MetricsStore {
+interface MockStore extends CaptureStore {
   notes: Map<string, { content: string; kind: string }>;
   moveNoteDelayMs: number;
   conflicted: boolean;
@@ -40,10 +39,6 @@ function createStore(state: E2eState): MockStore {
     conflicted: state.conflicted === true,
     conflicts: state.conflicts ?? [],
     pendingSync: null,
-    metricsEnabled: state.metricsEnabled !== false,
-    metricsCounts: { ...(state.metricsCounts ?? {}) },
-    activeDays: state.metricsActiveDays ?? 0,
-    syncSuccessRate: state.metricsSyncSuccessRate ?? null,
     uncommitted: state.uncommitted === true,
     changedFiles: state.changedFiles ?? [],
     pendingShare: state.pendingShare ? { ...state.pendingShare } : null,
@@ -252,7 +247,6 @@ const commandHandlers: Record<string, CommandHandler> = {
     return null;
   },
   "plugin:event|emit_to": () => null,
-  ...metricsCommandHandlers,
   ...aiCommandHandlers,
 };
 

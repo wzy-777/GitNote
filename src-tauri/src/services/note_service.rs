@@ -123,14 +123,7 @@ pub(crate) fn to_meta(root: &Path, file: &Path) -> Result<NoteMeta, AppError> {
         .unwrap_or_default();
     let read = match note_content::read_file(root, file) {
         Ok(read) => read,
-        Err(err) => {
-            log::warn!(
-                target: "gitnote::note",
-                "读取笔记内容失败 path={} error={err}",
-                crate::config::logging::redact(&file.to_string_lossy())
-            );
-            note_content::NoteRead::unreadable()
-        }
+        Err(_) => note_content::NoteRead::unreadable(),
     };
     // 锁定态或密文损坏时明文为空，标题自然回退为文件名（列表不因单篇失败中断）。
     let content = read.text.unwrap_or_default();

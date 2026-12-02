@@ -25,12 +25,7 @@ pub async fn convert_note(
     blocking::run(move || {
         note_service::convert_note_kind(&root, &from, &to, &content)?;
         let message = format!("note: convert {from} -> {to}");
-        if let Err(err) = sync_service::commit_pending(&Git2Backend, &root, &message) {
-            log::warn!(
-                target: "gitnote::note",
-                "转换后自动提交失败（不影响转换结果）from={from} to={to} error={err}"
-            );
-        }
+        let _ = sync_service::commit_pending(&Git2Backend, &root, &message);
         Ok(())
     })
     .await

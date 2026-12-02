@@ -14,4 +14,13 @@ describe("visibleSettingsSections", () => {
       expect(ids).toContain("ai");
     }
   });
+
+  it("merges language into general and drops language/support sections on both shells", () => {
+    for (const desktop of [true, false]) {
+      const ids = visibleSettingsSections(desktop).map((section) => section.id);
+      expect(ids).toContain("general");
+      expect(ids).not.toContain("language");
+      expect(ids).not.toContain("support");
+    }
+  });
 });

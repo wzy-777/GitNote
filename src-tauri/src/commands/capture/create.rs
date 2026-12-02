@@ -27,9 +27,5 @@ pub async fn capture_create(
     let meta = blocking::run(move || capture_service::create(&root, input, &dir))
         .await
         .map_err(AppErrorDto::from)?;
-    crate::services::metrics_service::record_best_effort(
-        &app,
-        crate::domain::metrics::MetricEvent::NoteCreated,
-    );
     Ok(meta)
 }

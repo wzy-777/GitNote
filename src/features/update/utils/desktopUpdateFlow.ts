@@ -1,4 +1,4 @@
-import { recordMetric, updateApi } from "@/api";
+import { updateApi } from "@/api";
 import type { UpdateInfo, UpdateInstallEvent } from "@/api/update.api";
 import { translate } from "@/i18n";
 import { useUiStore } from "@/stores/ui.store";
@@ -8,7 +8,6 @@ import { useDesktopUpdateStore } from "../stores/desktop-update.store";
 export async function checkForDesktopUpdate(): Promise<UpdateInfo | null> {
   const store = useDesktopUpdateStore.getState();
   store.report({ phase: "checking", error: null, installError: null });
-  recordMetric("update_checked");
 
   try {
     const info = await updateApi.checkForUpdate();

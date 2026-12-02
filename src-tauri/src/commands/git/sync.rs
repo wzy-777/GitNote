@@ -3,7 +3,6 @@ use tauri::{AppHandle, Manager};
 
 use crate::config;
 use crate::domain::error::{AppError, AppErrorDto};
-use crate::domain::metrics::MetricEvent;
 use crate::domain::sync::{SyncProgressDto, SyncStatus};
 use crate::repositories::git2_backend::Git2Backend;
 use crate::services::repo_lock::{RepoWriteGuard, RepoWriteLock};
@@ -49,16 +48,7 @@ pub async fn sync_now(
     drop(guard);
     let result =
         join.map_err(|err| AppErrorDto::from(AppError::Io(format!("后台任务失败: {err}"))))?;
-    match result {
-        Ok(status) => {
-            crate::services::metrics_service::record_best_effort(&app, MetricEvent::SyncSucceeded);
-            Ok(status)
-        }
-        Err(failure) => {
-            crate::services::metrics_service::record_best_effort(&app, MetricEvent::SyncFailed);
-            Err(sync_failure_dto(failure))
-        }
-    }
+    result.map_err(sync_failure_dto)
 }
 
 /// 同步失败 → 结构化错误：附带阶段 / 失败文件 / 建议码，前端据此定位（E4-T4）。

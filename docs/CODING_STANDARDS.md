@@ -14,7 +14,7 @@
 | 分支结构 | > 3 分支的 if-else/switch 必须重构 | Review + `complexity` 规则 |
 
 > 行数口径：按**非空、非注释行**计（与 ESLint `max-lines` 的 `skipBlankLines` / `skipComments` 一致）；Rust 同口径，目前由评审把关。
-> Rust 文件同样遵守 300 行上限；`commands/` 单文件预期 < 80 行，超出即拆成 `<域>/<动作>.rs` 子模块（`generate_handler!` 用完整路径注册，如 `commands::metrics::export::metrics_export`）。
+> Rust 文件同样遵守 300 行上限；`commands/` 单文件预期 < 80 行，超出即拆成 `<域>/<动作>.rs` 子模块（`generate_handler!` 用完整路径注册，如 `commands::repo::size::get_repo_size`）。
 
 ## 1. 文件与函数拆分指南
 
@@ -74,7 +74,7 @@ AppError { code: "SYNC_4013", kind: Conflict, message: "...", retriable: true }
 ### 边界拦截点只有两处
 
 1. **Rust 侧**：所有 Command 返回 `Result<T, AppError>`。Repository 边界用 `thiserror` 把 `git2::Error` / IO 错误转换为领域错误，**原始错误绝不泄漏到前端**。
-2. **前端侧**：`api/client.ts` 统一反序列化 `AppError`；Query/mutation 的 `onError` 全局兜底 → Toast + 结构化日志。组件内只处理需要 UI 特化响应的错误（如冲突弹窗）。
+2. **前端侧**：`api/client.ts` 统一反序列化 `AppError`；Query/mutation 的 `onError` 全局兜底 → Toast + 统一脱敏后的错误文本（不写本地日志）。组件内只处理需要 UI 特化响应的错误（如冲突弹窗）。
 
 ### 输入防御
 
@@ -118,7 +118,7 @@ AppError { code: "SYNC_4013", kind: Conflict, message: "...", retriable: true }
 - 平台差异只能进入 `src/platform/` 或 `src-tauri/src/platform/`，组件不得直接判断 User-Agent 或操作原生 API。
 - 每个移动端页面必须覆盖窄屏、软键盘、safe-area、系统返回键和无 hover 状态。
 - Git/文件/网络长任务必须继续通过 `spawn_blocking`，应用暂停前必须尽力 flush 编辑器保存队列。
-- Token/API Key 不得进入 React state、Query cache、日志、错误文本或 IPC 返回值；凭证只经 `SecureStore` 读写。
+- Token/API Key 不得进入 React state、Query cache、错误文本或 IPC 返回值；凭证只经 `SecureStore` 读写。
 - 移动端新增核心流程必须增加至少一个模拟器/真机黑盒用例；跨平台能力变更必须同时通过 iOS 与 Android release 构建检查。
 
 ## 6. Git 提交规范

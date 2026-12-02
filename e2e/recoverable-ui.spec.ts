@@ -7,7 +7,7 @@ function baseState(): E2eState {
 }
 
 test.describe("可恢复 UI 收口（E3-T5）", () => {
-  test("同步失败：展示阶段、原因、建议与重试 / 导出诊断包入口", async ({ page }) => {
+  test("同步失败：展示阶段、原因、建议与重试", async ({ page }) => {
     const state = baseState();
     state.syncFailure = { code: "SYNC_4002", kind: "network", message: "连接超时", retriable: true };
     await openWorkspace(page, state);
@@ -19,7 +19,6 @@ test.describe("可恢复 UI 收口（E3-T5）", () => {
     await expect(banner).toContainText("连接超时");
     await expect(banner).toContainText("网络连接异常，请检查网络后重试");
     await expect(banner.getByRole("button", { name: "重试同步" })).toBeVisible();
-    await expect(banner.getByRole("button", { name: "导出诊断包" })).toBeVisible();
     await expect(page.getByRole("button", { name: "同步失败" })).toBeVisible();
 
     const before = (await calls(page)).filter((call) => call.cmd === "sync_now").length;
@@ -171,7 +170,6 @@ test.describe("可恢复 UI 收口（E3-T5）/ 移动单栏壳", () => {
     await expect(banner).toContainText("连接超时");
     await expect(banner).toContainText("网络连接异常，请检查网络后重试");
     await expect(banner.getByRole("button", { name: "重试同步" })).toBeVisible();
-    await expect(banner.getByRole("button", { name: "导出诊断包" })).toBeVisible();
 
     const before = (await calls(page)).filter((call) => call.cmd === "sync_now").length;
     await banner.getByRole("button", { name: "重试同步" }).click();

@@ -27,11 +27,9 @@ pub fn run() {
     // 避免托盘、全局快捷键与 MCP 端口被第二个进程重复注册。
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-        log::info!(target: "gitnote::startup", "检测到重复启动，已聚焦现有实例");
         platform::tray::reveal_main_window(app);
     }));
     let builder = builder
-        .plugin(config::logging::plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_keyring_store::Builder::new()
@@ -80,12 +78,6 @@ pub fn run() {
             }
         })
         .setup(|_app| {
-            apply_logging_preference(_app.handle());
-            services::metrics_service::record_best_effort(
-                _app.handle(),
-                domain::metrics::MetricEvent::AppLaunched,
-            );
-            log::info!(target: "gitnote::startup", "GitNote {} 启动", env!("CARGO_PKG_VERSION"));
             #[cfg(desktop)]
             services::mcp::start_if_enabled(_app.handle());
             #[cfg(desktop)]
@@ -96,17 +88,10 @@ pub fn run() {
                 // 插件恢复的是旧屏幕的物理尺寸；先校正一次，后续 Resized 事件再兜底。
                 platform::ensure_main_window_in_bounds(_app.handle());
                 // 托盘是「关闭即最小化」的前提；创建失败只降级、不阻断启动。
-                if let Err(error) = platform::tray::setup(_app.handle()) {
-                    log::warn!(
-                        target: "gitnote::tray",
-                        "托盘初始化失败，关闭按钮保持退出行为: {error}"
-                    );
-                }
+                let _ = platform::tray::setup(_app.handle());
                 match config::capture_shortcut(_app.handle()) {
                     Ok(shortcut) => platform::capture_shortcut::init(_app.handle(), &shortcut),
-                    Err(error) => {
-                        log::warn!(target: "gitnote::capture", "读取快速捕捉快捷键失败: {error}")
-                    }
+                    Err(_) => {}
                 }
             }
             #[cfg(target_os = "android")]
@@ -205,16 +190,6 @@ pub fn run() {
             commands::close_guard::confirm_close,
             commands::close_guard::set_draft_dirty,
             commands::print::print_current_page,
-            commands::support::log_frontend::log_frontend,
-            commands::support::export::export_diagnostics,
-            commands::support::settings::support_info,
-            commands::support::settings::set_logging_enabled,
-            commands::support::settings::clear_logs,
-            commands::metrics::metrics_read,
-            commands::metrics::metrics_record,
-            commands::metrics::metrics_clear,
-            commands::metrics::metrics_set_enabled,
-            commands::metrics::export::metrics_export,
             commands::mcp::status::mcp_status,
             commands::mcp::set_enabled::mcp_set_enabled,
             commands::mcp::set_port::mcp_set_port,
@@ -238,15 +213,4 @@ pub fn run() {
             #[cfg(not(desktop))]
             let _ = (app, event);
         });
-}
-
-/// 启动时应用用户保存的日志开关；读取失败保持默认开启。
-fn apply_logging_preference(app: &tauri::AppHandle) {
-    if let Ok(enabled) = config::logging_enabled(app) {
-        log::set_max_level(if enabled {
-            log::LevelFilter::Info
-        } else {
-            log::LevelFilter::Off
-        });
-    }
 }

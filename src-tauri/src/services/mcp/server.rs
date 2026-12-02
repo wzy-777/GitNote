@@ -71,21 +71,18 @@ fn run_loop(
     executor: Arc<dyn ToolExecutor>,
     stop: Arc<AtomicBool>,
 ) {
-    log::info!(target: "gitnote::mcp", "MCP 服务已启动 port={port}");
     while !stop.load(Ordering::SeqCst) {
         match server.recv_timeout(Duration::from_millis(200)) {
             Ok(Some(request)) => handle_request(request, port, &token, &executor),
             Ok(None) => {}
-            Err(error) => {
+            Err(_) => {
                 if stop.load(Ordering::SeqCst) {
                     break;
                 }
-                log::warn!(target: "gitnote::mcp", "MCP 接受请求失败: {error}");
                 std::thread::sleep(Duration::from_millis(50));
             }
         }
     }
-    log::info!(target: "gitnote::mcp", "MCP 服务已停止 port={port}");
 }
 
 fn handle_request(
@@ -99,18 +96,12 @@ fn handle_request(
     }));
     let response = match outcome {
         Ok(response) => response,
-        Err(_) => {
-            log::error!(target: "gitnote::mcp", "MCP 请求处理 panic，已返回内部错误");
-            http::json_rpc_response(
-                500,
-                protocol::JsonRpcError::new(protocol::ERR_INTERNAL, "Internal error")
-                    .to_value(None),
-            )
-        }
+        Err(_) => http::json_rpc_response(
+            500,
+            protocol::JsonRpcError::new(protocol::ERR_INTERNAL, "Internal error").to_value(None),
+        ),
     };
-    if let Err(error) = request.respond(response) {
-        log::warn!(target: "gitnote::mcp", "MCP 响应写回失败: {error}");
-    }
+    let _ = request.respond(response);
 }
 
 #[cfg(test)]

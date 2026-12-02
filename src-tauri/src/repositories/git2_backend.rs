@@ -19,7 +19,7 @@ use super::git_backend::GitBackend;
 pub struct Git2Backend;
 
 pub(crate) fn to_git(err: git2::Error) -> AppError {
-    AppError::Git(crate::config::logging::redact(err.message()))
+    AppError::Git(crate::config::redact::redact(err.message()))
 }
 
 pub(crate) fn open(path: &str) -> Result<Repository, AppError> {

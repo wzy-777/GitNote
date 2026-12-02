@@ -11,7 +11,7 @@ const updateApiMock = vi.hoisted(() => ({
   installUpdate: vi.fn(),
 }));
 
-vi.mock("@/api", () => ({ updateApi: updateApiMock, recordMetric: vi.fn() }));
+vi.mock("@/api", () => ({ updateApi: updateApiMock }));
 
 const updateInfo = {
   version: "0.15.0",

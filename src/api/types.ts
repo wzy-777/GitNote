@@ -373,13 +373,6 @@ export interface SpaceEntry {
   isText: boolean;
 }
 
-/** export_diagnostics 返回：诊断包保存位置与内容清单 */
-export interface DiagnosticsExportDto {
-  path: string;
-  bytes: number;
-  files: string[];
-}
-
 /** export_conflicts 返回：冲突兜底导出的 zip 位置与条目 */
 export interface ConflictExportDto {
   path: string;
@@ -393,13 +386,6 @@ export interface SyncProgress {
   retry: number;
   maxRetries: number;
   delayMs: number;
-}
-
-/** support_info 返回：设置页诊断信息 */
-export interface SupportInfoDto {
-  logDir: string;
-  loggingEnabled: boolean;
-  logBytes: number;
 }
 
 /** 完整性问题严重度 */
