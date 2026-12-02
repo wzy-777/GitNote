@@ -122,20 +122,20 @@ fn binary_and_hidden_paths_round_trip_byte_exact() {
         &repo,
         &[
             ("assets/logo.png", png),
-            (".gitnote/todos.json", b"{\"schemaVersion\":3}"),
+            (".gitnote/favorites.json", b"{\"schemaVersion\":3}"),
             (".gitignore", b"secret.tmp\n"),
         ],
         "c1",
     );
     fs::write(dir.join("assets/logo.png"), [0x00, 0x01]).unwrap();
-    fs::write(dir.join(".gitnote/todos.json"), "{}").unwrap();
+    fs::write(dir.join(".gitnote/favorites.json"), "{}").unwrap();
     fs::write(dir.join(".gitignore"), "changed\n").unwrap();
 
     let report = discard_working(
         dir.to_str().unwrap(),
         &[
             "assets/logo.png".into(),
-            ".gitnote/todos.json".into(),
+            ".gitnote/favorites.json".into(),
             ".gitignore".into(),
         ],
     )
@@ -143,7 +143,7 @@ fn binary_and_hidden_paths_round_trip_byte_exact() {
 
     assert_eq!(report.restored.len(), 3);
     assert_eq!(read(&dir, "assets/logo.png"), png, "二进制按字节恢复");
-    assert_eq!(read(&dir, ".gitnote/todos.json"), b"{\"schemaVersion\":3}");
+    assert_eq!(read(&dir, ".gitnote/favorites.json"), b"{\"schemaVersion\":3}");
     assert_eq!(read(&dir, ".gitignore"), b"secret.tmp\n");
     assert_clean(&dir);
 }

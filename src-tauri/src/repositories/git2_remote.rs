@@ -207,7 +207,7 @@ pub fn conflict_files(path: &str) -> Result<Vec<ConflictFile>, AppError> {
 /// 冲突目标路径校验：必须是当前正处于冲突中的那一份文件。
 ///
 /// 这里**不能**复用 `note_files::validate_rel_path`——那是笔记路径规则，按设计拒绝一切以 `.`
-/// 开头的路径段，而冲突完全可以落在仓库内部受管文件上（待办看板就是 `.gitnote/todos.json`），
+/// 开头的路径段，而冲突完全可以落在仓库内部受管文件上（收藏索引就是 `.gitnote/favorites.json`），
 /// 用户点「保存合并」只会拿到一句 `invalid path`。
 ///
 /// 也不能只做词法放行：命令可被直接 invoke，放开 `.` 前缀就等于允许往 `.git/`、`.gitnote/` 里

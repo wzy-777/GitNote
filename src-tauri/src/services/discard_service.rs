@@ -190,14 +190,14 @@ mod tests {
     #[test]
     fn hidden_paths_are_allowed_but_git_dir_and_traversal_are_not() {
         let mock = MockGitBackend {
-            changed: vec![dirty(".gitnote/todos.json"), dirty(".gitignore")],
+            changed: vec![dirty(".gitnote/favorites.json"), dirty(".gitignore")],
             ..Default::default()
         };
         let report = discard(
             &mock,
             &root(),
             &[
-                ".gitnote/todos.json".into(),
+                ".gitnote/favorites.json".into(),
                 ".gitignore".into(),
                 ".gitignore".into(),
             ],
@@ -205,7 +205,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             report.restored,
-            vec![".gitignore", ".gitnote/todos.json"],
+            vec![".gitignore", ".gitnote/favorites.json"],
             "隐藏路径合法且去重"
         );
 

@@ -33,7 +33,6 @@ pub fn run() {
     let builder = builder
         .plugin(config::logging::plugin())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_keyring_store::Builder::new()
                 .service("dev.gitnote.app.credentials")
@@ -223,11 +222,6 @@ pub fn run() {
             commands::mcp::integrations::mcp_install_integration,
             commands::mcp::integrations::mcp_remove_integration,
             commands::mcp::integrations::mcp_install_detected,
-            commands::task::board::task_board,
-            commands::task::create::task_create,
-            commands::task::update::task_update,
-            commands::task::toggle::task_toggle,
-            commands::task::delete::task_delete,
             commands::update::download_update,
             commands::update::cancel_update_download,
             commands::update::install_update,

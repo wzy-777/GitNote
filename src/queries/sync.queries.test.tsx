@@ -52,7 +52,6 @@ const WORKSPACE_KEYS = [
   ["tree"],
   ["wiki"],
   ["favorites"],
-  ["tasks"],
   ["history"],
   ["repo-history"],
   ["changed-files"],

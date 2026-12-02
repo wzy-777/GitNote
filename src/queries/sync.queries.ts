@@ -162,7 +162,6 @@ export function usePushMutation() {
     onSuccess: () => {
       invalidateSync(queryClient);
       void queryClient.invalidateQueries({ queryKey: ["notes"] });
-      void queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }

@@ -71,12 +71,12 @@ mod tests {
     #[test]
     fn allows_hidden_repo_files() {
         let mock = MockGitBackend::default();
-        working_diff(&mock, &root(), ".gitnote/todos.json").unwrap();
+        working_diff(&mock, &root(), ".gitnote/favorites.json").unwrap();
         working_diff(&mock, &root(), ".gitnote/space.json").unwrap();
         assert_eq!(
             mock.recorded(),
             vec![
-                "working_diff:.gitnote/todos.json",
+                "working_diff:.gitnote/favorites.json",
                 "working_diff:.gitnote/space.json"
             ]
         );

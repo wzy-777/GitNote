@@ -139,7 +139,7 @@ describe("SyncNotice / 失败定位（E4-T4）", () => {
           retriable: false,
           stage: "pull",
           hint: "resolveConflicts",
-          files: [".gitnote/todos.json"],
+          files: [".gitnote/favorites.json"],
         })}
       />,
     );

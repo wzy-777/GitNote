@@ -28,7 +28,6 @@ pub mod secure_store;
 pub mod space_router_service;
 pub mod space_service;
 pub mod sync_service;
-pub mod task_service;
 pub mod update_service;
 pub(crate) mod wiki_mention_mask;
 pub mod wiki_mention_parser;

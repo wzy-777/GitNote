@@ -15,7 +15,7 @@ fn sig() -> git2::Signature<'static> {
     git2::Signature::now("t", "t@t").unwrap()
 }
 
-/// 写一个文件的提交；`path` 支持一层目录，用来覆盖 `.gitnote/todos.json` 这类仓库内部路径。
+/// 写一个文件的提交；`path` 支持一层目录，用来覆盖 `.gitnote/favorites.json` 这类仓库内部路径。
 fn commit_file(repo: &git2::Repository, path: &str, content: &str, msg: &str) -> git2::Oid {
     let blob = repo.blob(content.as_bytes()).unwrap();
     let mut root = repo.treebuilder(None).unwrap();
@@ -323,24 +323,24 @@ fn merge_conflict_repo(
     merge_conflict_repo_on("note.md", base, ours, theirs)
 }
 
-/// 待办看板这类仓库内部受管文件也会产生冲突（`.gitnote/todos.json` 随仓库同步）。
+/// 收藏索引这类仓库内部受管文件也会产生冲突（`.gitnote/favorites.json` 随仓库同步）。
 /// 解决路径必须放行——此前复用笔记路径校验，会被 `.` 前缀规则挡成 `invalid path`。
 #[test]
 fn resolve_conflict_accepts_repository_internal_path() {
-    let ours = "{\n  \"tasks\": [\"本地\"]\n}\n";
-    let theirs = "{\n  \"tasks\": [\"远端\"]\n}\n";
-    let merged = "{\n  \"tasks\": [\"本地\", \"远端\"]\n}\n";
+    let ours = "{\n  \"schemaVersion\": 1,\n  \"paths\": [\"本地.md\"]\n}\n";
+    let theirs = "{\n  \"schemaVersion\": 1,\n  \"paths\": [\"远端.md\"]\n}\n";
+    let merged = "{\n  \"schemaVersion\": 1,\n  \"paths\": [\"本地.md\", \"远端.md\"]\n}\n";
     let (_tmp, dir) = merge_conflict_repo_on(
-        ".gitnote/todos.json",
-        "{\n  \"tasks\": []\n}\n",
+        ".gitnote/favorites.json",
+        "{\n  \"schemaVersion\": 1,\n  \"paths\": []\n}\n",
         ours,
         theirs,
     );
 
-    resolve_conflict_file(dir.to_str().unwrap(), ".gitnote/todos.json", merged).unwrap();
+    resolve_conflict_file(dir.to_str().unwrap(), ".gitnote/favorites.json", merged).unwrap();
 
     assert_eq!(
-        std::fs::read_to_string(dir.join(".gitnote/todos.json")).unwrap(),
+        std::fs::read_to_string(dir.join(".gitnote/favorites.json")).unwrap(),
         merged
     );
 }
@@ -353,7 +353,7 @@ fn resolve_conflict_rejects_path_outside_conflict_list() {
 
     for path in [
         ".git/config",
-        ".gitnote/todos.json",
+        ".gitnote/favorites.json",
         "other.md",
         "../escape.md",
         "",

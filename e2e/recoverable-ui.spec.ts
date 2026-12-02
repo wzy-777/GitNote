@@ -44,9 +44,9 @@ test.describe("可恢复 UI 收口（E3-T5）", () => {
     await expect(dialog.getByRole("button", { name: "已导出冲突文件" })).toBeVisible();
   });
 
-  test("拉取冲突不留死胡同：冲突态下有待办数据也能进解决面板", async ({ page }) => {
+  test("拉取冲突不留死胡同：冲突态下也能进解决面板", async ({ page }) => {
     const state = baseState();
-    // 拉取冲突后的仓库状态：合并进行中，两端都改过 todos.json
+    // 拉取冲突后的仓库状态：合并进行中，两端都改过仓库内部受管文件
     state.conflicted = true;
     state.syncFailure = {
       code: "SYNC_4001",
@@ -55,19 +55,19 @@ test.describe("可恢复 UI 收口（E3-T5）", () => {
       retriable: false,
       stage: "pull",
       hint: "resolveConflicts",
-      files: [".gitnote/todos.json"],
+      files: [".gitnote/favorites.json"],
     };
     state.conflicts = [
-      { path: ".gitnote/todos.json", local: '{"tasks":[]}', remote: '{"tasks":[{"title":"交周报"}]}' },
+      { path: ".gitnote/favorites.json", local: '{"schemaVersion":1,"paths":[]}', remote: '{"schemaVersion":1,"paths":["daily/a.md"]}' },
     ];
     await openWorkspace(page, state);
 
     // 冲突态自带入口：此前这里只会反复「重试同步」，点多少次都是同一个错
     await page.getByRole("button", { name: "解决同步冲突" }).click();
-    const dialog = page.getByRole("dialog", { name: ".gitnote/todos.json" });
+    const dialog = page.getByRole("dialog", { name: ".gitnote/favorites.json" });
     await expect(dialog).toBeVisible();
 
-    // 「保存合并」也要能走通：后端曾用笔记路径规则校验目标，`.gitnote/todos.json`
+    // 「保存合并」也要能走通：后端曾用笔记路径规则校验目标，`.gitnote/favorites.json`
     // 会被 `.` 前缀规则挡成 invalid path，用户点一次报一次错。
     await dialog.getByRole("button", { name: "保存合并" }).click();
     await expect(dialog).toBeHidden();

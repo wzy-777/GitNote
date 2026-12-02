@@ -28,7 +28,6 @@ time = { version = "0.3", features = ["formatting", "local-offset", "macros"] }
 log = "0.4"
 zip = "4.6.1"
 tauri-plugin-dialog = "2.8.4"
-tauri-plugin-notification = "2.8.0"
 sha2 = "0.11.0"
 base64 = "0.23.1"
 

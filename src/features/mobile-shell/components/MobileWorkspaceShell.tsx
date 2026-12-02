@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode, type RefObject } from "react";
-import { Clock, FolderTree, GitGraph, Hash, List, ListTodo, Settings, Star, type LucideIcon } from "lucide-react";
+import { Clock, FolderTree, GitGraph, Hash, List, Settings, Star, type LucideIcon } from "lucide-react";
 import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
 import { useSync } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure } from "@/features/sync/utils/status";
@@ -11,7 +11,6 @@ import { useMobileKeyboardInsets } from "../hooks/useMobileKeyboardInsets";
 import type { SidebarTab } from "@/stores/ui.store";
 import type { TranslationKey } from "@/i18n/messages";
 import { MobileNavButton } from "./MobileButtons";
-import { useTodoNavBadge } from "@/features/todo/hooks/useTodoAlertCounts";
 import { MobileWorkspaceTopBar } from "./MobileWorkspaceTopBar";
 
 const LazyConflictMergeDialog = lazy(() => import("@/features/sync/components/ConflictMergeDialog").then(({ ConflictMergeDialog }) => ({ default: ConflictMergeDialog })));
@@ -74,7 +73,6 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
         onOpenGraph={() => setGraphOpen(true)}
         editor={editor}
         sidebar={sidebar}
-        repoPath={repoPath}
       />
       <MobileWorkspaceDialogs
         repoPath={repoPath}
@@ -99,11 +97,10 @@ const MOBILE_LIST_TITLES: Record<SidebarTab, TranslationKey> = {
   tree: "app.notes",
   recent: "app.recent",
   favorites: "app.favorites",
-  todo: "todo.title",
   tags: "wiki.tags",
 };
 
-function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, editor, sidebar, repoPath }: { showEditor: boolean; sidebarTab: SidebarTab; setSidebarTab: (tab: SidebarTab) => void; onOpenGraph: () => void; editor: ReactNode; sidebar: ReactNode; repoPath: string | null }) {
+function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, editor, sidebar }: { showEditor: boolean; sidebarTab: SidebarTab; setSidebarTab: (tab: SidebarTab) => void; onOpenGraph: () => void; editor: ReactNode; sidebar: ReactNode }) {
   return (
     <>
       <main className="min-h-0 flex-1 overflow-hidden">
@@ -118,12 +115,9 @@ function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, edi
       </main>
       {showEditor ? null : (
         <MobileBottomNav
-          repoPath={repoPath}
           notesActive={sidebarTab === "tree"}
           favoritesActive={sidebarTab === "favorites"}
-          todoActive={sidebarTab === "todo"}
           onOpenNotes={() => setSidebarTab("tree")}
-          onOpenTodo={() => setSidebarTab("todo")}
           onOpenFavorites={() => setSidebarTab("favorites")}
           onOpenSettings={() => useUiStore.getState().openSettings()}
         />
@@ -167,7 +161,6 @@ function MobileListTabs({ active, onChange, onOpenGraph }: { active: SidebarTab;
     { id: "tree", label: t("tree.label"), icon: FolderTree },
     { id: "recent", label: t("app.recent"), icon: Clock },
     { id: "favorites", label: t("app.favorites"), icon: Star },
-    { id: "todo", label: t("todo.title"), icon: ListTodo },
     { id: "tags", label: t("wiki.tags"), icon: Hash },
     { id: "graph", label: t("graph.title"), icon: GitGraph },
   ];
@@ -183,14 +176,11 @@ function MobileListTabs({ active, onChange, onOpenGraph }: { active: SidebarTab;
   );
 }
 
-function MobileBottomNav({ repoPath, notesActive, todoActive, favoritesActive, onOpenNotes, onOpenTodo, onOpenFavorites, onOpenSettings }: { repoPath: string | null; notesActive: boolean; todoActive: boolean; favoritesActive: boolean; onOpenNotes: () => void; onOpenTodo: () => void; onOpenFavorites: () => void; onOpenSettings: () => void }) {
+function MobileBottomNav({ notesActive, favoritesActive, onOpenNotes, onOpenFavorites, onOpenSettings }: { notesActive: boolean; favoritesActive: boolean; onOpenNotes: () => void; onOpenFavorites: () => void; onOpenSettings: () => void }) {
   const { t } = useTranslation();
-  // 待办入口常驻显示逾期 / 今日到期的数量角标
-  const todoBadge = useTodoNavBadge(repoPath);
   return (
     <nav className="mobile-bottom-nav flex min-h-16 shrink-0 items-stretch justify-around border-t border-border bg-bg-secondary pb-[var(--safe-bottom)]" aria-label={t("app.workspaceNavigation")}>
       <MobileNavButton active={notesActive} label={t("app.notes")} icon={List} onClick={onOpenNotes} />
-      <MobileNavButton active={todoActive} label={t("todo.title")} icon={ListTodo} onClick={onOpenTodo} badge={todoBadge} />
       <MobileNavButton active={favoritesActive} label={t("app.favorites")} icon={Star} onClick={onOpenFavorites} />
       <MobileNavButton label={t("settings.title")} icon={Settings} onClick={onOpenSettings} />
     </nav>

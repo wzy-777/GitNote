@@ -418,5 +418,3 @@ export interface IntegrityReport {
   ok: boolean;
   issues: IntegrityIssue[];
 }
-
-export type { TaskBoardDto, TaskItemDto, TaskPriority } from "./task.types";

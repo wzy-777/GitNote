@@ -1,6 +1,6 @@
 /** E2E 种子与记录类型（src/e2e/ipcMock.ts 与 e2e/ 测试共享）。 */
 
-import type { RepoInfo, SharedCapture, TaskBoardDto } from "@/api/types";
+import type { RepoInfo, SharedCapture } from "@/api/types";
 
 export interface E2eNoteSeed {
   path: string;
@@ -78,8 +78,6 @@ export interface E2eState {
   };
   /** 注入一次「拉取自动重试中」：进度下发后保持挂起，直到用户取消 */
   syncRetry?: { retry: number; maxRetries: number; delayMs: number };
-  /** Todo 看板种子（默认空看板） */
-  taskBoard?: TaskBoardDto;
   /** Android 冷启动/唤起时待确认的系统分享 */
   pendingShare?: SharedCapture | null;
   /** 注入捕获保存或快捷键注册失败 */

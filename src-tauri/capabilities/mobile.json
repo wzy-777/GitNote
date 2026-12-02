@@ -4,5 +4,5 @@
   "description": "GitNote iOS and Android capabilities",
   "windows": ["main"],
   "platforms": ["iOS", "android"],
-  "permissions": ["core:default", "notification:default"]
+  "permissions": ["core:default"]
 }

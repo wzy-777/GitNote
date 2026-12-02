@@ -22,7 +22,6 @@ pub mod search;
 pub mod space;
 pub mod space_uri;
 pub mod sync;
-pub mod task;
 pub mod update;
 pub mod wiki;
 pub mod working_diff;

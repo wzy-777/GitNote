@@ -26,6 +26,7 @@
 
 ### 变更
 
+- **移除待办模块**：删除独立的 Todo 待办体系，包括桌面导航轨与移动底部导航入口、`features/todo` 面板与编辑面、任务 IPC / 查询、到期提醒与启动摘要、系统通知插件（含 `notification:default` 与 `requestUserAttention` 权限）、Rust `task` 命令与 `.gitnote/todos.json` 存储、相关错误码 `TASK_8xxx`、单测与 E2E。Markdown / 富文本里的任务勾选框仍保留；已有仓库中的 `.gitnote/todos.json` 不会被自动删除，但应用不再读写它。
 - **移除整库备份 / 恢复**：删除设置 → 仓库的「整库备份」与「从备份恢复」入口，以及对应的导出 / 取消 / 恢复命令、zip manifest 与 sha256 校验、进度回传、错误码 `REPO_3003`、单测与故障恢复演练中的备份场景。笔记仍以标准 Git 仓库存储，灾难恢复走远端重新克隆或系统级文件备份。
 
 ### 修复

@@ -4,7 +4,7 @@ export type Theme = "light" | "dark" | "system";
 export type Locale = "zh-CN" | "en-US";
 export type NoteTheme = "classic" | "paper" | "midnight" | "forest" | "solar" | "graphite" | "inkblue" | "warmdark";
 export type NoteThemeScope = "content" | "workspace";
-export type SidebarTab = "tree" | "recent" | "favorites" | "todo" | "tags";
+export type SidebarTab = "tree" | "recent" | "favorites" | "tags";
 /** 最近打开记录条目；按仓库隔离保存到本机。 */
 export interface RecentNoteEntry {
   path: string;
@@ -160,8 +160,6 @@ interface UiStateData {
   sidebarWidth: number;
   sidebarTab: SidebarTab;
   focusedTag: string | null;
-  /** 提醒卡片「查看任务」请求定位的任务；待办面板消费后清空 */
-  focusedTaskId: string | null;
   recentNotes: Record<string, RecentNoteEntry[]>;
   askAiOpen: boolean;
   /** 全局冲突合并面板（导航轨冲突入口与同步失败横幅共用） */
@@ -184,8 +182,6 @@ interface UiActions {
   persistSidebarWidth: () => void;
   setSidebarTab: (tab: SidebarTab) => void;
   openTagIndex: (tag: string) => void;
-  focusTask: (taskId: string) => void;
-  clearFocusedTask: () => void;
   recordRecentNote: (repoPath: string, path: string) => void;
   clearRecentNotes: (repoPath: string) => void;
   openAskAi: () => void;
@@ -232,7 +228,6 @@ const UI_DEFAULTS: UiStateData = {
   sidebarWidth: readStoredSidebarWidth(),
   sidebarTab: "tree",
   focusedTag: null,
-  focusedTaskId: null,
   recentNotes: readStoredRecentNotes(),
   askAiOpen: false,
   conflictDialogOpen: false,
@@ -256,8 +251,6 @@ function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
   }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   openTagIndex: (tag) => set({ sidebarTab: "tags", focusedTag: tag }),
-  focusTask: (taskId) => set({ focusedTaskId: taskId }),
-  clearFocusedTask: () => set({ focusedTaskId: null }),
   recordRecentNote: (repoPath, path) => set((state) => withRecentNote(state, repoPath, path)),
   clearRecentNotes: (repoPath) => set((state) => withoutRecentNotes(state, repoPath)),
   openAskAi: () => set({ askAiOpen: true }),

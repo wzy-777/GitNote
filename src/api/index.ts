@@ -25,8 +25,6 @@ export type {
   MetricsExportDto,
   MetricsExportFormat,
 } from "./metrics.api";
-export { taskApi } from "./task.api";
-export type { CreateTaskInput, UpdateTaskInput } from "./task.api";
 export { openExternal, printPage } from "./app.api";
 export { autostartApi } from "./autostart.api";
 export { supportApi } from "./support.api";
@@ -85,9 +83,6 @@ export type {
   SyncStatus,
   SupportInfoDto,
   SyncProgress,
-  TaskBoardDto,
-  TaskItemDto,
-  TaskPriority,
   TreeNode,
 } from "./types";
 export type { McpAction, McpIntegration, McpNotesChanged, McpStatus, McpToolInfo } from "./mcp.types";

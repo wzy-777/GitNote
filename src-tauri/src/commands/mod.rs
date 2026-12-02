@@ -15,5 +15,4 @@ pub mod repo;
 pub mod save_file;
 pub mod space;
 pub mod support;
-pub mod task;
 pub mod update;

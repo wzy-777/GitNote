@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileWorkspaceShell } from "./MobileWorkspaceShell";
 import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
@@ -16,9 +16,6 @@ vi.mock("@/features/sync/hooks/useSync", () => ({
 
 vi.mock("@/features/sync/components/ConflictMergeDialog", () => ({
   ConflictMergeDialog: ({ open }: { open: boolean }) => (open ? <div>mobile-conflict-dialog</div> : null),
-}));
-vi.mock("@/api", () => ({
-  taskApi: { board: vi.fn(async () => ({ schemaVersion: 3, tasks: [] })) },
 }));
 
 useSyncMock.mockReturnValue({
@@ -97,15 +94,6 @@ describe("MobileWorkspaceShell", () => {
     expect(useUiStore.getState().sidebarTab).toBe("tags");
     screen.getByRole("button", { name: "搜索" }).click();
     expect(useCommandPaletteStore.getState().open).toBe(true);
-  });
-
-  it("opens todo from the bottom navigation", async () => {
-    renderShell();
-    expect(screen.getByRole("heading", { name: "笔记" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "待办" }));
-    expect(useUiStore.getState().sidebarTab).toBe("todo");
-    expect(screen.getByRole("button", { name: "待办" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "待办" })).toBeTruthy();
   });
 
   it("opens the conflict resolver from the sync pill", async () => {

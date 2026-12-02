@@ -8,10 +8,9 @@ import { captureCommandHandlers, type CaptureStore } from "./capture";
 import { wikiCommandHandlers } from "./wiki";
 import { metricsCommandHandlers, type MetricsStore } from "./metrics";
 import { aiCommandHandlers } from "./ai";
-import { taskCommandHandlers, type TaskStore } from "./tasks";
 import { searchNotes } from "./search";
 
-interface MockStore extends TaskStore, CaptureStore, MetricsStore {
+interface MockStore extends CaptureStore, MetricsStore {
   notes: Map<string, { content: string; kind: string }>;
   moveNoteDelayMs: number;
   conflicted: boolean;
@@ -47,8 +46,6 @@ function createStore(state: E2eState): MockStore {
     syncSuccessRate: state.metricsSyncSuccessRate ?? null,
     uncommitted: state.uncommitted === true,
     changedFiles: state.changedFiles ?? [],
-    taskBoard: state.taskBoard ?? { schemaVersion: 3, tasks: [] },
-    taskSeq: 1,
     pendingShare: state.pendingShare ? { ...state.pendingShare } : null,
     captureSeq: 0,
     captureShortcut: "CommandOrControl+Shift+Space",
@@ -190,7 +187,7 @@ const commandHandlers: Record<string, CommandHandler> = {
   },
   resolve_file_conflict: (args, ctx) => {
     const path = String(args.path ?? "");
-    // 冲突文件可能是仓库内部受管文件（如 .gitnote/todos.json），并不在笔记表里：
+    // 冲突文件可能是仓库内部受管文件（如 .gitnote/favorites.json），并不在笔记表里：
     // 只登记变更并把它移出待解决清单，不按笔记查表。
     const note = ctx.store.notes.get(path);
     if (note) note.content = String(args.content ?? "");
@@ -255,7 +252,6 @@ const commandHandlers: Record<string, CommandHandler> = {
     return null;
   },
   "plugin:event|emit_to": () => null,
-  ...taskCommandHandlers,
   ...metricsCommandHandlers,
   ...aiCommandHandlers,
 };

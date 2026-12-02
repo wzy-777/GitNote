@@ -1,9 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useNavigate } from "react-router";
-import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, Layers, ListTodo, Settings, Star, Tags, TriangleAlert } from "lucide-react";
-import { NavCountBadge } from "@/components/atoms/NavCountBadge";
+import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, Layers, Settings, Star, Tags, TriangleAlert } from "lucide-react";
 import { Tooltip } from "@/components/atoms/Tooltip";
-import { useTodoNavBadge } from "@/features/todo/hooks/useTodoAlertCounts";
 import type { SyncController } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure, deriveSyncHeader, type SyncOperation } from "@/features/sync/utils/status";
 import { useUiStore } from "@/stores/ui.store";
@@ -21,7 +19,6 @@ interface WorkspaceNavRailProps {
 
 const NAV_ITEMS = [
   { key: "app.notes", icon: FileText, sidebarTab: "tree" },
-  { key: "todo.title", icon: ListTodo, sidebarTab: "todo" },
   { key: "app.recent", icon: Clock3, sidebarTab: "recent" },
   { key: "app.favorites", icon: Star, sidebarTab: "favorites" },
   { key: "wiki.tags", icon: Tags, sidebarTab: "tags" },
@@ -37,31 +34,27 @@ export function WorkspaceNavRail({ repoPath, startupSyncing, sync }: WorkspaceNa
     <nav className="workspace-nav-rail flex w-[72px] shrink-0 flex-col items-center gap-1.5 border-r border-border bg-bg-tertiary px-2 pb-3" aria-label={t("app.workspaceNavigation")}>
       <div data-tauri-drag-region className="h-11 w-full shrink-0" aria-hidden="true" />
       <SyncNavButton repoPath={repoPath} startupSyncing={startupSyncing} sync={sync} />
-      <NavigationItems repoPath={repoPath} />
+      <NavigationItems />
       <VersionNavMenu repoPath={repoPath} hasUncommitted={sync.status.hasUncommitted} buttonClass={NAV_BUTTON_CLASS} />
       <SettingsNavButton />
     </nav>
   );
 }
 
-function NavigationItems({ repoPath }: { repoPath: string | null }) {
+function NavigationItems() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const sidebarTab = useUiStore((state) => state.sidebarTab);
   const setSidebarTab = useUiStore((state) => state.setSidebarTab);
-  // 待办入口常驻显示逾期 / 今日到期的数量角标（无待处理任务时不渲染）
-  const todoBadge = useTodoNavBadge(repoPath);
   return (
     <>
       {NAV_ITEMS.map(({ key, icon: Icon, sidebarTab: targetTab }, index) => {
         const label = t(key);
         const active = sidebarTab === targetTab;
-        const badge = targetTab === "todo" ? todoBadge : null;
         return (
           <Tooltip key={key} content={label} placement="right">
-            <button type="button" aria-label={badge?.ariaLabel ?? label} aria-current={active ? "page" : undefined} onClick={() => setSidebarTab(targetTab)} className={`${NAV_BUTTON_CLASS} ${index === 0 ? NAV_SECTION_GAP_CLASS : ""} ${active ? "bg-bg-primary text-accent shadow-sm" : ""}`}>
+            <button type="button" aria-label={label} aria-current={active ? "page" : undefined} onClick={() => setSidebarTab(targetTab)} className={`${NAV_BUTTON_CLASS} ${index === 0 ? NAV_SECTION_GAP_CLASS : ""} ${active ? "bg-bg-primary text-accent shadow-sm" : ""}`}>
               <Icon size={18} strokeWidth={active ? 2.3 : 1.9} />
-              {badge ? <NavCountBadge count={badge.count} tone={badge.tone} /> : null}
             </button>
           </Tooltip>
         );
