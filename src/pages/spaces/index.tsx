@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { ArrowLeft, NotebookPen } from "lucide-react";
 import { messageOf } from "@/api";
 import type { SpaceInfo } from "@/api/types";
@@ -14,9 +14,11 @@ import { useTranslation } from "@/i18n";
 /** 空间工作台：笔记空间与普通 Git 同步文件夹并列管理。 */
 export function SpacesPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: spaces = [], isLoading, error } = useSpaceListQuery();
   const switchSpace = useSwitchSpaceMutation();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const requestedId = (location.state as { spaceId?: string } | null)?.spaceId ?? null;
+  const [selectedId, setSelectedId] = useState<string | null>(requestedId);
   const registration = useSpaceRegistration(setSelectedId);
   const selected = resolveSelected(spaces, selectedId);
 

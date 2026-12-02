@@ -60,17 +60,4 @@ test.describe("菜单键盘可达性（桌面）", () => {
     await expect(trigger).toBeFocused();
   });
 
-  test("导航轨「版本」：自定义触发按钮同样入焦、漫游并回焦", async ({ page }) => {
-    await openWorkspace(page, state());
-
-    const trigger = page.getByRole("button", { name: "版本", exact: true });
-    await trigger.press("Enter");
-    await expect(page.getByRole("menuitem", { name: "提交版本" })).toBeFocused();
-
-    await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("menuitem", { name: "丢弃本地改动" })).toBeFocused();
-
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-  });
 });

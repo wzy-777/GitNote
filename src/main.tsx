@@ -5,6 +5,7 @@ import { AppProviders } from "@/app/providers";
 import { router } from "@/app/router";
 import { ErrorBoundary } from "@/features/support";
 import { readStoredLocale, readStoredTheme, resolveTheme } from "@/stores/ui.store";
+import { installContextMenuPolicy } from "@/platform/text-context-menu";
 import "@/styles/index.css";
 import "@/styles/note-task-check.css";
 import "@/features/mobile-shell/styles.css";
@@ -15,6 +16,7 @@ import "@/features/export/export.css";
 const prefersDark = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)").matches : false;
 document.documentElement.dataset.theme = resolveTheme(readStoredTheme(), prefersDark);
 document.documentElement.lang = readStoredLocale();
+installContextMenuPolicy();
 
 async function bootstrap(): Promise<void> {
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("e2e")) {

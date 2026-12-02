@@ -18,8 +18,8 @@ test.describe("手动提交（阶段 A）", () => {
   test("桌面：打开提交面板，展示变更与默认 message，提交后关闭", async ({ page }) => {
     await openWorkspace(page, pendingState());
 
-    await page.getByRole("button", { name: "版本", exact: true }).click();
-    await page.getByRole("menuitem", { name: "提交版本" }).click();
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("dialog", { name: "命令面板" }).getByRole("button", { name: "保存版本" }).click();
     const dialog = page.getByRole("dialog", { name: "提交版本" });
     await expect(dialog).toBeVisible();
     await expect(dialog.locator("li", { hasText: "daily/a.md" })).toBeVisible();

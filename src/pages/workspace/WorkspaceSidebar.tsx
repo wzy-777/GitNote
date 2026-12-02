@@ -3,6 +3,7 @@ import { RecentPanel } from "@/features/recent/components/RecentPanel";
 import { FavoritePanel } from "@/features/favorites/components/FavoritePanel";
 import { TagIndex } from "@/features/wiki/components/TagIndex";
 import { RepoSwitcher } from "@/features/file-tree/components/RepoSwitcher";
+import { SpaceSidebarSections } from "@/features/space-browser/components/SpaceSidebarSections";
 import { useUiStore } from "@/stores/ui.store";
 import type { NoteKind } from "@/api/types";
 
@@ -42,7 +43,12 @@ export function WorkspaceSidebar({
       <RepoSwitcher />
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         {tab === "tree" ? (
-          <FileTree repoPath={repoPath} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} createDir={createDir} onRequestMove={onRequestMove} onRequestRename={onRequestRename} onRequestHistory={onRequestHistory} />
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <FileTree repoPath={repoPath} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} createDir={createDir} onRequestMove={onRequestMove} onRequestRename={onRequestRename} onRequestHistory={onRequestHistory} />
+            </div>
+            <SpaceSidebarSections />
+          </div>
         ) : tab === "recent" ? (
           <RecentPanel repoPath={repoPath} onSelect={onSelect} />
         ) : tab === "favorites" ? (

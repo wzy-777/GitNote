@@ -6,7 +6,6 @@ import type { SyncController } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure, deriveSyncHeader, type SyncOperation } from "@/features/sync/utils/status";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
-import { VersionNavMenu } from "./VersionNavMenu";
 import { NAV_SECTION_GAP_CLASS } from "./navSpacing";
 
 const LazyConflictMergeDialog = lazy(() => import("@/features/sync/components/ConflictMergeDialog").then(({ ConflictMergeDialog }) => ({ default: ConflictMergeDialog })));
@@ -35,7 +34,6 @@ export function WorkspaceNavRail({ repoPath, startupSyncing, sync }: WorkspaceNa
       <div data-tauri-drag-region className="h-11 w-full shrink-0" aria-hidden="true" />
       <SyncNavButton repoPath={repoPath} startupSyncing={startupSyncing} sync={sync} />
       <NavigationItems />
-      <VersionNavMenu repoPath={repoPath} hasUncommitted={sync.status.hasUncommitted} buttonClass={NAV_BUTTON_CLASS} />
       <SettingsNavButton />
     </nav>
   );

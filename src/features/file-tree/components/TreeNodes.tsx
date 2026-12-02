@@ -3,11 +3,12 @@ import { FilePenLine } from "lucide-react";
 import type { NoteKind, TreeNode } from "@/api/types";
 import { noteDisplayName } from "@/features/note/utils/displayName";
 import { noteKindOfPath } from "@/features/note/utils/noteKind";
-import { useTranslation } from "@/i18n";
 import { CreateMenu } from "./CreateMenu";
 
 export interface TreeNodesProps {
   node: TreeNode;
+  /** 根节点显示名：当前 Git 仓库名（无仓库时回退「全部笔记」）。 */
+  rootLabel: string;
   depth: number;
   expanded: Set<string>;
   currentNotePath: string | null;
@@ -45,12 +46,13 @@ function FileNode({ node, depth, currentNotePath, onSelect, onContextMenu }: Tre
   );
 }
 
-function DirNode({ node, depth, expanded, currentNotePath, onToggle, onSelect, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onContextMenu }: TreeNodesProps) {
+function DirNode({ node, rootLabel, depth, expanded, currentNotePath, onToggle, onSelect, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onContextMenu }: TreeNodesProps) {
   const isOpen = expanded.has(node.path);
   return (
     <div>
       <DirRow
         node={node}
+        rootLabel={rootLabel}
         depth={depth}
         isOpen={isOpen}
         onToggle={onToggle}
@@ -65,6 +67,7 @@ function DirNode({ node, depth, expanded, currentNotePath, onToggle, onSelect, o
           <TreeNodes
             key={child.path}
             node={child}
+            rootLabel={rootLabel}
             depth={depth + 1}
             expanded={expanded}
             currentNotePath={currentNotePath}
@@ -83,6 +86,7 @@ function DirNode({ node, depth, expanded, currentNotePath, onToggle, onSelect, o
 
 interface DirRowProps {
   node: TreeNode;
+  rootLabel: string;
   depth: number;
   isOpen: boolean;
   onToggle: (path: string) => void;
@@ -93,9 +97,8 @@ interface DirRowProps {
   onContextMenu: (event: MouseEvent, node: TreeNode) => void;
 }
 
-function DirRow({ node, depth, isOpen, onToggle, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onContextMenu }: DirRowProps) {
-  const { t } = useTranslation();
-  const label = node.path === "" ? t("tree.allNotes") : node.name;
+function DirRow({ node, rootLabel, depth, isOpen, onToggle, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onContextMenu }: DirRowProps) {
+  const label = node.path === "" ? rootLabel : node.name;
   return (
     <div className="group flex items-center" style={{ paddingLeft: `${depth * 16 + 4}px` }}>
       <button

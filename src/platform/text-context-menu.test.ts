@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { usesNativeTextContextMenu } from "./text-context-menu";
+import { installContextMenuPolicy, usesNativeTextContextMenu } from "./text-context-menu";
 
 vi.mock("./runtime", () => ({ isMobileApp: vi.fn(() => false) }));
 import { isMobileApp } from "./runtime";
@@ -10,10 +10,28 @@ afterEach(() => {
 });
 
 function eventWith(properties: Record<string, unknown>): MouseEvent {
-  const event = new MouseEvent("contextmenu");
+  const event = new MouseEvent("contextmenu", { cancelable: true });
   Object.assign(event, properties);
   return event;
 }
+
+describe("全局右键策略", () => {
+  it("鼠标右键阻止 WebView 默认菜单", () => {
+    const cleanup = installContextMenuPolicy();
+    const event = eventWith({ pointerType: "mouse" });
+    document.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    cleanup();
+  });
+
+  it("触摸长按保留系统文本菜单", () => {
+    const cleanup = installContextMenuPolicy();
+    const event = eventWith({ pointerType: "touch" });
+    document.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    cleanup();
+  });
+});
 
 describe("文本菜单输入来源", () => {
   it.each(["touch", "pen"])("%s 使用系统菜单", (pointerType) => {

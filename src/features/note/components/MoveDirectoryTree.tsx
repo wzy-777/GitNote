@@ -5,11 +5,13 @@ interface MoveDirectoryTreeProps {
   directories: DirectoryOption[];
   isLoading: boolean;
   selectedDir: string;
+  /** 根节点显示名：当前 Git 仓库名。 */
+  rootLabel: string;
   onSelect: (path: string) => void;
 }
 
 /** 移动笔记弹窗中的目标目录树 */
-export function MoveDirectoryTree({ directories, isLoading, selectedDir, onSelect }: MoveDirectoryTreeProps) {
+export function MoveDirectoryTree({ directories, isLoading, selectedDir, rootLabel, onSelect }: MoveDirectoryTreeProps) {
   const { t } = useTranslation();
   if (isLoading) {
     return <p className="mb-3 text-sm text-text-secondary">{t("common.loading")}</p>;
@@ -21,6 +23,7 @@ export function MoveDirectoryTree({ directories, isLoading, selectedDir, onSelec
         <DirectoryOptionButton
           key={directory.path || "root"}
           directory={directory}
+          rootLabel={rootLabel}
           selected={directory.path === selectedDir}
           onSelect={onSelect}
         />
@@ -29,13 +32,13 @@ export function MoveDirectoryTree({ directories, isLoading, selectedDir, onSelec
   );
 }
 
-function DirectoryOptionButton({ directory, selected, onSelect }: {
+function DirectoryOptionButton({ directory, rootLabel, selected, onSelect }: {
   directory: DirectoryOption;
+  rootLabel: string;
   selected: boolean;
   onSelect: (path: string) => void;
 }) {
-  const { t } = useTranslation();
-  const name = directory.path ? directory.name : t("tree.allNotes");
+  const name = directory.path ? directory.name : rootLabel;
   return (
     <button
       type="button"

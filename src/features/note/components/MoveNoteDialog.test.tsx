@@ -40,6 +40,7 @@ function renderDialog(path = "projects/roadmap.md") {
   return render(
     <MoveNoteDialog
       repoPath="/tmp/repo"
+      rootLabel="repo"
       path={path}
       onClose={vi.fn()}
       onMoved={vi.fn()}
@@ -64,7 +65,7 @@ describe("MoveNoteDialog", () => {
   it("选择目录后保留文件名并调用移动", async () => {
     const onClose = vi.fn();
     const onMoved = vi.fn();
-    render(<MoveNoteDialog repoPath="/tmp/repo" path="projects/roadmap.md" onClose={onClose} onMoved={onMoved} />);
+    render(<MoveNoteDialog repoPath="/tmp/repo" rootLabel="repo" path="projects/roadmap.md" onClose={onClose} onMoved={onMoved} />);
 
     fireEvent.click(screen.getByRole("treeitem", { name: "daily" }));
     fireEvent.click(screen.getByRole("button", { name: "确认" }));
@@ -78,7 +79,7 @@ describe("MoveNoteDialog", () => {
   it("移动到根目录时使用完整文件路径", async () => {
     renderDialog("daily/roadmap.md");
 
-    fireEvent.click(screen.getByRole("treeitem", { name: "全部笔记" }));
+    fireEvent.click(screen.getByRole("treeitem", { name: "repo" }));
     fireEvent.click(screen.getByRole("button", { name: "确认" }));
 
     await waitFor(() => expect(moveMutation.mutate).toHaveBeenCalledWith(

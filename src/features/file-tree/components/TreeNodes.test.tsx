@@ -15,6 +15,7 @@ function renderTree(node: TreeNode, expanded: Set<string>) {
   return render(
     <TreeNodes
       node={node}
+      rootLabel="noterepo"
       depth={0}
       expanded={expanded}
       currentNotePath={null}
@@ -30,10 +31,10 @@ function renderTree(node: TreeNode, expanded: Set<string>) {
 }
 
 describe("TreeNodes", () => {
-  it("根节点展示「全部笔记」而非仓库名", () => {
+  it("根节点展示当前 Git 仓库名", () => {
     renderTree(root, new Set([""]));
-    expect(screen.getByText("全部笔记")).toBeTruthy();
-    expect(screen.queryByText("noterepo")).toBeNull();
+    expect(screen.getByText("noterepo")).toBeTruthy();
+    expect(screen.queryByText("全部笔记")).toBeNull();
   });
 
   it("文件名去掉扩展名展示", () => {

@@ -17,6 +17,7 @@ import { CreateMenu } from "./CreateMenu";
 import { TreeSearchInput, TreeSearchResults } from "./TreeSearch";
 import { TreeNodes } from "./TreeNodes";
 import { favoritePathsOf } from "@/features/favorites/utils/favorites";
+import { useRepoDisplayName } from "../hooks/useRepoDisplayName";
 
 interface FileTreeProps {
   repoPath: string | null;
@@ -39,6 +40,7 @@ export function FileTree({ repoPath, onSelect, onRequestNew, onRequestFolder, on
   const toggleFavorite = useToggleFavoriteMutation();
   const [query, setQuery] = useState("");
   const { results, isSearching, error } = useTreeSearch(repoPath, query);
+  const rootLabel = useRepoDisplayName(repoPath) ?? t("tree.allNotes");
 
   if (isLoading || !tree) {
     return <div className="p-4 text-sm text-text-secondary">{t("common.loading")}</div>;
@@ -48,6 +50,7 @@ export function FileTree({ repoPath, onSelect, onRequestNew, onRequestFolder, on
     <TreeContent
       repoPath={repoPath}
       tree={tree}
+      rootLabel={rootLabel}
       expanded={expanded}
       toggle={toggle}
       query={query}
@@ -73,6 +76,7 @@ export function FileTree({ repoPath, onSelect, onRequestNew, onRequestFolder, on
 interface TreeContentProps {
   repoPath: string | null;
   tree: TreeNode;
+  rootLabel: string;
   expanded: Set<string>;
   toggle: (path: string) => void;
   query: string;
@@ -93,7 +97,7 @@ interface TreeContentProps {
   onToggleFavorite: (path: string) => void;
 }
 
-function TreeContent({ tree, expanded, toggle, query, onQueryChange, results, isSearching, error, onSelect, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, createDir, onRequestMove, onRequestRename, onRequestHistory, favoritePaths, onToggleFavorite }: TreeContentProps) {
+function TreeContent({ tree, rootLabel, expanded, toggle, query, onQueryChange, results, isSearching, error, onSelect, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, createDir, onRequestMove, onRequestRename, onRequestHistory, favoritePaths, onToggleFavorite }: TreeContentProps) {
   const { t } = useTranslation();
   const currentNotePath = useSessionStore((s) => s.currentNotePath);
   const openNote = useSessionStore((s) => s.openNote);
@@ -110,10 +114,10 @@ function TreeContent({ tree, expanded, toggle, query, onQueryChange, results, is
     {searching ? (
       <TreeSearchResults query={query} results={results} isSearching={isSearching} error={error} onSelect={onSelect} />
     ) : (
-      <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label={t("tree.navigation")}><TreeNodes node={tree} depth={0} expanded={expanded} currentNotePath={currentNotePath} onToggle={toggle} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} onContextMenu={contextMenu.open} /></nav>
+      <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label={t("tree.navigation")}><TreeNodes node={tree} rootLabel={rootLabel} depth={0} expanded={expanded} currentNotePath={currentNotePath} onToggle={toggle} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} onContextMenu={contextMenu.open} /></nav>
     )}
     {deleteError && <div className="tree-error" role="alert">{t("tree.deleteFailed", { message: deleteError })}</div>}
-    <ContextMenuSlot menu={contextMenu.menu} copied={contextMenu.copied} onClose={contextMenu.close} onToggle={toggle} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestMove={onRequestMove} onRequestRename={onRequestRename} onRequestHistory={onRequestHistory} onDelete={(path) => requestDelete(path, false)} onDeleteFolder={(path) => requestDelete(path, true)} onCopy={contextMenu.copy} favoritePaths={favoritePaths} onToggleFavorite={onToggleFavorite} />
+    <ContextMenuSlot menu={contextMenu.menu} copied={contextMenu.copied} rootLabel={rootLabel} onClose={contextMenu.close} onToggle={toggle} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestMove={onRequestMove} onRequestRename={onRequestRename} onRequestHistory={onRequestHistory} onDelete={(path) => requestDelete(path, false)} onDeleteFolder={(path) => requestDelete(path, true)} onCopy={contextMenu.copy} favoritePaths={favoritePaths} onToggleFavorite={onToggleFavorite} />
     <DeleteConfirmDialog pending={pendingDelete} busy={remove.isPending || removeFolder.isPending} onClose={() => setPendingDelete(null)} onConfirm={confirmDelete} />
   </div>;
 }

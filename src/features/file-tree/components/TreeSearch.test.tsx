@@ -7,7 +7,7 @@ describe("TreeSearchInput", () => {
     const onChange = vi.fn();
     render(<TreeSearchInput value="" onChange={onChange} />);
 
-    fireEvent.change(screen.getByPlaceholderText("搜索笔记…"), {
+    fireEvent.change(screen.getByPlaceholderText("搜索"), {
       target: { value: "rust" },
     });
     expect(onChange).toHaveBeenCalledWith("rust");

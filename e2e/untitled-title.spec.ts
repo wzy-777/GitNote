@@ -33,7 +33,7 @@ for (const { name, viewport } of VIEWPORTS) {
 
       if (viewport.width < 600) {
         await page.getByRole("button", { name: "返回列表" }).click();
-        await expect(page.getByText("全部笔记").first()).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();
       }
       await expect(page.getByRole("button", { name: "文章标题", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "未命名", exact: true })).toHaveCount(0);

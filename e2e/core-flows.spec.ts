@@ -64,12 +64,22 @@ function maxChannelDelta(left: number[][], right: number[][]): number {
 }
 
 test.describe("GitNote 桌面核心流程", () => {
-  test("导航轨：「笔记」之后是最近 / 收藏 / 标签", async ({ page }) => {
+  test("导航轨：「工作台」之后是最近 / 收藏 / 标签", async ({ page }) => {
     await openWorkspace(page, baseState([{ path: "first.md", content: "# 第一篇" }]));
     const labels = await page
       .locator(".workspace-nav-rail button")
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
-    expect(labels.slice(0, 8)).toEqual(["立即同步", "笔记", "最近", "收藏", "标签", "空间工作台", "版本", "设置"]);
+    expect(labels.slice(0, 7)).toEqual(["立即同步", "工作台", "最近", "收藏", "标签", "空间工作台", "设置"]);
+  });
+
+  test("工作台侧边栏：树根显示仓库名并直接列出空间分组", async ({ page }) => {
+    await openWorkspace(page, baseState([{ path: "first.md", content: "# 第一篇" }]));
+
+    const sidebar = page.locator(".workspace-sidebar");
+    await expect(sidebar.getByRole("button", { name: "Mock Repo", exact: true })).toBeVisible();
+    await expect(sidebar.getByText("笔记空间", { exact: true })).toBeVisible();
+    await expect(sidebar.getByText("同步文件夹", { exact: true })).toBeVisible();
+    await expect(sidebar.getByText("全部笔记")).toHaveCount(0);
   });
 
   test("导航轨：功能组组内 6px / 分组 12px，设置贴底", async ({ page }) => {
@@ -84,10 +94,10 @@ test.describe("GitNote 桌面核心流程", () => {
       }),
     );
     const gaps = rects.slice(0, -1).map((rect, index) => (rects[index + 1]?.top ?? 0) - rect.bottom);
-    // 同步 | 笔记 最近 收藏 标签 空间 | 版本：分组处多 6px
-    expect(gaps.slice(0, 6)).toEqual([12, 6, 6, 6, 6, 12]);
-    // 设置入口由 mt-auto 顶到导轨底部：与版本组拉开距离
-    expect(gaps[6]).toBeGreaterThan(12);
+    // 同步 | 笔记 最近 收藏 标签 空间：分组处多 6px
+    expect(gaps.slice(0, 5)).toEqual([12, 6, 6, 6, 6]);
+    // 设置入口由 mt-auto 顶到导轨底部：与功能组拉开距离
+    expect(gaps[5]).toBeGreaterThan(12);
     const settings = rects[rects.length - 1];
     expect(Math.round(railBox.y + railBox.height - (settings?.bottom ?? 0))).toBeLessThanOrEqual(16);
   });
@@ -277,7 +287,7 @@ test.describe("GitNote 移动端窄屏", () => {
     await menu.getByRole("option", { name: /备份库/ }).click();
     await expect(switcher).toContainText("备份库");
     await expect(switcher).toContainText("Gitee");
-    await expect(page.getByText("全部笔记").first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();
   });
 
   test("窄屏单仓库时也不渲染仓库标识行，列表首行即目录工具栏", async ({ page }) => {

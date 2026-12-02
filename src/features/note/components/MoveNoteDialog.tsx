@@ -13,13 +13,14 @@ import { MoveDirectoryTree } from "./MoveDirectoryTree";
 
 interface MoveNoteDialogProps {
   repoPath: string | null;
+  rootLabel: string;
   path: string | null;
   onClose: () => void;
   onMoved: (to: string) => void;
 }
 
 /** 移动笔记：从目录树选择目标目录，保留当前文件名。父组件以 key={path} 重建。 */
-export function MoveNoteDialog({ repoPath, path, onClose, onMoved }: MoveNoteDialogProps) {
+export function MoveNoteDialog({ repoPath, rootLabel, path, onClose, onMoved }: MoveNoteDialogProps) {
   const { t } = useTranslation();
   const move = useMoveNoteMutation();
   const { data: tree, isLoading } = useNoteTreeQuery(repoPath);
@@ -55,6 +56,7 @@ export function MoveNoteDialog({ repoPath, path, onClose, onMoved }: MoveNoteDia
         directories={directories}
         isLoading={isLoading}
         targetDir={targetDir}
+        rootLabel={rootLabel}
         pending={move.isPending}
         mutateMessage={mutateMessage}
         onTargetChange={setTargetDir}
@@ -70,6 +72,7 @@ interface MoveNoteFormProps {
   directories: DirectoryOption[];
   isLoading: boolean;
   targetDir: string;
+  rootLabel: string;
   pending: boolean;
   mutateMessage: string | null;
   onTargetChange: (value: string) => void;
@@ -82,6 +85,7 @@ function MoveNoteForm({
   directories,
   isLoading,
   targetDir,
+  rootLabel,
   pending,
   mutateMessage,
   onTargetChange,
@@ -96,6 +100,7 @@ function MoveNoteForm({
         directories={directories}
         isLoading={isLoading}
         selectedDir={targetDir}
+        rootLabel={rootLabel}
         onSelect={onTargetChange}
       />
       {mutateMessage && <p className="mb-2 text-xs text-danger">{mutateMessage}</p>}

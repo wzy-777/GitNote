@@ -12,6 +12,7 @@ import type { SidebarTab } from "@/stores/ui.store";
 import type { TranslationKey } from "@/i18n/messages";
 import { MobileNavButton } from "./MobileButtons";
 import { MobileWorkspaceTopBar } from "./MobileWorkspaceTopBar";
+import { useRepoDisplayName } from "@/features/file-tree/hooks/useRepoDisplayName";
 
 const LazyConflictMergeDialog = lazy(() => import("@/features/sync/components/ConflictMergeDialog").then(({ ConflictMergeDialog }) => ({ default: ConflictMergeDialog })));
 const LazyCommitDialog = lazy(() => import("@/features/commit/components/CommitDialog").then(({ CommitDialog }) => ({ default: CommitDialog })));
@@ -47,8 +48,9 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
     onBackToList,
     onFlush: () => editorRef.current?.flush(),
   });
+  const repoName = useRepoDisplayName(repoPath);
   /** 顶栏标题：列表页是当前分组名；编辑器页是仓库名——笔记名就在下方工具栏里可编辑，重复没有意义 */
-  const title = showEditor ? (repoDisplayName(repoPath) ?? t("app.notes")) : t(MOBILE_LIST_TITLES[sidebarTab]);
+  const title = showEditor ? (repoName ?? t("app.notes")) : t(MOBILE_LIST_TITLES[sidebarTab]);
   useMobileKeyboardInsets();
   const focused = focusMode && showEditor;
 
@@ -86,11 +88,6 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
       <span className="sr-only" aria-live="polite">{failure ? `${failure.title} · ${failure.suggestion}` : status.conflicted ? t("sync.conflict") : status.hasUncommitted ? t("sync.unsaved") : null}</span>
     </div>
   );
-}
-
-/** 仓库目录末段作为展示名（`/a/b/notes` → `notes`） */
-function repoDisplayName(repoPath: string | null): string | null {
-  return repoPath?.split(/[\\/]/).filter(Boolean).pop() ?? null;
 }
 
 const MOBILE_LIST_TITLES: Record<SidebarTab, TranslationKey> = {

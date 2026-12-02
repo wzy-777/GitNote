@@ -9,7 +9,7 @@ export async function openWorkspace(page: Page, state: E2eState): Promise<void> 
     (globalThis as unknown as { __E2E_RECORD__?: unknown[] }).__E2E_RECORD__ = [];
   }, state);
   await page.goto("/?e2e");
-  await expect(page.getByText("全部笔记").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible({ timeout: 15_000 });
 }
 
 /** 记录 mock 收到的 IPC 调用（用于自动保存断言）。 */

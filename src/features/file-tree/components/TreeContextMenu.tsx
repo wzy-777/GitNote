@@ -8,6 +8,8 @@ import { useTranslation } from "@/i18n";
 interface Props {
   menu: TreeContextMenuState;
   copied: boolean;
+  /** 根节点显示名：当前 Git 仓库名（无仓库时回退「全部笔记」）。 */
+  rootLabel: string;
   onClose: () => void;
   onToggle: (path: string) => void;
   onSelect: (path: string) => void;
@@ -31,10 +33,10 @@ interface MenuActionProps {
   disabled?: boolean;
 }
 
-export function TreeContextMenu({ menu, copied, onClose, onToggle, onSelect, onRequestNew, onRequestFolder, onRequestMove, onRequestRename, onRequestHistory, onDelete, onDeleteFolder, onCopy, favoritePaths, onToggleFavorite }: Props) {
+export function TreeContextMenu({ menu, copied, rootLabel, onClose, onToggle, onSelect, onRequestNew, onRequestFolder, onRequestMove, onRequestRename, onRequestHistory, onDelete, onDeleteFolder, onCopy, favoritePaths, onToggleFavorite }: Props) {
   const { t } = useTranslation();
   const { node } = menu;
-  const displayName = contextMenuDisplayName(node, t);
+  const displayName = node.path ? node.name : rootLabel;
   const command = ({ icon: Icon, label, onClick, danger = false, disabled = false }: MenuActionProps) => (
     <button type="button" role="menuitem" className={`tree-menu-item ${danger ? "tree-menu-danger" : ""}`} disabled={disabled} onClick={(event) => { event.stopPropagation(); onClick(); onClose(); }}>
       <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -88,7 +90,3 @@ function NoteActions({ node, copied, command, onSelect, onRequestMove, onRequest
 }
 
 export type { TreeNode };
-
-function contextMenuDisplayName(node: TreeNode, translate: (key: "tree.allNotes") => string): string {
-  return node.path ? node.name : translate("tree.allNotes");
-}

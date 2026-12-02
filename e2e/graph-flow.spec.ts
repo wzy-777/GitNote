@@ -28,8 +28,8 @@ test.describe("Repo Git Graph（阶段 B）", () => {
   test("桌面：打开面板，展示提交列表、改动文件与 diff", async ({ page }) => {
     await openWorkspace(page, graphState());
 
-    await page.getByRole("button", { name: "版本", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Git 历史" }).click();
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("dialog", { name: "命令面板" }).getByRole("button", { name: "Git 历史" }).click();
     const dialog = page.getByRole("dialog", { name: "Git 历史" });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
 
@@ -50,8 +50,8 @@ test.describe("Repo Git Graph（阶段 B）", () => {
   test("桌面：从历史版本恢复文件写入工作区", async ({ page }) => {
     await openWorkspace(page, graphState());
 
-    await page.getByRole("button", { name: "版本", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Git 历史" }).click();
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("dialog", { name: "命令面板" }).getByRole("button", { name: "Git 历史" }).click();
     const dialog = page.getByRole("dialog", { name: "Git 历史" });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
 

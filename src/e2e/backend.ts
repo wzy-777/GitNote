@@ -93,6 +93,11 @@ function repoHistoryOf(ctx: E2eCommandContext) {
 const commandHandlers: Record<string, CommandHandler> = {
   auth_status: (_args, ctx) => ({ hasToken: true, repoPath: ctx.state.repoPath, providers: E2E_PROVIDERS }),
   list_repos: (_args, ctx) => ctx.state.repos ?? E2E_REPOS,
+  space_list: (_args, ctx) => {
+    const repo = (ctx.state.repos ?? E2E_REPOS).find((item) => item.path === ctx.state.repoPath);
+    const name = repo?.name ?? ctx.state.repoPath.split(/[\\/]/).filter(Boolean).pop() ?? "repo";
+    return [{ id: `repo:${ctx.state.repoPath}`, spaceId: null, kind: "notebook", name, remoteUrl: null, identity: "valid", active: true }];
+  },
   switch_repo: (args, ctx) => {
     const next = E2E_REPOS.find((repo) => repo.id === String(args.id));
     if (!next) throw appError(`repo not found: ${String(args.id)}`);

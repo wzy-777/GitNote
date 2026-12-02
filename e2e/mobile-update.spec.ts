@@ -110,7 +110,7 @@ test.describe("Android 应用内更新弹窗（E1-T5）", () => {
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "稍后再说" }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText("全部笔记").first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();
   });
 
   test("已是最新版本时只在设置页说明，不打扰使用", async ({ page }) => {
@@ -128,7 +128,7 @@ test.describe("Android 应用内更新弹窗（E1-T5）", () => {
     await page.route(RELEASE_API, (route) => route.abort());
     await openWorkspace(page, baseState());
 
-    await expect(page.getByText("全部笔记").first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();
     await expect(page.getByRole("dialog").filter({ hasText: "发现新版本" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "设置" }).click();
@@ -142,7 +142,7 @@ test.describe("桌面端不受影响（E1-T5）", () => {
     await page.route(RELEASE_API, (route) => route.fulfill(fulfillRelease("v0.25.0")));
     await openWorkspace(page, baseState());
 
-    await expect(page.getByText("全部笔记").first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();
     await expect(page.getByRole("dialog").filter({ hasText: "发现新版本" })).toHaveCount(0);
   });
 });

@@ -10,10 +10,10 @@ import { noteKindOfPath } from "../utils/noteKind";
 import { flushPendingDrafts } from "../utils/draftRegistry";
 import { useTranslation } from "@/i18n";
 
-interface Props { path: string | null; onClose: () => void; onRenamed: (to: string) => void; }
+interface Props { rootLabel: string; path: string | null; onClose: () => void; onRenamed: (to: string) => void; }
 
 /** 仅修改当前目录中的文件名，目录移动由 MoveNoteDialog 独立处理。 */
-export function RenameNoteDialog({ path, onClose, onRenamed }: Props) {
+export function RenameNoteDialog({ rootLabel, path, onClose, onRenamed }: Props) {
   const { t } = useTranslation();
   const move = useMoveNoteMutation();
   const [name, setName] = useState(path ? noteDisplayName(path.split("/").at(-1) ?? path) : "");
@@ -36,16 +36,16 @@ export function RenameNoteDialog({ path, onClose, onRenamed }: Props) {
   }
 
   return <Modal open={path !== null} title={t("note.renameTitle")} onClose={move.isPending ? () => undefined : onClose}>
-    <RenameNoteForm path={path} name={name} error={error} pending={move.isPending} mutateError={move.isError ? messageOf(move.error) : null} onChange={(value) => { setName(value); setError(null); }} onSubmit={submit} onClose={onClose} />
+    <RenameNoteForm path={path} rootLabel={rootLabel} name={name} error={error} pending={move.isPending} mutateError={move.isError ? messageOf(move.error) : null} onChange={(value) => { setName(value); setError(null); }} onSubmit={submit} onClose={onClose} />
   </Modal>;
 }
 
-interface RenameNoteFormProps { path: string | null; name: string; error: string | null; pending: boolean; mutateError: string | null; onChange: (value: string) => void; onSubmit: (event: FormEvent) => void; onClose: () => void; }
+interface RenameNoteFormProps { path: string | null; rootLabel: string; name: string; error: string | null; pending: boolean; mutateError: string | null; onChange: (value: string) => void; onSubmit: (event: FormEvent) => void; onClose: () => void; }
 
-function RenameNoteForm({ path, name, error, pending, mutateError, onChange, onSubmit, onClose }: RenameNoteFormProps) {
+function RenameNoteForm({ path, rootLabel, name, error, pending, mutateError, onChange, onSubmit, onClose }: RenameNoteFormProps) {
   const { t } = useTranslation();
   return <form onSubmit={onSubmit}>
-    <p className="mb-3 text-xs text-text-secondary">{t("note.renameHint", { path: getDirectoryPath(path ?? "") || t("tree.allNotes") })}</p>
+    <p className="mb-3 text-xs text-text-secondary">{t("note.renameHint", { path: getDirectoryPath(path ?? "") || rootLabel })}</p>
     <input autoFocus className="mb-2 w-full rounded-md border border-bg-secondary bg-bg-primary px-3 py-2 text-sm outline-none focus:border-accent" value={name} onChange={(event) => onChange(event.target.value)} />
     {error && <p className="mb-2 text-xs text-danger">{error}</p>}
     {mutateError && <p className="mb-2 text-xs text-danger">{mutateError}</p>}
