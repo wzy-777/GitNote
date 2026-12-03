@@ -31,7 +31,7 @@ useSyncMock.mockReturnValue({
 });
 
 const flush = vi.fn().mockResolvedValue(undefined);
-const editorRef = { current: { flush, setMode: vi.fn(), openHistory: vi.fn(), insertCallout: vi.fn() } } as unknown as RefObject<NoteEditorHandle>;
+const editorRef = { current: { flush, setMode: vi.fn(), insertCallout: vi.fn() } } as unknown as RefObject<NoteEditorHandle>;
 
   function renderShell({ currentNotePath = null, openEditorSignal = 0, onBackToList = () => undefined }: { currentNotePath?: string | null; openEditorSignal?: number; onBackToList?: () => void } = {}) {
   return render(
@@ -98,6 +98,11 @@ describe("MobileWorkspaceShell", () => {
     expect(useUiStore.getState().sidebarTab).toBe("tags");
     screen.getByRole("button", { name: "搜索" }).click();
     expect(useCommandPaletteStore.getState().open).toBe(true);
+  });
+
+  it("列表不提供 Git 历史入口", () => {
+    renderShell();
+    expect(screen.queryByRole("tab", { name: "Git 历史" })).toBeNull();
   });
 
   it("opens the conflict resolver from the sync pill", async () => {

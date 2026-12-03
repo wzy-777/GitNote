@@ -23,7 +23,14 @@ vi.mock("./MobileWorkspaceContent", () => ({
 vi.mock("@/features/file-tree/components/NewFolderDialog", () => ({ NewFolderDialog: () => null }));
 vi.mock("@/features/note/components/MoveNoteDialog", () => ({ MoveNoteDialog: () => null }));
 vi.mock("@/features/note/components/RenameNoteDialog", () => ({ RenameNoteDialog: () => null }));
-vi.mock("@/features/search/components/CommandPalette", () => ({ CommandPalette: () => null }));
+const paletteActions = vi.hoisted(() => ({ current: null as { onRequestGraph?: () => void; onRequestCommit?: () => void } | null }));
+
+vi.mock("@/features/search/components/CommandPalette", () => ({
+  CommandPalette: ({ actions }: { actions: { onRequestGraph?: () => void; onRequestCommit?: () => void } }) => {
+    paletteActions.current = actions;
+    return null;
+  },
+}));
 
 const actions = {
   folderDialog: { open: false, dir: "" },
@@ -68,6 +75,7 @@ function renderSwitcher() {
 describe("WorkspaceShellSwitcher", () => {
   beforeEach(() => {
     viewport.isMobile = false;
+    paletteActions.current = null;
   });
 
   it("桌面视口渲染桌面三栏壳", () => {
@@ -81,5 +89,18 @@ describe("WorkspaceShellSwitcher", () => {
     renderSwitcher();
     expect(screen.getByTestId("mobile-shell")).toBeTruthy();
     expect(screen.queryByTestId("desktop-shell")).toBeNull();
+  });
+
+  it("桌面视口向命令面板注册 Git 历史入口", () => {
+    renderSwitcher();
+    expect(paletteActions.current?.onRequestGraph).toBeTypeOf("function");
+  });
+
+  it("移动视口不向命令面板注册 Git 历史入口", () => {
+    viewport.isMobile = true;
+    renderSwitcher();
+    expect(paletteActions.current).not.toBeNull();
+    expect(paletteActions.current?.onRequestCommit).toBeTypeOf("function");
+    expect(paletteActions.current?.onRequestGraph).toBeUndefined();
   });
 });

@@ -19,7 +19,7 @@ test.describe("菜单键盘可达性（桌面）", () => {
     await expect(page.getByRole("menuitem", { name: "笔记主题" })).toBeFocused();
 
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("menuitem", { name: "笔记历史" })).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: "双链与标签" })).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(page.getByRole("menuitem", { name: "笔记主题" })).toBeFocused();
 

@@ -39,7 +39,6 @@ export type {
   DocumentAssetInput,
   AssetInfo,
   AuthStatusDto,
-  CommitInfo,
   ConflictExportDto,
   DiscardReport,
   DiffLine,

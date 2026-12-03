@@ -23,7 +23,6 @@ function renderMenu(overrides: Partial<Parameters<typeof ToolbarOverflowMenu>[0]
     richText: false,
     hasConvert: false,
     isPdfAvailable: false,
-    onHistory: vi.fn(),
     onWiki: vi.fn(),
     onMove: vi.fn(),
     ...overrides,
@@ -80,18 +79,13 @@ describe("ToolbarOverflowMenu / 导出与转换", () => {
 });
 
 describe("ToolbarOverflowMenu / 工具入口", () => {
-  it("主题 / 历史 / 双链 / AI 收进溢出菜单并触发对应动作", () => {
-    const onHistory = vi.fn();
+  it("主题 / 双链 / AI 收进溢出菜单并触发对应动作", () => {
     const onWiki = vi.fn();
     const onAi = vi.fn();
-    renderMenu({ onHistory, onWiki, onAi });
+    renderMenu({ onWiki, onAi });
 
     openMenu();
     expect(screen.getByRole("menuitem", { name: "笔记主题" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("menuitem", { name: "笔记历史" }));
-    expect(onHistory).toHaveBeenCalledTimes(1);
-
-    openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "双链与标签" }));
     expect(onWiki).toHaveBeenCalledTimes(1);
 

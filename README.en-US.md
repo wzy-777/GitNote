@@ -37,7 +37,7 @@
 ## Why GitNote
 
 - **You actually own the data.** Notes live in your own GitHub or Gitee repository. Switch apps, machines, or hosting providers and take the files with you.
-- **History comes standard.** Every commit is a readable, comparable, restorable Git record. Browse history per note or for the whole repository.
+- **History comes standard.** Every commit is a readable, comparable, restorable Git record. Browse the repository-level history and restore any revision.
 - **Offline is first-class.** Browse, search, edit, and commit locally without a network. Push and pull when you reconnect.
 - **AI is a tool, not a landlord.** GitNote is complete without AI. When configured, it works with OpenAI-compatible APIs or local Ollama, and generated content is written only after you confirm it.
 - **Designed for both desktop and mobile.** Desktop emphasizes keyboard flow, split editing, and multiple repositories. Mobile uses single-column navigation, touch targets, and safe areas instead of squeezing the desktop UI down.
@@ -79,7 +79,7 @@ flowchart LR
 - **Clear sync state**: pending, syncing, synced, and conflict states are visible. Offline edits keep waiting for sync when the network returns.
 - **One-action Commit / Push / Pull**: review added, modified, and deleted files with an editable commit message; discard local changes when needed.
 - **Resolve conflicts without the terminal**: a three-pane merge view lets you choose local or remote content line by line, then finish with an automatic push.
-- **Readable, restorable history**: inspect commit history and diffs for a note or the whole repository, then restore any revision.
+- **Readable, restorable history**: inspect repository commit history and file diffs on desktop, then restore any revision.
 
 ### AI and MCP
 

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::domain::discard::DiscardReport;
 use crate::domain::error::AppError;
-use crate::domain::history::{CommitInfo, FileDiff, RepoCommit};
+use crate::domain::history::{FileDiff, RepoCommit};
 use crate::domain::remote::RemoteCredential;
 use crate::domain::sync::{ChangedFile, ConflictFile};
 use crate::domain::working_diff::WorkingDiff;
@@ -60,13 +60,6 @@ pub trait GitBackend: Send + Sync {
         -> Result<bool, AppError>;
     /// index 已无冲突时完成 merge commit（双父 HEAD + MERGE_HEAD）
     fn complete_merge(&self, path: &str, message: &str) -> Result<(), AppError>;
-    /// 指定文件（相对仓库根）的提交历史，仅含修改过该文件的提交，按时间倒序
-    fn file_history(
-        &self,
-        path: &str,
-        file: &str,
-        limit: usize,
-    ) -> Result<Vec<CommitInfo>, AppError>;
     /// 全仓提交历史（含每 commit 直接改动的文件），覆盖所有分支，按时间倒序
     fn repo_history(&self, path: &str, limit: usize) -> Result<Vec<RepoCommit>, AppError>;
     /// 选中提交相对其父提交的单文件 diff
@@ -292,22 +285,6 @@ impl GitBackend for MockGitBackend {
     fn complete_merge(&self, _path: &str, _message: &str) -> Result<(), AppError> {
         self.record("complete_merge".into());
         Ok(())
-    }
-
-    fn file_history(
-        &self,
-        _path: &str,
-        file: &str,
-        _limit: usize,
-    ) -> Result<Vec<CommitInfo>, AppError> {
-        self.record(format!("history:{file}"));
-        Ok(vec![CommitInfo {
-            id: "a1b2c3d4".into(),
-            short_id: "a1b2c3d".into(),
-            message: "mock commit".into(),
-            author: "mock".into(),
-            timestamp: 1,
-        }])
     }
 
     fn repo_history(&self, _path: &str, _limit: usize) -> Result<Vec<RepoCommit>, AppError> {

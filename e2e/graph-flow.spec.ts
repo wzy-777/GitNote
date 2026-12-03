@@ -63,14 +63,4 @@ test.describe("Repo Git Graph（阶段 B）", () => {
     expect(restoreCalls.length).toBe(1);
     expect(restoreCalls[0]?.args).toMatchObject({ file: "daily/a.md", commitId: "200" });
   });
-
-  test("移动窄屏：列表 Tab 打开 Git 历史面板", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openWorkspace(page, graphState());
-
-    await page.getByRole("tab", { name: "Git 历史" }).click();
-    const dialog = page.getByRole("dialog", { name: "Git 历史" });
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
-    await expect(dialog.locator("li", { hasText: "feat: add graph" }).first()).toBeVisible();
-  });
 });

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode, type RefObject } from "react";
-import { Clock, FolderTree, GitGraph, Hash, List, Settings, Star, type LucideIcon } from "lucide-react";
+import { Clock, FolderTree, Hash, List, Settings, Star, type LucideIcon } from "lucide-react";
 import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
 import { useSync } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure } from "@/features/sync/utils/status";
@@ -18,7 +18,6 @@ import { useRepoDisplayName } from "@/features/file-tree/hooks/useRepoDisplayNam
 const LazyConflictMergeDialog = lazy(() => import("@/features/sync/components/ConflictMergeDialog").then(({ ConflictMergeDialog }) => ({ default: ConflictMergeDialog })));
 const LazyCommitDialog = lazy(() => import("@/features/commit/components/CommitDialog").then(({ CommitDialog }) => ({ default: CommitDialog })));
 const LazyDiscardDialog = lazy(() => import("@/features/discard/components/DiscardDialog").then(({ DiscardDialog }) => ({ default: DiscardDialog })));
-const LazyGitGraphPanel = lazy(() => import("@/features/git-graph/components/GitGraphPanel").then(({ GitGraphPanel }) => ({ default: GitGraphPanel })));
 
 interface MobileWorkspaceShellProps {
   repoPath: string | null;
@@ -42,7 +41,6 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
   const failure = deriveSyncFailure(syncNow.error, locale);
   const [commitOpen, setCommitOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [graphOpen, setGraphOpen] = useState(false);
   const browsingSpaceId = useUiStore((state) => state.browsingSpaceId);
   const { showEditor, backToList } = useMobileEditorView({
     currentNotePath,
@@ -75,7 +73,6 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
         showEditor={showEditor}
         sidebarTab={sidebarTab}
         setSidebarTab={setSidebarTab}
-        onOpenGraph={() => setGraphOpen(true)}
         editor={editor}
         sidebar={sidebar}
       />
@@ -83,10 +80,8 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
         repoPath={repoPath}
         commitOpen={commitOpen}
         discardOpen={discardOpen}
-        graphOpen={graphOpen}
         onCloseCommit={() => setCommitOpen(false)}
         onCloseDiscard={() => setDiscardOpen(false)}
-        onCloseGraph={() => setGraphOpen(false)}
       />
       <span className="sr-only" aria-live="polite">{failure ? `${failure.title} · ${failure.suggestion}` : status.conflicted ? t("sync.conflict") : status.hasUncommitted ? t("sync.unsaved") : null}</span>
     </div>
@@ -106,7 +101,7 @@ const MOBILE_LIST_TITLES: Record<SidebarTab, TranslationKey> = {
   tags: "wiki.tags",
 };
 
-function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, editor, sidebar }: { showEditor: boolean; sidebarTab: SidebarTab; setSidebarTab: (tab: SidebarTab) => void; onOpenGraph: () => void; editor: ReactNode; sidebar: ReactNode }) {
+function MobileContent({ showEditor, sidebarTab, setSidebarTab, editor, sidebar }: { showEditor: boolean; sidebarTab: SidebarTab; setSidebarTab: (tab: SidebarTab) => void; editor: ReactNode; sidebar: ReactNode }) {
   return (
     <>
       <main className="min-h-0 flex-1 overflow-hidden">
@@ -114,7 +109,7 @@ function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, edi
           <div className="mobile-editor-pane h-full min-h-0">{editor}</div>
         ) : (
           <div className="flex h-full min-h-0 flex-col overflow-hidden">
-            <MobileListTabs active={sidebarTab} onChange={setSidebarTab} onOpenGraph={onOpenGraph} />
+            <MobileListTabs active={sidebarTab} onChange={setSidebarTab} />
             <div className="mobile-list-content min-h-0 flex-1 overflow-hidden">{sidebar}</div>
           </div>
         )}
@@ -133,7 +128,7 @@ function MobileContent({ showEditor, sidebarTab, setSidebarTab, onOpenGraph, edi
 }
 
 /** 冲突面板的开关在全局 UI store 里：同步失败横幅与顶栏状态胶囊都要能拉起它。 */
-function MobileWorkspaceDialogs({ repoPath, commitOpen, discardOpen, graphOpen, onCloseCommit, onCloseDiscard, onCloseGraph }: { repoPath: string | null; commitOpen: boolean; discardOpen: boolean; graphOpen: boolean; onCloseCommit: () => void; onCloseDiscard: () => void; onCloseGraph: () => void }) {
+function MobileWorkspaceDialogs({ repoPath, commitOpen, discardOpen, onCloseCommit, onCloseDiscard }: { repoPath: string | null; commitOpen: boolean; discardOpen: boolean; onCloseCommit: () => void; onCloseDiscard: () => void }) {
   const conflictOpen = useUiStore((state) => state.conflictDialogOpen);
   return (
     <>
@@ -152,28 +147,22 @@ function MobileWorkspaceDialogs({ repoPath, commitOpen, discardOpen, graphOpen, 
           <LazyDiscardDialog repoPath={repoPath} onClose={onCloseDiscard} />
         </Suspense>
       ) : null}
-      {graphOpen ? (
-        <Suspense fallback={null}>
-          <LazyGitGraphPanel repoPath={repoPath} open onClose={onCloseGraph} />
-        </Suspense>
-      ) : null}
     </>
   );
 }
 
-function MobileListTabs({ active, onChange, onOpenGraph }: { active: SidebarTab; onChange: (tab: SidebarTab) => void; onOpenGraph: () => void }) {
+function MobileListTabs({ active, onChange }: { active: SidebarTab; onChange: (tab: SidebarTab) => void }) {
   const { t } = useTranslation();
-  const tabs: { id: SidebarTab | "graph"; label: string; icon: LucideIcon }[] = [
+  const tabs: { id: SidebarTab; label: string; icon: LucideIcon }[] = [
     { id: "tree", label: t("tree.label"), icon: FolderTree },
     { id: "recent", label: t("app.recent"), icon: Clock },
     { id: "favorites", label: t("app.favorites"), icon: Star },
     { id: "tags", label: t("wiki.tags"), icon: Hash },
-    { id: "graph", label: t("graph.title"), icon: GitGraph },
   ];
   return (
     <div className="mobile-list-tabs flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-bg-primary px-2 py-1.5" role="tablist" aria-label={t("app.workspaceNavigation")}>
       {tabs.map(({ id, label, icon: Icon }) => (
-        <button key={id} type="button" role="tab" aria-selected={active === id} className={`mobile-list-tab ${active === id ? "is-active" : ""}`} onClick={() => (id === "graph" ? onOpenGraph() : onChange(id))}>
+        <button key={id} type="button" role="tab" aria-selected={active === id} className={`mobile-list-tab ${active === id ? "is-active" : ""}`} onClick={() => onChange(id)}>
           <Icon size={14} aria-hidden="true" />
           {label}
         </button>

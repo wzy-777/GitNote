@@ -174,26 +174,6 @@ test.describe("GitNote 桌面核心流程", () => {
     expect(String(updates.at(-1)?.args.content ?? "")).toContain("草稿标记行");
   });
 
-  test("历史恢复：打开笔记历史并恢复旧版本", async ({ page }) => {
-    const state = baseState([{ path: "hist.md", content: "# 当前版\n\n最新内容" }]);
-    state.versions = {
-      "hist.md": [
-        { path: "hist.md", id: "111", message: "第二版", content: "# 第二版\n\n旧内容" },
-        { path: "hist.md", id: "222", message: "初始版", content: "# 初始版\n\n恢复目标" },
-      ],
-    };
-    await openWorkspace(page, state);
-    await openNote(page, "hist", "最新内容");
-    await page.getByRole("button", { name: "更多" }).click();
-    await page.getByRole("menuitem", { name: "笔记历史" }).click();
-    await page.getByRole("dialog", { name: "笔记历史" }).waitFor();
-    await page.getByRole("button", { name: "初始版" }).click();
-    await page.getByRole("button", { name: "恢复此版本" }).click();
-    await page.getByRole("button", { name: "确认恢复" }).click();
-    await expect(page.locator(".cm-content").first()).toContainText("恢复目标", { timeout: 15_000 });
-    await expect(page.locator(".cm-content").first()).not.toContainText("最新内容");
-  });
-
   test("冲突恢复：存在冲突时一键保留本地并回到已同步", async ({ page }) => {
     const state = baseState([{ path: "conflict.md", content: "# 本地\n" }]);
     state.conflicted = true;

@@ -4,7 +4,7 @@ use git2::{Repository, Signature, StatusOptions};
 
 use crate::domain::discard::DiscardReport;
 use crate::domain::error::AppError;
-use crate::domain::history::{CommitInfo, FileDiff, RepoCommit};
+use crate::domain::history::{FileDiff, RepoCommit};
 use crate::domain::remote::RemoteCredential;
 use crate::domain::sync::{ChangedFile, ChangedFileStatus};
 
@@ -301,15 +301,6 @@ impl GitBackend for Git2Backend {
 
     fn complete_merge(&self, path: &str, message: &str) -> Result<(), AppError> {
         git2_remote::complete_merge(path, message)
-    }
-
-    fn file_history(
-        &self,
-        path: &str,
-        file: &str,
-        limit: usize,
-    ) -> Result<Vec<CommitInfo>, AppError> {
-        git2_history::file_history(path, file, limit)
     }
 
     fn repo_history(&self, path: &str, limit: usize) -> Result<Vec<RepoCommit>, AppError> {

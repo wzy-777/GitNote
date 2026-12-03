@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { EditorView } from "@codemirror/view";
 import { EditorToolbar, type ViewMode } from "./EditorToolbar";
@@ -16,7 +16,6 @@ import { applyTitleToMarkdown } from "@/features/ai/utils/titles";
 import { noteDisplayName } from "../utils/displayName";
 import type { OutlineItem } from "../utils/outline";
 import type { useEditorWiki } from "@/features/wiki/hooks/useEditorWiki";
-import type { useNoteHistory } from "@/features/history/hooks/useNoteHistory";
 import type { usePdfExport } from "@/features/export/hooks/usePdfExport";
 import type { AppError, ContextSnippet } from "@/api";
 import type { usePreviewContextMenu } from "../hooks/usePreviewContextMenu";
@@ -32,7 +31,6 @@ import type { EditorPosition, EditorStats } from "../utils/editorStats";
 import type { useNoteNavigationHistory } from "../hooks/useNoteNavigationHistory";
 
 const LazyRichTextEditor = lazy(() => import("@/features/richtext/components/RichTextEditor").then(({ RichTextEditor }) => ({ default: RichTextEditor })));
-const LazyHistoryPanel = lazy(() => import("@/features/history/components/HistoryPanel").then(({ HistoryPanel }) => ({ default: HistoryPanel })));
 const LazyPdfExportOverlay = lazy(() => import("@/features/export/components/PdfExportOverlay").then(({ PdfExportOverlay }) => ({ default: PdfExportOverlay })));
 const LazyAskAiPanel = lazy(() => import("@/features/ai/components/AskAiPanel").then(({ AskAiPanel }) => ({ default: AskAiPanel })));
 const EMPTY_STATS: EditorStats = { characters: 0, line: 1, column: 1 };
@@ -65,7 +63,6 @@ export interface NoteEditorContentProps {
   dirty: boolean;
   saveError: string | null;
   saveErrorCode: string | null;
-  history: ReturnType<typeof useNoteHistory>;
   wiki: ReturnType<typeof useEditorWiki>;
   ai: ReturnType<typeof useAiWrite>;
   suggest: ReturnType<typeof useAiSuggest>;
@@ -81,7 +78,7 @@ export interface NoteEditorContentProps {
   noteNavigation?: ReturnType<typeof useNoteNavigationHistory> | undefined;
 }
 
-export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, onMove, onOpenNote, createdPath, mode, compact, setMode, setOutlineOpen, outlineOpen, surfaceProps, previewMenu, noteTheme, richTextDialog, onRequestConvertToRichText, onConfirmConvertToRichText, onCancelConvertToRichText, onConvertToMarkdown, onExportMarkdown, flush, saving, dirty, saveError, saveErrorCode, history, wiki, ai, suggest, askAiOpen, closeAskAi, insertAnswer, pdf, linkOverlay, markdownLinkInput, navigationTarget, navigationNonce, markdownCursor, noteNavigation }: NoteEditorContentProps) {
+export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, onMove, onOpenNote, createdPath, mode, compact, setMode, setOutlineOpen, outlineOpen, surfaceProps, previewMenu, noteTheme, richTextDialog, onRequestConvertToRichText, onConfirmConvertToRichText, onCancelConvertToRichText, onConvertToMarkdown, onExportMarkdown, flush, saving, dirty, saveError, saveErrorCode, wiki, ai, suggest, askAiOpen, closeAskAi, insertAnswer, pdf, linkOverlay, markdownLinkInput, navigationTarget, navigationNonce, markdownCursor, noteNavigation }: NoteEditorContentProps) {
   const richText = kind === "richText";
   const focusMode = useUiStore((state) => state.focusMode);
   const typewriterMode = useUiStore((state) => state.typewriterMode);
@@ -103,15 +100,14 @@ export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, o
   const [askAiMounted, setAskAiMounted] = useState(askAiOpen);
   ensureAskAiMounted(askAiOpen, askAiMounted, setAskAiMounted);
   return <div className="flex h-full min-h-0 flex-col bg-bg-primary">
-    <EditorToolbar path={notePath} mode={mode} compact={compact} richText={richText} saving={saving} dirty={dirty} saveError={saveError} saveErrorCode={saveErrorCode} onModeChange={setMode} onSave={() => void flush().catch(() => undefined)} onMove={() => onMove(notePath)} onHistory={history.openHistory} onWiki={wiki.openPanel} onConvertToRichText={onRequestConvertToRichText} onConvertToMarkdown={onConvertToMarkdown} onExportPdf={() => void pdf.request()} onExportMarkdown={onExportMarkdown} onAi={richText ? () => richTextAiTrigger.current?.() : ai.openMenu} isNewNote={notePath === createdPath} draft={draft} onTitleChange={onChange} onFlush={flush} onRenamed={onOpenNote} canGoBack={noteNavigation?.canGoBack ?? false} canGoForward={noteNavigation?.canGoForward ?? false} onGoBack={noteNavigation?.goBack} onGoForward={noteNavigation?.goForward} focusMode={focusMode} onToggleFocus={toggleFocusMode} />
+    <EditorToolbar path={notePath} mode={mode} compact={compact} richText={richText} saving={saving} dirty={dirty} saveError={saveError} saveErrorCode={saveErrorCode} onModeChange={setMode} onSave={() => void flush().catch(() => undefined)} onMove={() => onMove(notePath)} onWiki={wiki.openPanel} onConvertToRichText={onRequestConvertToRichText} onConvertToMarkdown={onConvertToMarkdown} onExportPdf={() => void pdf.request()} onExportMarkdown={onExportMarkdown} onAi={richText ? () => richTextAiTrigger.current?.() : ai.openMenu} isNewNote={notePath === createdPath} draft={draft} onTitleChange={onChange} onFlush={flush} onRenamed={onOpenNote} canGoBack={noteNavigation?.canGoBack ?? false} canGoForward={noteNavigation?.canGoForward ?? false} onGoBack={noteNavigation?.goBack} onGoForward={noteNavigation?.goForward} focusMode={focusMode} onToggleFocus={toggleFocusMode} />
     <ConvertNoteDialog open={richTextDialog.open} losses={richTextDialog.losses} converting={richTextDialog.converting} onCancel={onCancelConvertToRichText} onConfirm={onConfirmConvertToRichText} />
-    <Suspense fallback={<EditorLoading />}>{richText ? <LazyRichTextEditor key={`${repoPath}:${notePath}:${history.reloadEpoch}`} content={draft} onChange={onChange} repoPath={repoPath} onOpenWiki={wiki.handleOpenWiki} notePath={notePath} outlineOpen={outlineOpen} onOutlineToggle={() => setOutlineOpen((o) => !o)} aiTriggerRef={richTextAiTrigger} navigationTarget={navigationTarget} navigationNonce={navigationNonce} focusMode={focusMode} typewriterMode={typewriterMode} onStatsChange={handleRichStatsChange} /> : <MarkdownEditorSurface {...surfaceProps} focusMode={focusMode} />}</Suspense>
+    <Suspense fallback={<EditorLoading />}>{richText ? <LazyRichTextEditor key={`${repoPath}:${notePath}`} content={draft} onChange={onChange} repoPath={repoPath} onOpenWiki={wiki.handleOpenWiki} notePath={notePath} outlineOpen={outlineOpen} onOutlineToggle={() => setOutlineOpen((o) => !o)} aiTriggerRef={richTextAiTrigger} navigationTarget={navigationTarget} navigationNonce={navigationNonce} focusMode={focusMode} typewriterMode={typewriterMode} onStatsChange={handleRichStatsChange} /> : <MarkdownEditorSurface {...surfaceProps} focusMode={focusMode} />}</Suspense>
     <NoteEditorStatusBar richText={richText} draft={draft} richStats={richStats} markdownCursor={markdownCursor} />
     <PreviewContextMenu menu={previewMenu} noteTheme={noteTheme} />
     <LinkOverlay request={linkOverlay} />
     <LinkPopover request={markdownLinkInput} />
     <EditorAiOverlays askAiMounted={askAiMounted} askAiOpen={askAiOpen} ai={ai} suggest={suggest} richText={richText} draft={draft} insertAnswer={insertAnswer} closeAskAi={closeAskAi} openCitation={openCitation} />
-    {history.open ? <Suspense fallback={null}><LazyHistoryPanel repoPath={repoPath} path={notePath} open onClose={history.closeHistory} onRestored={history.onRestored} /></Suspense> : null}
     <WikiPanel
       repoPath={repoPath}
       path={notePath}
@@ -155,14 +151,6 @@ function ensureAskAiMounted(open: boolean, mounted: boolean, setMounted: (value:
 
 function EditorLoading() {
   return <div className="flex min-h-0 flex-1 items-center justify-center bg-bg-primary" aria-busy="true" />;
-}
-
-export function useHistoryRequest(requestPath: string | null, notePath: string | null, onHandled: (() => void) | undefined, openHistory: () => void) {
-  useEffect(() => {
-    if (requestPath !== notePath || !notePath) return;
-    openHistory();
-    onHandled?.();
-  }, [requestPath, notePath, onHandled, openHistory]);
 }
 
 export function useEditorAi(viewRef: RefObject<EditorView | null>, notePath: string | null, draft: string, onChange: (value: string) => void) {

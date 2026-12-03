@@ -21,7 +21,6 @@ function renderToolbar(overrides: Partial<Parameters<typeof EditorToolbar>[0]> =
     onModeChange: vi.fn(),
     onSave: vi.fn(),
     onMove: vi.fn(),
-    onHistory: vi.fn(),
     onWiki: vi.fn(),
     onConvertToRichText: vi.fn(),
     onExportPdf: vi.fn(),
@@ -136,13 +135,11 @@ describe("EditorToolbar / 更多菜单", () => {
     expect(screen.queryByRole("menuitem")).toBeNull();
   });
 
-  it("主题 / 历史 / 双链 / AI 收进「更多」菜单，顶栏不再常驻", () => {
+  it("主题 / 双链 / AI 收进「更多」菜单，顶栏不再常驻", () => {
     renderToolbar();
-    expect(screen.queryByRole("button", { name: "笔记历史" })).toBeNull();
     expect(screen.queryByRole("button", { name: "双链与标签" })).toBeNull();
     expect(screen.queryByRole("button", { name: "笔记主题" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "更多" }));
-    expect(screen.getByRole("menuitem", { name: "笔记历史" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "双链与标签" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "笔记主题" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "AI" })).toBeTruthy();

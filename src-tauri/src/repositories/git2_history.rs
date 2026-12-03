@@ -1,37 +1,12 @@
 use std::path::Path;
 use std::path::PathBuf;
 
-use git2::{Repository, Sort};
+use git2::Repository;
 
 use crate::domain::error::AppError;
-use crate::domain::history::{CommitInfo, DiffLine, DiffLineKind, FileDiff};
+use crate::domain::history::{DiffLine, DiffLineKind, FileDiff};
 
 use super::git2_backend::{open, to_git};
-
-/// 指定文件（相对仓库根）的提交历史：仅含修改过该文件的提交，按时间倒序。
-pub fn file_history(
-    repo_path: &str,
-    file: &str,
-    limit: usize,
-) -> Result<Vec<CommitInfo>, AppError> {
-    let repo = open(repo_path)?;
-    let mut walk = repo.revwalk().map_err(to_git)?;
-    walk.set_sorting(Sort::TIME | Sort::TOPOLOGICAL)
-        .map_err(to_git)?;
-    walk.push_head().map_err(to_git)?;
-    let mut out = Vec::new();
-    for oid in walk {
-        let commit = repo.find_commit(oid.map_err(to_git)?).map_err(to_git)?;
-        if !commit_changed_file(&commit, file)? {
-            continue;
-        }
-        out.push(to_commit_info(&commit));
-        if out.len() >= limit {
-            break;
-        }
-    }
-    Ok(out)
-}
 
 /// 选中提交相对其父提交的单文件 diff。
 pub fn file_diff(repo_path: &str, file: &str, commit_id: &str) -> Result<FileDiff, AppError> {
@@ -77,35 +52,6 @@ fn find_commit<'a>(repo: &'a Repository, commit_id: &str) -> Result<git2::Commit
         .map_err(to_git)?
         .peel_to_commit()
         .map_err(to_git)
-}
-
-/// 提交是否修改过指定文件：只比较两个 tree 中该路径的 ObjectId，不读取 blob 内容。
-fn commit_changed_file(commit: &git2::Commit, file: &str) -> Result<bool, AppError> {
-    let tree = commit.tree().map_err(to_git)?;
-    let parent_tree = match commit.parent(0) {
-        Ok(parent) => parent.tree().map_err(to_git)?,
-        Err(_) => return Ok(tree.get_path(Path::new(file)).is_ok()),
-    };
-    Ok(entry_id(&parent_tree, file) != entry_id(&tree, file))
-}
-
-fn entry_id(tree: &git2::Tree, file: &str) -> Option<git2::Oid> {
-    tree.get_path(Path::new(file)).ok().map(|entry| entry.id())
-}
-
-fn to_commit_info(commit: &git2::Commit) -> CommitInfo {
-    let id = commit.id().to_string();
-    CommitInfo {
-        id: id.clone(),
-        short_id: id.chars().take(7).collect(),
-        message: first_line(commit.message().unwrap_or_default()),
-        author: commit.author().name().unwrap_or_default().to_string(),
-        timestamp: commit.time().seconds().max(0) as u64,
-    }
-}
-
-fn first_line(text: &str) -> String {
-    text.lines().next().unwrap_or_default().trim().to_string()
 }
 
 fn collect_diff_lines(diff: git2::Diff) -> Result<Vec<DiffLine>, AppError> {

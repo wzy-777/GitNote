@@ -132,12 +132,6 @@
   [data-modal-sheet] { align-items: flex-end; padding-bottom: var(--kb-inset, 0px); }
   [data-modal-sheet] > [role="dialog"] { max-height: 92dvh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
   .mobile-workspace-shell .ai-ask-panel { position: fixed; inset: 0; z-index: 70; width: 100dvw; height: calc(100dvh - var(--kb-inset, 0px)); border-left: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
-  .history-panel-body { flex-direction: column; }
-  .history-panel-body > ul { width: 100% !important; max-height: 34dvh; border-right: 0; border-bottom: 1px solid var(--border); }
-  .history-panel-body > section { border-left: 0; }
-  .graph-panel-body { flex-direction: column; }
-  .graph-panel-body > section { width: 100% !important; max-height: 30dvh; border-right: 0; border-left: 0; border-bottom: 1px solid var(--border); }
-  .graph-panel-body > section:last-child { max-height: none; border-bottom: 0; }
   /* 提交面板：窄屏改为上下排列，文件列表与 diff 各自占一段高度，message 与按钮仍在下方。 */
   .commit-dialog-body { flex-direction: column; }
   .commit-file-list { width: 100% !important; height: auto !important; max-height: 20dvh; }

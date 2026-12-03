@@ -17,7 +17,6 @@ interface WorkspaceSidebarProps {
   createDir?: string;
   onRequestMove: (path: string) => void;
   onRequestRename: (path: string) => void;
-  onRequestHistory: (path: string) => void;
   sidebarWidth: number;
 }
 
@@ -32,7 +31,6 @@ export function WorkspaceSidebar({
   createDir = "",
   onRequestMove,
   onRequestRename,
-  onRequestHistory,
   sidebarWidth,
 }: WorkspaceSidebarProps) {
   const tab = useUiStore((s) => s.sidebarTab);
@@ -45,7 +43,7 @@ export function WorkspaceSidebar({
         {tab === "tree" ? (
           <div className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 overflow-hidden">
-              <FileTree repoPath={repoPath} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} createDir={createDir} onRequestMove={onRequestMove} onRequestRename={onRequestRename} onRequestHistory={onRequestHistory} />
+              <FileTree repoPath={repoPath} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} createDir={createDir} onRequestMove={onRequestMove} onRequestRename={onRequestRename} />
             </div>
             <SpaceSidebarSections />
           </div>

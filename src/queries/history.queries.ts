@@ -1,23 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { historyApi } from "@/api";
-import type { CommitInfo, FileDiff } from "@/api/types";
+import type { FileDiff } from "@/api/types";
 
-/** 历史查询键：repo + 文件路径 */
+/** Repo Git Graph 查询键 */
 export const historyKeys = {
-  all: (repoPath: string | null, path: string | null) => ["history", repoPath, path] as const,
   repo: (repoPath: string | null) => ["repo-history", repoPath] as const,
   diff: (repoPath: string | null, path: string | null, commitId: string | null) =>
     ["history-diff", repoPath, path, commitId] as const,
 };
-
-/** 指定文件的提交历史（P1-1） */
-export function useFileHistoryQuery(repoPath: string | null, path: string | null, enabled = true) {
-  return useQuery({
-    queryKey: historyKeys.all(repoPath, path),
-    queryFn: () => historyApi.history(path as string),
-    enabled: repoPath !== null && path !== null && enabled,
-  });
-}
 
 /** 全仓提交历史（Repo Git Graph），含每 commit 直接改动的文件 */
 export function useRepoHistoryQuery(repoPath: string | null, enabled = true) {
@@ -56,4 +46,4 @@ export function useRestoreFileMutation() {
   });
 }
 
-export type { CommitInfo, FileDiff };
+export type { FileDiff };

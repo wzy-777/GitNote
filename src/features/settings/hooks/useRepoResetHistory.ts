@@ -18,7 +18,6 @@ export function useRepoResetHistory() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["sync"] });
       void queryClient.invalidateQueries({ queryKey: ["repo-history"] });
-      void queryClient.invalidateQueries({ queryKey: ["history"] });
       void queryClient.invalidateQueries({ queryKey: ["history-diff"] });
       void queryClient.invalidateQueries({ queryKey: repoKeys.list });
     },

@@ -15,8 +15,6 @@ export interface WorkspaceContentProps {
   editorRef: RefObject<NoteEditorHandle | null>;
   actions: WorkspaceActions;
   onSelect: (path: string, target?: NoteNavigationTarget) => void;
-  historyRequestPath: string | null;
-  setHistoryRequestPath: (path: string | null) => void;
 }
 
 interface WorkspaceLayoutProps extends WorkspaceContentProps {
@@ -24,7 +22,7 @@ interface WorkspaceLayoutProps extends WorkspaceContentProps {
 }
 
 /** 桌面三栏壳：同步编排在此持有单一实例，导航轨与失败横幅共享同一份失败态。 */
-export function WorkspaceLayout({ repoPath, startupSyncing, currentNotePath, editorRef, actions, onSelect, historyRequestPath, setHistoryRequestPath }: WorkspaceLayoutProps) {
+export function WorkspaceLayout({ repoPath, startupSyncing, currentNotePath, editorRef, actions, onSelect }: WorkspaceLayoutProps) {
   const sync = useSync(repoPath);
   const focusMode = useUiStore((state) => state.focusMode && Boolean(currentNotePath) && !state.browsingSpaceId);
   return (
@@ -39,9 +37,6 @@ export function WorkspaceLayout({ repoPath, startupSyncing, currentNotePath, edi
             createdPath={actions.createdPath}
             editorRef={editorRef}
             onSelect={onSelect}
-            onRequestHistory={(path) => { setHistoryRequestPath(path); onSelect(path); }}
-            historyRequestPath={historyRequestPath}
-            onHistoryRequestHandled={() => setHistoryRequestPath(null)}
             onRequestNew={actions.requestNew}
             onRequestFolder={actions.requestNewFolder}
             onRequestImport={actions.importFiles}

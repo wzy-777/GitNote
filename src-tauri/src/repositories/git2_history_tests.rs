@@ -32,23 +32,6 @@ fn repo_dir(tmp: &tempfile::TempDir) -> PathBuf {
 }
 
 #[test]
-fn history_lists_only_commits_touching_file() {
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = repo_dir(&tmp);
-    fs::create_dir_all(&dir).unwrap();
-    let repo = init_repo(&dir);
-    commit_file(&repo, "a.md", "# a\none", "first");
-    commit_file(&repo, "b.md", "# b", "second");
-    commit_file(&repo, "a.md", "# a\ntwo", "third");
-
-    let history = file_history(dir.to_str().unwrap(), "a.md", 10).unwrap();
-    assert_eq!(history.len(), 2);
-    assert_eq!(history[0].message, "third");
-    assert_eq!(history[1].message, "first");
-    assert_eq!(history[0].short_id.len(), 7);
-}
-
-#[test]
 fn diff_returns_added_and_removed_lines() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = repo_dir(&tmp);
@@ -70,18 +53,6 @@ fn diff_returns_added_and_removed_lines() {
     assert!(texts.contains(&"line three"));
     assert!(diff.lines.iter().any(|l| l.kind == DiffLineKind::Removed));
     assert!(diff.lines.iter().any(|l| l.kind == DiffLineKind::Added));
-}
-
-fn delete_file(repo: &Repository, path: &str, msg: &str) {
-    fs::remove_file(repo.path().parent().unwrap().join(path)).unwrap();
-    let mut index = repo.index().unwrap();
-    index.remove_path(Path::new(path)).unwrap();
-    index.write().unwrap();
-    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-    let sig = repo.signature().unwrap();
-    let parent = repo.head().unwrap().peel_to_commit().unwrap();
-    repo.commit(Some("HEAD"), &sig, &sig, msg, &tree, &[&parent])
-        .unwrap();
 }
 
 #[test]

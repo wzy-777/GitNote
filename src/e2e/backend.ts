@@ -196,17 +196,6 @@ const commandHandlers: Record<string, CommandHandler> = {
     ctx.store.conflicted = ctx.store.conflicts.length > 0;
     return syncStatus(ctx.store);
   },
-  git_file_history: (args, ctx) => {
-    const file = String(args.file ?? "");
-    const versions = ctx.state.versions?.[file] ?? [];
-    return versions.map((version) => ({
-      id: version.id,
-      shortId: version.id.slice(0, 7),
-      message: version.message,
-      author: "e2e",
-      timestamp: Math.floor(Date.now() / 1000) - Number(version.id),
-    }));
-  },
   git_file_diff: (args, ctx) => {
     const file = String(args.file ?? "");
     const commitId = String(args.commitId ?? "");

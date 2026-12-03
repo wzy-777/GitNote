@@ -40,8 +40,6 @@ function renderContent() {
       editorRef={{ current: null } as RefObject<NoteEditorHandle | null>}
       actions={actions}
       onSelect={() => undefined}
-      historyRequestPath={null}
-      setHistoryRequestPath={() => undefined}
     />,
   );
 }

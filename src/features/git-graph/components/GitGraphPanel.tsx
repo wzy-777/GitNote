@@ -4,7 +4,7 @@ import { useTranslation } from "@/i18n";
 import type { TranslationKey } from "@/i18n/messages";
 import { useBackHandler } from "@/platform/back-navigation";
 import { DiffView } from "@/components/molecules/DiffView";
-import { formatDate } from "@/features/history/utils/format";
+import { formatDate } from "../utils/format";
 import type { RepoCommit } from "@/api/types";
 import type { ChangedFile } from "@/api/types";
 import { useRepoGraph } from "../hooks/useRepoGraph";
@@ -30,7 +30,6 @@ export function GitGraphPanel({ repoPath, open, onClose }: GitGraphPanelProps) {
 
   return (
     <div
-      data-mobile-overlay="graph"
       className="fixed inset-0 z-50 bg-black/40"
       role="presentation"
       onMouseDown={(event) => {
@@ -196,7 +195,7 @@ function RestoreButton({ restoring, onRestore }: { restoring: boolean; onRestore
       disabled={restoring}
       className="shrink-0 rounded-md bg-accent px-2.5 py-1.5 text-xs text-white shadow-sm transition-colors hover:brightness-95 disabled:opacity-50"
     >
-      {restoring ? t("history.restoring") : t("graph.restore")}
+      {restoring ? t("graph.restoring") : t("graph.restore")}
     </button>
   );
 }

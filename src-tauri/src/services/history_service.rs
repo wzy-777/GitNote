@@ -1,21 +1,9 @@
 use std::path::Path;
 
 use crate::domain::error::AppError;
-use crate::domain::history::{CommitInfo, FileDiff, RepoCommit};
+use crate::domain::history::{FileDiff, RepoCommit};
 use crate::repositories::git_backend::GitBackend;
 use crate::repositories::note_files;
-
-const DEFAULT_LIMIT: usize = 100;
-
-/// 用例：指定文件的提交历史（委托 GitBackend，校验相对路径）。
-pub fn file_history<B: GitBackend>(
-    backend: &B,
-    repo_path: &Path,
-    file: &str,
-) -> Result<Vec<CommitInfo>, AppError> {
-    let file = validate_file(file)?;
-    backend.file_history(&repo_path.to_string_lossy(), &file, DEFAULT_LIMIT)
-}
 
 /// 用例：选中提交相对其父提交的单文件 diff。
 pub fn file_diff<B: GitBackend>(
@@ -80,24 +68,6 @@ mod tests {
 
     fn root() -> PathBuf {
         PathBuf::from("/repo")
-    }
-
-    #[test]
-    fn history_delegates_with_validated_path() {
-        let mock = MockGitBackend::default();
-        let history = file_history(&mock, &root(), "daily/a.md").unwrap();
-        assert_eq!(history.len(), 1);
-        assert_eq!(mock.recorded(), vec!["history:daily/a.md"]);
-    }
-
-    #[test]
-    fn history_rejects_traversal() {
-        let mock = MockGitBackend::default();
-        assert!(matches!(
-            file_history(&mock, &root(), "../evil.md"),
-            Err(AppError::InvalidPath(_))
-        ));
-        assert!(mock.recorded().is_empty());
     }
 
     #[test]

@@ -81,6 +81,24 @@ describe("CommandPalette", () => {
     expect(onNewNote).toHaveBeenCalled();
   });
 
+  it("提供 onRequestGraph 时展示并执行 Git 历史命令", async () => {
+    const onRequestGraph = vi.fn();
+    renderPalette({ onOpenNote: vi.fn(), onNewNote: vi.fn(), onNewFolder: vi.fn(), onRequestGraph });
+    useCommandPaletteStore.setState({ open: true });
+
+    fireEvent.click(await screen.findByText("Git 历史"));
+    expect(onRequestGraph).toHaveBeenCalledTimes(1);
+    expect(useCommandPaletteStore.getState().open).toBe(false);
+  });
+
+  it("未提供 onRequestGraph（移动端）时不展示 Git 历史命令", async () => {
+    renderPalette({ onOpenNote: vi.fn(), onNewNote: vi.fn(), onNewFolder: vi.fn() });
+    useCommandPaletteStore.setState({ open: true });
+
+    expect(await screen.findByText("新建笔记")).toBeTruthy();
+    expect(screen.queryByText("Git 历史")).toBeNull();
+  });
+
 });
 
 describe("CommandPalette 搜索筛选与高亮", () => {

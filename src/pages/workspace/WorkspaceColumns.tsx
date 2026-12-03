@@ -15,9 +15,6 @@ export interface WorkspaceColumnsProps {
   createdPath: string | null;
   editorRef: RefObject<NoteEditorHandle | null>;
   onSelect: (path: string, target?: NoteNavigationTarget) => void;
-  onRequestHistory: (path: string) => void;
-  historyRequestPath: string | null;
-  onHistoryRequestHandled: () => void;
   onRequestNew: (dir: string, kind?: NoteKind) => void;
   onRequestFolder: (dir: string) => void;
   onRequestImport: (files: File[]) => Promise<void>;
@@ -26,7 +23,7 @@ export interface WorkspaceColumnsProps {
   onSetRename: (path: string | null) => void;
 }
 
-export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, editorRef, onSelect, onRequestHistory, historyRequestPath, onHistoryRequestHandled, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onSetMove, onSetRename }: WorkspaceColumnsProps) {
+export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, editorRef, onSelect, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onSetMove, onSetRename }: WorkspaceColumnsProps) {
   const { t } = useTranslation();
   const { sidebarWidth, isResizing, resizeHandleProps } = useSidebarResizer();
   const browsingSpaceId = useUiStore((state) => state.browsingSpaceId);
@@ -44,7 +41,6 @@ export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, edito
         createDir={currentNotePath ? getDirectoryPath(currentNotePath) : ""}
         onRequestMove={onSetMove}
         onRequestRename={onSetRename}
-        onRequestHistory={onRequestHistory}
         sidebarWidth={sidebarWidth}
       />}
       {focusMode ? null : <SidebarDivider label={t("sidebar.resize")} isResizing={isResizing} resizeHandleProps={resizeHandleProps} />}
@@ -58,8 +54,6 @@ export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, edito
             onMove={onSetMove}
             onOpenNote={onSelect}
             createdPath={createdPath}
-            historyRequestPath={historyRequestPath}
-            onHistoryRequestHandled={onHistoryRequestHandled}
             focusTitleOnLoad={currentNotePath === createdPath}
           />
         </div>

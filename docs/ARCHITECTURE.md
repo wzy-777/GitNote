@@ -153,7 +153,6 @@ GitNote/
 │   │   │   └── types.ts
 │   │   ├── file-tree/           # 目录树 + 顶部仓库标识/切换器（多仓库时定位当前库）
 │   │   ├── sync/
-│   │   ├── history/             # Git 版本历史 / Diff / 回滚
 │   │   ├── search/              # 全文搜索 + Cmd+K 命令面板
 │   │   ├── asset/               # 图片/附件导入 + 光标插入引用
 │   │   ├── capture/             # 快速捕捉：全局事件入口 + 捕获框 + 快捷键设置 + Android 分享确认
@@ -197,7 +196,7 @@ GitNote/
 │   │   │   ├── mod.rs            # 仅 re-export
 │   │   │   ├── asset/            # exists.rs / import.rs / import_bytes.rs
 │   │   │   ├── note/             # create.rs / create_folder.rs / import.rs / read.rs / update.rs / delete.rs / delete_folder.rs / move.rs / convert.rs / tree.rs / list.rs / search.rs / wiki.rs / favorites_list.rs / toggle_favorite.rs
-│   │   │   ├── git/              # commit.rs / pull.rs / push.rs / status.rs / status_files.rs / sync.rs / resolve.rs / resolve_file.rs / conflicts.rs / conflicts_export.rs / history.rs / graph.rs / diff.rs / restore.rs / discard.rs
+│   │   │   ├── git/              # commit.rs / pull.rs / push.rs / status.rs / status_files.rs / sync.rs / resolve.rs / resolve_file.rs / conflicts.rs / conflicts_export.rs / graph.rs / diff.rs / restore.rs / discard.rs
 │   │   │   ├── repo/             # bind.rs / create.rs / list.rs / rename.rs / remove.rs / switch.rs / validate.rs / path.rs / backup.rs / restore.rs / integrity.rs / size.rs / reset_history.rs
 │   │   │   ├── auth/             # save_token.rs / validate.rs / status.rs / logout.rs
 │   │   │   ├── ai/               # config.rs（get/save）/ models.rs / generate.rs / generate_stream.rs / chat.rs / chat_stream.rs
@@ -234,7 +233,7 @@ GitNote/
 - **凭证流**：Token/API Key 通过 `SecureStore` 按平台分流写入——移动端走系统钥匙串（iOS Keychain / Android Keystore，`keyring` 插件），桌面端为 AES-256-GCM 加密文件落盘到 app_config_dir（密钥 `auth.key` 与密文 `auth.<平台>.token` 同目录，文件权限 0600；升级前的单一 `auth.token` 按 GitHub 凭证兼容读取）；Rust 层按需读取，前端永远拿不到明文。威胁模型：桌面端任何能读取用户配置目录的本地进程即可同时拿到密钥与密文完成解密，机密性完全依赖 OS 级目录权限（0600）缓解；对凭证保护有更高要求的场景应使用移动端钥匙串路径。
 - **多仓库注册表**：config 维护 `repos` 列表与 `active_repo_id`；活动仓库即各 note/git Command 通过 `config::require_repo_path` 解析的当前仓库，切换活动仓库后工作区以 `workspaceEpoch` 触发整页重挂载加载新仓库。移除活动仓库后自动切换剩余仓库；旧版单仓库 `repoPath` 配置在加载时自动迁移。
 - **登录态**：`has_token` 这类非敏感状态存于 app config，路由守卫不直接解密 token。
-- **版本历史 / Diff / 回滚**：`features/history` 提供历史面板；编辑器工具栏入口。`git_file_history` 遍历提交过滤出修改过该文件的提交（时间倒序），`git_file_diff` 计算选中提交相对其父提交的单文件 diff（行级 +/-），`git_restore_file` 把文件恢复到指定提交并写回工作区，随后前端刷新列表/树/同步状态并让编辑器重载（不生成提交，版本化交给用户手动提交或同步前兜底）。实现位于 `repositories/git2_history.rs`（libgit2），Service 仅依赖 `GitBackend` trait。
+- **Repo Git Graph（版本历史 / Diff / 回滚）**：`features/git-graph` 提供全仓提交面板，桌面端由命令面板「Git 历史」打开（移动端不提供入口）。`git_repo_history` 拉取全仓提交（含每 commit 直接改动的文件），`git_file_diff` 计算选中提交相对其父提交的单文件 diff（行级 +/-），`git_restore_file` 把文件恢复到指定提交并写回工作区，随后前端刷新列表/树/同步状态并让编辑器重载（不生成提交，版本化交给用户手动提交或同步前兜底）。单篇笔记级的独立历史面板已移除。全仓提交遍历位于 `repositories/git2_graph.rs`，diff / 恢复位于 `repositories/git2_history.rs`（libgit2），Service 仅依赖 `GitBackend` trait。
 - **提交面板改动预览（P1-24）**：`git_working_diff` → `services/working_diff_service.rs`（路径校验允许 `.gitnote/` 等隐藏路径、拒绝大小写不敏感的 `.git` 与 `..` 穿越）→ `repositories/git2_working.rs`（canonicalize 兜底拒绝 Git 目录内路径；`HEAD` 树 → 工作区，覆盖已暂存 / 未暂存 / 未跟踪；二进制与超过 2 MiB 的文件按二进制处理，单次最多 4000 行 / 512 KiB、单行最多 2000 字符并标记截断；符号链接只返回目标）。前端 `features/commit` 用 `useWorkingDiffQuery` 按选中文件查询，`CommitFileList` + `CommitDiffPane` 在桌面为双栏、移动端为上下排列；全程只读，不写工作区、不产生提交。
 - **丢弃本地改动（P1-19）**：`features/discard` 提供面板（移动端头部入口；桌面已移除常驻「版本」入口，待提交变更多选 / 全选 + 二次确认勾选），`syncApi.discard` → `git_discard_changes`（走 `RepoWriteGuard`，与同步 / 提交互斥）。`services/discard_service.rs` 负责路径校验（允许 `.gitnote/` 等隐藏路径、拒绝 `.git` 与穿越）、合并态拒绝（`SYNC_4006`）与 `changed_files` 复核（只处理确实仍是变更的路径，其余记入 `skipped`）；`repositories/git2_discard.rs` 对每个路径执行「`HEAD` 中存在 → 写回该 blob 并 `index.add_path`，否则删除工作区文件并 `index.remove_path`」，逐个处理、单个失败即中断并回报已处理数量。前端在丢弃前 `flushPendingDrafts`，成功后失效整个工作区读取面并经 `note-reload.store` 的 forced 通道让编辑器以磁盘内容为准（当前笔记被删除时回到列表）。
 - **全文搜索与命令面板**：全文搜索入口位于侧边栏目录工具栏；`features/search` 同时提供 Cmd+K 命令面板，输入经 150ms 防抖后调用 `search_notes`（Rust 侧 `spawn_blocking` 扫描仓库 Markdown 文件，忽略大小写匹配标题 + 正文，标题命中优先，最多 30 条，返回行号与上下文片段）。面板开关/查询/选择为全局 UI 态，存于 `stores/command-palette.store.ts`（Zustand）；搜索结果走 TanStack Query 缓存。

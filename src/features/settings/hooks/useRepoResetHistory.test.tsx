@@ -33,7 +33,6 @@ describe("useRepoResetHistory", () => {
     const keys = invalidate.mock.calls.map(([arg]) => JSON.stringify(arg?.queryKey));
     expect(keys).toContain(JSON.stringify(["sync"]));
     expect(keys).toContain(JSON.stringify(["repo-history"]));
-    expect(keys).toContain(JSON.stringify(["history"]));
     expect(keys).toContain(JSON.stringify(["repos"]));
   });
 });

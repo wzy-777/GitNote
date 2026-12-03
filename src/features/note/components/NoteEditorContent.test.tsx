@@ -75,7 +75,6 @@ function createProps(overrides: Partial<NoteEditorContentProps> = {}): NoteEdito
     dirty: false,
     saveError: null,
     saveErrorCode: null,
-    history: { open: false, openHistory: vi.fn(), closeHistory: vi.fn(), reloadEpoch: 0, onRestored: vi.fn() },
     wiki: { notes: [], open: false, openPanel: vi.fn(), closePanel: vi.fn(), handleOpenWiki: vi.fn() },
     ai: {
       menuOpen: false, open: false, loading: false, preview: null, error: null,

@@ -4,7 +4,6 @@ pub mod conflicts_export;
 pub mod diff;
 pub mod discard;
 pub mod graph;
-pub mod history;
 pub mod pull;
 pub mod push;
 pub mod resolve;

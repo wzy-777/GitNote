@@ -205,16 +205,6 @@ export interface SearchResult {
   updatedAt: number;
 }
 
-/** git_file_history 返回的单条提交（与 Rust domain/history.rs 一致） */
-export interface CommitInfo {
-  id: string;
-  shortId: string;
-  message: string;
-  author: string;
-  /** 提交时间（Unix 秒） */
-  timestamp: number;
-}
-
 export type { DiffLine, DiffLineKind, FileDiff, WorkingDiff } from "./diff.types";
 
 /** git_repo_history 返回：Repo Git Graph 的一条提交（含其直接改动的文件） */

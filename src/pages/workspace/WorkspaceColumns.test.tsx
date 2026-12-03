@@ -21,9 +21,6 @@ function renderColumns(currentNotePath: string | null = null) {
       createdPath={null}
       editorRef={{ current: null }}
       onSelect={() => undefined}
-      onRequestHistory={() => undefined}
-      historyRequestPath={null}
-      onHistoryRequestHandled={() => undefined}
       onRequestNew={() => undefined}
       onRequestFolder={() => undefined}
       onRequestImport={async () => undefined}

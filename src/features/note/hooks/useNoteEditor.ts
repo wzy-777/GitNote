@@ -15,12 +15,11 @@ export interface NoteEditorHandle {
   flush: (content?: string) => Promise<void>;
   setMode: (mode: "edit" | "split" | "preview") => void;
   insertCallout: () => void;
-  openHistory: () => void;
 }
 
 /** 编辑器状态编排：读取笔记 → 草稿 → 3s 防抖自动保存（P0-2）
- * reloadToken 变化时强制重载当前笔记内容（如 Git 历史恢复后）。 */
-export function useNoteEditor(repoPath: string | null, notePath: string | null, reloadToken = 0) {
+ * 工作区纪元变化时强制重载当前笔记内容（如 Git 历史恢复、同步落盘后）。 */
+export function useNoteEditor(repoPath: string | null, notePath: string | null) {
   const contentQuery = useNoteContentQuery(repoPath, notePath);
   const [draft, setDraft] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -28,7 +27,7 @@ export function useNoteEditor(repoPath: string | null, notePath: string | null, 
     setDraft(content);
     setDirty(false);
   }, []);
-  const tokens = useNoteReloadTokens(reloadToken);
+  const tokens = useNoteReloadTokens();
   const isLoaded = useNoteReload({ ...tokens, notePath, data: contentQuery.data, dirty, applyContent });
   const kind = contentQuery.data?.kind ?? (notePath ? noteKindOfPath(notePath) : "markdown");
 

@@ -2,18 +2,6 @@ use serde::Serialize;
 
 use super::sync::ChangedFile;
 
-/// 单条提交（git_file_history 返回，与 src/api/types.ts 的 CommitInfo 一致）
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CommitInfo {
-    pub id: String,
-    pub short_id: String,
-    pub message: String,
-    pub author: String,
-    /// 提交时间（Unix 秒）
-    pub timestamp: u64,
-}
-
 /// diff 行类型（前端据此着色）
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

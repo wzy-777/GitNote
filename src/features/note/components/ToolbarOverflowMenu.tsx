@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Download, Ellipsis, FolderInput, History, Palette, Printer, Tags, Wand2 } from "lucide-react";
+import { ArrowLeftRight, Download, Ellipsis, FolderInput, Palette, Printer, Tags, Wand2 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { useAiToolbarAction, type AiToolbarAction } from "@/features/ai/hooks/useAiToolbarAction";
 import { NoteThemeOptions } from "./NoteThemePicker";
@@ -8,7 +8,6 @@ interface ToolbarOverflowMenuProps {
   richText: boolean;
   hasConvert: boolean;
   isPdfAvailable: boolean;
-  onHistory: () => void;
   onWiki: () => void;
   onAi?: (() => void) | undefined;
   onExportPdf?: (() => void) | undefined;
@@ -21,12 +20,11 @@ interface ToolbarOverflowMenuProps {
 
 type Translator = ReturnType<typeof useTranslation>["t"];
 
-/** 中频工具组：主题 / 历史 / 双链 / AI，主题项展开为面板内子视图，复用 NoteThemePicker 的选项列表。 */
+/** 中频工具组：主题 / 双链 / AI，主题项展开为面板内子视图，复用 NoteThemePicker 的选项列表。 */
 function toolEntries(props: ToolbarOverflowMenuProps, ai: AiToolbarAction, t: Translator): ToolbarMenuEntry[] {
-  const { onHistory, onWiki, onAi } = props;
+  const { onWiki, onAi } = props;
   const items: ToolbarMenuItem[] = [
     { key: "theme", icon: Palette, label: t("note.theme"), submenu: (close) => <NoteThemeOptions onPicked={close} /> },
-    { key: "history", icon: History, label: t("history.title"), onSelect: onHistory },
     { key: "wiki", icon: Tags, label: t("wiki.title"), onSelect: onWiki },
   ];
   if (onAi) items.push(aiEntry(ai, t));
@@ -58,7 +56,7 @@ function fileEntries(props: ToolbarOverflowMenuProps, t: Translator): ToolbarMen
   ];
 }
 
-/** 工具栏溢出菜单：中频工具（主题 / 历史 / 双链 / AI）与低频文件操作分组收进「⋯」，顶栏只留高频控件。 */
+/** 工具栏溢出菜单：中频工具（主题 / 双链 / AI）与低频文件操作分组收进「⋯」，顶栏只留高频控件。 */
 export function ToolbarOverflowMenu(props: ToolbarOverflowMenuProps) {
   const { t } = useTranslation();
   const ai = useAiToolbarAction(props.onAi ?? (() => undefined));

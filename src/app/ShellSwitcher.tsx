@@ -32,16 +32,15 @@ export interface WorkspaceShellProps {
 /** 壳切换：组装层唯一的双壳交汇点，按视口选择桌面三栏壳或移动单栏壳（双壳互不 import）。 */
 export function WorkspaceShellSwitcher({ repoPath, startupSyncing, currentNotePath, editorRef, actions, onSelect, onMoved }: WorkspaceShellProps) {
   useFocusModeShortcut();
-  const [historyRequestPath, setHistoryRequestPath] = useState<string | null>(null);
   const noteTheme = useUiStore((state) => state.noteTheme);
   const noteThemeScope = useUiStore((state) => state.noteThemeScope);
   const isMobile = useIsMobileViewport();
-  const content = { repoPath, currentNotePath, editorRef, actions, onSelect, historyRequestPath, setHistoryRequestPath };
+  const content = { repoPath, currentNotePath, editorRef, actions, onSelect };
   return (
     <div className={`workspace-shell flex h-dvh min-h-0 overflow-hidden bg-bg-tertiary ${noteThemeScope === "workspace" ? "workspace-theme-linked" : ""}`} data-note-theme={noteThemeScope === "workspace" ? noteTheme : undefined}>
       {isMobile ? <MobileWorkspaceContent {...content} /> : <WorkspaceLayout {...content} startupSyncing={startupSyncing} />}
       <WorkspaceDialogs repoPath={repoPath} actions={actions} onMoved={onMoved} />
-      <WorkspaceOverlays repoPath={repoPath} actions={actions} editorRef={editorRef} onOpenNote={onSelect} />
+      <WorkspaceOverlays repoPath={repoPath} actions={actions} editorRef={editorRef} onOpenNote={onSelect} allowGraph={!isMobile} />
     </div>
   );
 }
@@ -57,19 +56,20 @@ function WorkspaceDialogs({ repoPath, actions, onMoved }: { repoPath: string | n
   </>;
 }
 
-function WorkspaceOverlays({ repoPath, actions, editorRef, onOpenNote }: { repoPath: string | null; actions: WorkspaceActions; editorRef: RefObject<NoteEditorHandle | null>; onOpenNote: (path: string, target?: NoteNavigationTarget) => void }) {
+function WorkspaceOverlays({ repoPath, actions, editorRef, onOpenNote, allowGraph }: { repoPath: string | null; actions: WorkspaceActions; editorRef: RefObject<NoteEditorHandle | null>; onOpenNote: (path: string, target?: NoteNavigationTarget) => void; allowGraph: boolean }) {
   const settingsOpen = useUiStore((state) => state.settingsOpen);
   const [commitOpen, setCommitOpen] = useState(false);
   const [graphOpen, setGraphOpen] = useState(false);
   return <>
-    <CommandPalette repoPath={repoPath} actions={{ onOpenNote, onNewNote: () => { void actions.requestNew(""); }, onNewFolder: () => actions.requestNewFolder(""), onChangeMode: (mode) => editorRef.current?.setMode(mode), onInsertCallout: () => editorRef.current?.insertCallout(), onRequestCommit: () => setCommitOpen(true), onRequestGraph: () => setGraphOpen(true) }} />
+    <CommandPalette repoPath={repoPath} actions={{ onOpenNote, onNewNote: () => { void actions.requestNew(""); }, onNewFolder: () => actions.requestNewFolder(""), onChangeMode: (mode) => editorRef.current?.setMode(mode), onInsertCallout: () => editorRef.current?.insertCallout(), onRequestCommit: () => setCommitOpen(true), ...(allowGraph ? { onRequestGraph: () => setGraphOpen(true) } : {}) }} />
     <Suspense fallback={null}>{settingsOpen ? <LazySettingsView /> : null}</Suspense>
     {commitOpen ? (
       <Suspense fallback={null}>
         <LazyCommitDialog repoPath={repoPath} onClose={() => setCommitOpen(false)} />
       </Suspense>
     ) : null}
-    {graphOpen ? (
+    {/* Git 历史仅桌面端可用：命令面板在移动端不注册入口，已打开的面板切到移动端时隐藏。 */}
+    {allowGraph && graphOpen ? (
       <Suspense fallback={null}>
         <LazyGitGraphPanel repoPath={repoPath} open onClose={() => setGraphOpen(false)} />
       </Suspense>

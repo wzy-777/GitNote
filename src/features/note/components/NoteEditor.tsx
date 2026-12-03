@@ -1,6 +1,5 @@
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useNoteEditor, type NoteEditorHandle } from "../hooks/useNoteEditor";
-import { useNoteHistory } from "@/features/history/hooks/useNoteHistory";
 import { useFocusTitleOnLoad } from "../hooks/useEditorFocus";
 import { useEditorExtensions } from "../hooks/useEditorExtensions";
 import { useEditorViewReady } from "../hooks/useEditorViewReady";
@@ -25,7 +24,7 @@ import { EditorView } from "@codemirror/view";
 import { usePdfExport } from "@/features/export/hooks/usePdfExport";
 import { useMarkdownDiagnostics } from "@/features/diagnostics/hooks/useMarkdownDiagnostics";
 import type { DiagnosticIssue } from "@/features/diagnostics/utils/diagnostics";
-import { editorPlaceholder, NoteEditorContent, selectOutline, useEditorAi, useHistoryRequest } from "./NoteEditorSupport";
+import { editorPlaceholder, NoteEditorContent, selectOutline, useEditorAi } from "./NoteEditorSupport";
 import { reportToastError, useToastStore } from "@/stores/toast.store";
 import { useTranslation } from "@/i18n";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
@@ -46,19 +45,16 @@ interface NoteEditorProps {
   onOpenNote: (path: string, target?: NoteNavigationTarget) => void;
   createdPath?: string | null;
   focusTitleOnLoad?: boolean;
-  historyRequestPath?: string | null;
-  onHistoryRequestHandled?: () => void;
 }
 
 /** 笔记编辑器：按类型路由编辑器，负责状态编排与跨功能接线。 */
 export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
-  function NoteEditor({ repoPath, notePath, onMove, onOpenNote, createdPath = null, focusTitleOnLoad = false, historyRequestPath = null, onHistoryRequestHandled }, ref) {
+  function NoteEditor({ repoPath, notePath, onMove, onOpenNote, createdPath = null, focusTitleOnLoad = false }, ref) {
     const { t } = useTranslation();
-    const history = useNoteHistory();
     const [outlineOpen, setOutlineOpen] = useState(false);
     const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
     const [linkOverlay, setLinkOverlay] = useState<LinkOverlayRequest | null>(null);
-    const { draft, kind, onChange, flush, saving, dirty, loaded, loadError, saveError } = useNoteEditor(repoPath, notePath, history.reloadEpoch);
+    const { draft, kind, onChange, flush, saving, dirty, loaded, loadError, saveError } = useNoteEditor(repoPath, notePath);
     const preferences = useEditorPreferences(repoPath, notePath);
     const { onCreateEditor, viewRef } = useFocusTitleOnLoad(focusTitleOnLoad, notePath, draft);
     const { readyView, handleCreateEditor } = useEditorViewReady(onCreateEditor, editorSelectionKey(repoPath, notePath));
@@ -87,9 +83,8 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
     useEditorScrollPersistence(readyView, previewRef, mode, { editorScrollTop, previewScrollTop, setEditorScrollTop, setPreviewScrollTop });
     useKeyboardCaretIntoView(readyView, isCompact);
     useSyncScroll(readyView, previewRef, mode);
-    useHistoryRequest(historyRequestPath, notePath, onHistoryRequestHandled, history.openHistory);
     useMarkdownNavigation({ kind, loaded: loaded(), navigationTarget, navigationNonce, notePath, readyView, viewRef, draft });
-    useImperativeHandle(ref, () => ({ flush, setMode, openHistory: history.openHistory, insertCallout: () => { if (viewRef.current) dispatchFormat(viewRef.current, insertCallout); viewRef.current?.focus(); } }), [flush, setMode, history.openHistory, viewRef]);
+    useImperativeHandle(ref, () => ({ flush, setMode, insertCallout: () => { if (viewRef.current) dispatchFormat(viewRef.current, insertCallout); viewRef.current?.focus(); } }), [flush, setMode, viewRef]);
     const diagnostics = useMarkdownDiagnostics(repoPath, draft);
     const handleDiagnosticsSelect = (issue: DiagnosticIssue) => {
       const view = viewRef.current ?? readyView;
@@ -109,6 +104,6 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(
     const placeholder = editorPlaceholder(notePath, loadError);
     if (placeholder !== null) return placeholder;
     const surfaceProps: MarkdownEditorSurfaceProps = { mode, noteTheme, repoPath, draft, onChange, extensions, onCreateEditor: handleCreateEditor, previewRef, onOpenWiki: wiki.handleOpenWiki, wikiNotes: wiki.notes, ratio, onRatioChange: setRatio, outline, outlineOpen, onOutlineToggle: () => setOutlineOpen((open) => !open), onOutlineSelect: handleOutlineSelect, diagnostics, diagnosticsOpen, onDiagnosticsToggle: () => setDiagnosticsOpen((open) => !open), onDiagnosticsSelect: handleDiagnosticsSelect, viewRef, activeFormats, canUndo, canRedo, onImagePicked: asset.handleFiles, assetStatus: asset.status, onContextMenu: markdownMenu.handleContextMenu, contextMenu: <MarkdownContextMenu menu={markdownMenu} noteTheme={noteTheme} />, previewContextMenu: { onContextMenu: previewMenu.handleContextMenu }, softRender: softRenderEnabled, onLinkAction: handleLinkAction, onLinkInput: openMarkdownLink };
-    return <NoteEditorContent notePath={notePath as string} repoPath={repoPath} kind={kind} draft={draft} onChange={onChange} onMove={onMove} onOpenNote={onOpenNote} createdPath={createdPath} mode={mode} compact={isCompact} setMode={setMode} setOutlineOpen={setOutlineOpen} outlineOpen={outlineOpen} surfaceProps={surfaceProps} previewMenu={previewMenu} noteTheme={noteTheme} richTextDialog={richTextDialog} onRequestConvertToRichText={requestConvertToRichText} onConfirmConvertToRichText={() => void confirmConvertToRichText()} onCancelConvertToRichText={cancelConvertToRichText} onConvertToMarkdown={() => void handleConvertToMarkdown()} onExportMarkdown={kind === "richText" ? exportMarkdown : undefined} flush={flush} saving={saving} dirty={dirty} saveError={saveError?.message ?? null} saveErrorCode={saveError?.code ?? null} history={history} wiki={wiki} ai={ai} suggest={suggest} askAiOpen={askAiOpen} closeAskAi={closeAskAi} insertAnswer={insertAnswer} pdf={pdf} navigationTarget={navigationTarget} navigationNonce={navigationNonce} linkOverlay={linkOverlay} markdownLinkInput={markdownLinkInput} markdownCursor={cursorPosition} noteNavigation={noteNavigation} />;
+    return <NoteEditorContent notePath={notePath as string} repoPath={repoPath} kind={kind} draft={draft} onChange={onChange} onMove={onMove} onOpenNote={onOpenNote} createdPath={createdPath} mode={mode} compact={isCompact} setMode={setMode} setOutlineOpen={setOutlineOpen} outlineOpen={outlineOpen} surfaceProps={surfaceProps} previewMenu={previewMenu} noteTheme={noteTheme} richTextDialog={richTextDialog} onRequestConvertToRichText={requestConvertToRichText} onConfirmConvertToRichText={() => void confirmConvertToRichText()} onCancelConvertToRichText={cancelConvertToRichText} onConvertToMarkdown={() => void handleConvertToMarkdown()} onExportMarkdown={kind === "richText" ? exportMarkdown : undefined} flush={flush} saving={saving} dirty={dirty} saveError={saveError?.message ?? null} saveErrorCode={saveError?.code ?? null} wiki={wiki} ai={ai} suggest={suggest} askAiOpen={askAiOpen} closeAskAi={closeAskAi} insertAnswer={insertAnswer} pdf={pdf} navigationTarget={navigationTarget} navigationNonce={navigationNonce} linkOverlay={linkOverlay} markdownLinkInput={markdownLinkInput} markdownCursor={cursorPosition} noteNavigation={noteNavigation} />;
   },
 );

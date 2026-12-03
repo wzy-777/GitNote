@@ -4,7 +4,7 @@ import type { DiffLine } from "@/api/types";
 interface DiffViewProps {
   lines: DiffLine[] | undefined;
   loading: boolean;
-  /** 未选择条目时的提示（默认沿用历史面板文案） */
+  /** 未选择条目时的提示 */
   emptyText?: string;
   /** 条目没有内容改动时的提示 */
   noChangesText?: string;
@@ -22,12 +22,12 @@ const KIND_SIGN: Record<DiffLine["kind"], string> = {
   context: " ",
 };
 
-/** 通用逐行 diff 视图：按 +/- 着色，供历史、Git Graph 与待提交改动复用。 */
+/** 通用逐行 diff 视图：按 +/- 着色，供 Git Graph 与待提交改动复用。 */
 export function DiffView({ lines, loading, emptyText, noChangesText }: DiffViewProps) {
   const { t } = useTranslation();
   if (loading) return <DiffEmpty text={t("common.loading")} />;
-  if (!lines) return <DiffEmpty text={emptyText ?? t("history.emptyDiff")} />;
-  if (lines.length === 0) return <DiffEmpty text={noChangesText ?? t("history.noChanges")} />;
+  if (!lines) return <DiffEmpty text={emptyText ?? t("diff.empty")} />;
+  if (lines.length === 0) return <DiffEmpty text={noChangesText ?? t("diff.noChanges")} />;
   return (
     <div className="min-h-0 flex-1 overflow-auto px-1 py-2 font-mono text-[12px] leading-5">
       {lines.map((line, index) => (
