@@ -197,6 +197,7 @@ cargo test --locked --lib --manifest-path src-tauri/Cargo.toml perf_baseline_100
 - 2026-11-04：10k 基准改为 3 次重复（冷/最小/中位/最大）；新增 Sync Folder 数据集（1,000 个普通文件 + 5×20 MB）扫描与 Git status 基准。峰值 RSS 采用每轮结束后的近似采样（仅测试依赖 `sysinfo`），见 `PERF_BASELINE.md`。
 - 2026-11-04：CI 新增 `rust-windows` job（`windows-latest` 跑 `cargo test`），补 Windows 单元测试证据；完整 Windows 应用构建仍由 `release.yml` 的 `publish-tauri` 覆盖。该改动尚未推送。
 - 2026-11-04：确认 Space 身份策略：单设备首次分配、每设备单活跃 mount、URI 宽松解析 + 规范构建；新增 `tests/fixtures/space-identity.json` 与 TS 纯函数 `decideSpaceIdentity`（14 条场景）。
+- 2026-12-03：独立 `/spaces` 页面并入工作台。导航轨「工作台」改用空间图标，移除「空间工作台」入口与设置页入口；同步文件夹的添加、列出与只读浏览统一收敛到工作台，`/spaces` 路由与页面删除。
 
 ## 阶段 1 授权与首版实现范围（2026-11-23）
 
@@ -211,7 +212,7 @@ cargo test --locked --lib --manifest-path src-tauri/Cargo.toml perf_baseline_100
 - `services/space_service.rs`：统一 Space 列表（Notebook + Sync Folder）、Sync Folder 登记、显式身份分配（`confirmAssign`）、切换 / 移除 / 重命名。
 - `services/space_router_service.rs` 与 `repositories/space_files.rs`：URI 解析、mount 内路径校验、只读目录浏览与文本预览（2 MiB 上限、`.gitignore` 生效、不跟随符号链接）。
 - IPC：`space_list` / `space_register_sync_folder` / `space_switch` / `space_remove` / `space_rename` / `space_resolve_uri` / `space_list_entries` / `space_read_file` / `space_pick_directory`。
-- 前端：`api/space.api.ts`、`queries/space.queries.ts`、独立 `/spaces` 空间工作台（空间列表、Sync Folder 只读浏览与文本预览、身份分配确认）；桌面导航轨与设置页仓库分区均提供入口。
+- 前端：`api/space.api.ts`、`queries/space.queries.ts`。独立 `/spaces` 空间工作台（空间列表、Sync Folder 只读浏览与文本预览、身份分配确认）已于 2026-12-03 并入工作台：工作台侧边栏列出笔记空间与同步文件夹，同步文件夹分组提供「添加同步文件夹」（桌面端，含身份分配确认），点击同步文件夹在工作台主区域只读浏览；导航轨与设置页不再保留独立入口。
 
 ### 明确未包含（后续切片）
 
@@ -228,5 +229,5 @@ cargo test --locked --lib --manifest-path src-tauri/Cargo.toml perf_baseline_100
 
 ## 影响面
 
-- Desktop Impact：阶段 0 为文档与测量计划；阶段 1 首版新增独立 `/spaces` 页面、导航轨入口与只读 Sync Folder 浏览，不改变笔记编辑与同步链路。
-- Mobile Impact：阶段 0 为文档与测量计划；阶段 1 首版复用同一 `/spaces` 页面与 IPC，设置页仓库分区提供入口；未采集真机证据。
+- Desktop Impact：阶段 0 为文档与测量计划；阶段 1 首版新增独立 `/spaces` 页面、导航轨入口与只读 Sync Folder 浏览，不改变笔记编辑与同步链路。2026-12-03 起空间入口与浏览并入工作台：导航轨与设置页移除独立入口，添加入口位于工作台侧边栏，主区域显示只读浏览面板。
+- Mobile Impact：阶段 0 为文档与测量计划；阶段 1 首版复用同一 `/spaces` 页面与 IPC，设置页仓库分区提供入口；未采集真机证据。2026-12-03 起同步文件夹浏览进入工作台详情视图（系统返回回到列表），桌面专属的添加入口在移动端保持隐藏。

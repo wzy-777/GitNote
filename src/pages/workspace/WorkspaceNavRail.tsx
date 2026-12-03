@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
-import { useNavigate } from "react-router";
-import { Clock3, CloudCheck, CloudOff, CloudSync, FileText, Layers, Settings, Star, Tags, TriangleAlert } from "lucide-react";
+import { Clock3, CloudCheck, CloudOff, CloudSync, Layers, Settings, Star, Tags, TriangleAlert } from "lucide-react";
 import { Tooltip } from "@/components/atoms/Tooltip";
 import type { SyncController } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure, deriveSyncHeader, type SyncOperation } from "@/features/sync/utils/status";
@@ -17,7 +16,7 @@ interface WorkspaceNavRailProps {
 }
 
 const NAV_ITEMS = [
-  { key: "app.notes", icon: FileText, sidebarTab: "tree" },
+  { key: "app.notes", icon: Layers, sidebarTab: "tree" },
   { key: "app.recent", icon: Clock3, sidebarTab: "recent" },
   { key: "app.favorites", icon: Star, sidebarTab: "favorites" },
   { key: "wiki.tags", icon: Tags, sidebarTab: "tags" },
@@ -41,7 +40,6 @@ export function WorkspaceNavRail({ repoPath, startupSyncing, sync }: WorkspaceNa
 
 function NavigationItems() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const sidebarTab = useUiStore((state) => state.sidebarTab);
   const setSidebarTab = useUiStore((state) => state.setSidebarTab);
   return (
@@ -57,11 +55,6 @@ function NavigationItems() {
           </Tooltip>
         );
       })}
-      <Tooltip content={t("spaces.title")} placement="right">
-        <button type="button" aria-label={t("spaces.title")} onClick={() => navigate("/spaces")} className={NAV_BUTTON_CLASS}>
-          <Layers size={18} />
-        </button>
-      </Tooltip>
     </>
   );
 }

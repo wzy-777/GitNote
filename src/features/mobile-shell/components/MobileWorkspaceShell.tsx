@@ -4,6 +4,7 @@ import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
 import { useSync } from "@/features/sync/hooks/useSync";
 import { deriveSyncFailure } from "@/features/sync/utils/status";
 import { MobileUpdateDialog } from "@/features/update/components/MobileUpdateDialog";
+import { useSpaceListQuery } from "@/queries/space.queries";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
 import { useMobileEditorView } from "../hooks/useMobileEditorView";
@@ -42,17 +43,19 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
   const [commitOpen, setCommitOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [graphOpen, setGraphOpen] = useState(false);
+  const browsingSpaceId = useUiStore((state) => state.browsingSpaceId);
   const { showEditor, backToList } = useMobileEditorView({
     currentNotePath,
+    browsing: browsingSpaceId !== null,
     openEditorSignal,
     onBackToList,
     onFlush: () => editorRef.current?.flush(),
   });
   const repoName = useRepoDisplayName(repoPath);
-  /** 顶栏标题：列表页是当前分组名；编辑器页是仓库名——笔记名就在下方工具栏里可编辑，重复没有意义 */
-  const title = showEditor ? (repoName ?? t("app.notes")) : t(MOBILE_LIST_TITLES[sidebarTab]);
+  /** 顶栏标题：列表页是当前分组名；详情页是仓库名或同步文件夹名——笔记名就在下方工具栏里可编辑，重复没有意义 */
+  const title = useWorkspaceTitle(showEditor, browsingSpaceId, repoName, t("app.notes"), t(MOBILE_LIST_TITLES[sidebarTab]));
   useMobileKeyboardInsets();
-  const focused = focusMode && showEditor;
+  const focused = focusMode && showEditor && browsingSpaceId === null;
 
   return (
     <div className="mobile-workspace-shell flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-bg-primary">
@@ -88,6 +91,12 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
       <span className="sr-only" aria-live="polite">{failure ? `${failure.title} · ${failure.suggestion}` : status.conflicted ? t("sync.conflict") : status.hasUncommitted ? t("sync.unsaved") : null}</span>
     </div>
   );
+}
+
+function useWorkspaceTitle(showEditor: boolean, browsingSpaceId: string | null, repoName: string | null, fallbackTitle: string, listTitle: string): string {
+  const { data: spaces = [] } = useSpaceListQuery();
+  const browsingSpace = browsingSpaceId ? spaces.find((space) => space.id === browsingSpaceId || space.spaceId === browsingSpaceId) : null;
+  return showEditor ? (browsingSpace?.name ?? repoName ?? fallbackTitle) : listTitle;
 }
 
 const MOBILE_LIST_TITLES: Record<SidebarTab, TranslationKey> = {

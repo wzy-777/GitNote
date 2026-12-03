@@ -72,7 +72,7 @@ function Breadcrumb({ path, onNavigate }: { path: string; onNavigate: (path: str
   const { t } = useTranslation();
   const segments = path ? path.split("/") : [];
   return (
-    <nav aria-label={t("spaces.title")} className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border px-3 py-2 text-xs text-text-secondary">
+    <nav aria-label={t("spaces.syncFolder")} className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border px-3 py-2 text-xs text-text-secondary">
       <button type="button" onClick={() => onNavigate("")} className="shrink-0 rounded px-1 py-0.5 hover:text-accent">
         {t("spaces.root")}
       </button>

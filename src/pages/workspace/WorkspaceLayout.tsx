@@ -26,7 +26,7 @@ interface WorkspaceLayoutProps extends WorkspaceContentProps {
 /** 桌面三栏壳：同步编排在此持有单一实例，导航轨与失败横幅共享同一份失败态。 */
 export function WorkspaceLayout({ repoPath, startupSyncing, currentNotePath, editorRef, actions, onSelect, historyRequestPath, setHistoryRequestPath }: WorkspaceLayoutProps) {
   const sync = useSync(repoPath);
-  const focusMode = useUiStore((state) => state.focusMode && Boolean(currentNotePath));
+  const focusMode = useUiStore((state) => state.focusMode && Boolean(currentNotePath) && !state.browsingSpaceId);
   return (
     <>
       {focusMode ? null : <WorkspaceNavRail repoPath={repoPath} startupSyncing={startupSyncing} sync={sync} />}

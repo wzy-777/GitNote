@@ -20,8 +20,15 @@ export function WorkspacePage() {
   const editorRef = useRef<NoteEditorHandle>(null);
   const actions = useWorkspaceActions(repoPath, handleSelect);
 
+  // 当前笔记切换（含快速捕捉直接 navigateTo、切换活动仓库）时退出同步文件夹浏览，
+  // 避免浏览遮罩盖住刚打开的笔记。
+  useEffect(() => {
+    useUiStore.getState().closeSpaceBrowser();
+  }, [currentNotePath]);
+
   async function handleSelect(path: string, target?: NoteNavigationTarget) {
     await editorRef.current?.flush();
+    useUiStore.getState().closeSpaceBrowser();
     if (target) useSessionStore.getState().navigateTo(target);
     else openNote(path);
     useSessionStore.getState().rememberVisited(path);

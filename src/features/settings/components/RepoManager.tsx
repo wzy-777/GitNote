@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
-import { Check, Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import type { RepoInfo } from "@/api/types";
 import { Button } from "@/components/atoms/Button";
 import { Tooltip } from "@/components/atoms/Tooltip";
@@ -27,7 +26,6 @@ export function RepoManager() {
   const [removing, setRemoving] = useState<RepoInfo | null>(null);
   return (<div className="flex flex-col gap-3">
       <RepoToolbar count={repos.length} onAdd={() => setAddOpen(true)} />
-      <SpaceWorkbenchCard />
       {activePath && <RepoSizeCard key={activePath} />}
       {activePath && <RepoIntegrityCard key={`${activePath}-integrity`} />}
       {activePath && (
@@ -62,23 +60,6 @@ export function RepoManager() {
         onRemove={async (id) => { await remove.mutateAsync(id); }}
       />
     </div>);
-}
-
-/** 多空间工作台入口：移动端没有导航轨，也能从这里进入。 */
-function SpaceWorkbenchCard() {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg-secondary/40 p-3">
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-sm font-medium"><Layers size={14} aria-hidden="true" />{t("spaces.title")}</p>
-        <p className="mt-0.5 text-xs text-text-secondary">{t("spaces.subtitle")}</p>
-      </div>
-      <Button type="button" variant="ghost" className="shrink-0 border border-border text-xs" onClick={() => navigate("/spaces")}>
-        {t("spaces.openWorkbench")}
-      </Button>
-    </div>
-  );
 }
 
 function RepoToolbar({ count, onAdd }: { count: number; onAdd: () => void }) {

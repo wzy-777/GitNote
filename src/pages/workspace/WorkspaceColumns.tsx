@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { useSidebarResizer, type SidebarResizeHandleProps } from "./useSidebarResizer";
 import { NoteEditor, type NoteEditorHandle } from "@/features/note/components/NoteEditor";
+import { SpaceBrowserPane } from "@/features/space-browser/components/SpaceBrowserPane";
 import type { NoteKind } from "@/api/types";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
@@ -28,7 +29,8 @@ export interface WorkspaceColumnsProps {
 export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, editorRef, onSelect, onRequestHistory, historyRequestPath, onHistoryRequestHandled, onRequestNew, onRequestFolder, onRequestImport, onRequestImportNotes, onSetMove, onSetRename }: WorkspaceColumnsProps) {
   const { t } = useTranslation();
   const { sidebarWidth, isResizing, resizeHandleProps } = useSidebarResizer();
-  const focusMode = useUiStore((state) => state.focusMode && Boolean(currentNotePath));
+  const browsingSpaceId = useUiStore((state) => state.browsingSpaceId);
+  const focusMode = useUiStore((state) => state.focusMode && Boolean(currentNotePath) && !state.browsingSpaceId);
 
   return (
     <div className="workspace-columns flex h-full min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -46,18 +48,26 @@ export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, edito
         sidebarWidth={sidebarWidth}
       />}
       {focusMode ? null : <SidebarDivider label={t("sidebar.resize")} isResizing={isResizing} resizeHandleProps={resizeHandleProps} />}
-      <section className={`${focusMode ? "focus-mode-editor" : ""} min-h-0 min-w-0 flex-1 overflow-hidden bg-bg-primary`} aria-label={t("app.noteContent")}>
-        <NoteEditor
-          ref={editorRef}
-          repoPath={repoPath}
-          notePath={currentNotePath}
-          onMove={onSetMove}
-          onOpenNote={onSelect}
-          createdPath={createdPath}
-          historyRequestPath={historyRequestPath}
-          onHistoryRequestHandled={onHistoryRequestHandled}
-          focusTitleOnLoad={currentNotePath === createdPath}
-        />
+      <section className={`relative ${focusMode ? "focus-mode-editor" : ""} min-h-0 min-w-0 flex-1 overflow-hidden bg-bg-primary`} aria-label={browsingSpaceId ? t("spaces.syncFolder") : t("app.noteContent")}>
+        {/* 浏览同步文件夹时保持编辑器挂载：卸载会吞掉外部写盘的重载令牌，关闭浏览后可能回填旧内容。 */}
+        <div className="h-full" aria-hidden={browsingSpaceId !== null || undefined} inert={browsingSpaceId !== null || undefined}>
+          <NoteEditor
+            ref={editorRef}
+            repoPath={repoPath}
+            notePath={currentNotePath}
+            onMove={onSetMove}
+            onOpenNote={onSelect}
+            createdPath={createdPath}
+            historyRequestPath={historyRequestPath}
+            onHistoryRequestHandled={onHistoryRequestHandled}
+            focusTitleOnLoad={currentNotePath === createdPath}
+          />
+        </div>
+        {browsingSpaceId ? (
+          <div className="absolute inset-0 z-10 bg-bg-primary">
+            <SpaceBrowserPane spaceId={browsingSpaceId} />
+          </div>
+        ) : null}
       </section>
     </div>
   );

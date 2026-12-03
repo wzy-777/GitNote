@@ -18,6 +18,10 @@ vi.mock("@/features/sync/components/ConflictMergeDialog", () => ({
   ConflictMergeDialog: ({ open }: { open: boolean }) => (open ? <div>mobile-conflict-dialog</div> : null),
 }));
 
+vi.mock("@/queries/space.queries", () => ({
+  useSpaceListQuery: () => ({ data: [{ id: "s1", spaceId: "s1", kind: "syncFolder", name: "docs", remoteUrl: null, identity: "valid", active: false }] }),
+}));
+
 useSyncMock.mockReturnValue({
     online: true,
     status: { conflicted: false, hasUncommitted: false },
@@ -29,7 +33,7 @@ useSyncMock.mockReturnValue({
 const flush = vi.fn().mockResolvedValue(undefined);
 const editorRef = { current: { flush, setMode: vi.fn(), openHistory: vi.fn(), insertCallout: vi.fn() } } as unknown as RefObject<NoteEditorHandle>;
 
-  function renderShell({ currentNotePath = null, openEditorSignal = 0 }: { currentNotePath?: string | null; openEditorSignal?: number } = {}) {
+  function renderShell({ currentNotePath = null, openEditorSignal = 0, onBackToList = () => undefined }: { currentNotePath?: string | null; openEditorSignal?: number; onBackToList?: () => void } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MobileWorkspaceShell
@@ -39,7 +43,7 @@ const editorRef = { current: { flush, setMode: vi.fn(), openHistory: vi.fn(), in
         openEditorSignal={openEditorSignal}
         sidebar={<div>mobile-list</div>}
         editor={<div>mobile-editor</div>}
-        onBackToList={() => undefined}
+        onBackToList={onBackToList}
       />
     </QueryClientProvider>,
   );
@@ -47,7 +51,7 @@ const editorRef = { current: { flush, setMode: vi.fn(), openHistory: vi.fn(), in
 
 beforeEach(() => {
   useSessionStore.setState({ repoPath: "/mock-repo", currentNotePath: null });
-  useUiStore.setState({ sidebarTab: "tree" });
+  useUiStore.setState({ sidebarTab: "tree", browsingSpaceId: null });
   useCommandPaletteStore.setState({ open: false, query: "", selected: 0 });
   window.history.replaceState({}, "");
   vi.clearAllMocks();
@@ -107,6 +111,23 @@ describe("MobileWorkspaceShell", () => {
     renderShell();
     screen.getByRole("button", { name: "存在冲突" }).click();
     await waitFor(() => expect(screen.getByText("mobile-conflict-dialog")).toBeTruthy());
+  });
+});
+
+describe("MobileWorkspaceShell / 同步文件夹浏览", () => {
+  it("进入详情视图并显示文件夹名", () => {
+    useUiStore.setState({ browsingSpaceId: "s1" });
+    renderShell();
+    expect(screen.getByText("mobile-editor")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "docs" })).toBeTruthy();
+  });
+
+  it("点击返回列表会回调关闭浏览", () => {
+    useUiStore.setState({ browsingSpaceId: "s1" });
+    const onBackToList = vi.fn();
+    renderShell({ onBackToList });
+    screen.getByRole("button", { name: "返回列表" }).click();
+    expect(onBackToList).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -22,7 +22,7 @@ import {
   useUiStore,
 } from "./ui.store";
 
-afterEach(() => useUiStore.setState({ theme: "light", noteTheme: "classic", noteThemeScope: "workspace", locale: "zh-CN", sidebarWidth: SIDEBAR_DEFAULT_WIDTH, sidebarTab: "tree", focusedTag: null, focusMode: false, typewriterMode: false }));
+afterEach(() => useUiStore.setState({ theme: "light", noteTheme: "classic", noteThemeScope: "workspace", locale: "zh-CN", sidebarWidth: SIDEBAR_DEFAULT_WIDTH, sidebarTab: "tree", focusedTag: null, focusMode: false, typewriterMode: false, browsingSpaceId: null }));
 
 describe("ui.store 主题解析与持久化", () => {
   beforeEach(() => localStorage.clear());
@@ -103,6 +103,15 @@ describe("ui.store 写作手感偏好", () => {
     useUiStore.getState().setTypewriterMode(true);
     expect(useUiStore.getState().typewriterMode).toBe(true);
     expect(localStorage.getItem(TYPEWRITER_MODE_STORAGE_KEY)).toBe("true");
+  });
+});
+
+describe("ui.store 工作台同步文件夹浏览", () => {
+  it("打开与关闭同步文件夹浏览", () => {
+    useUiStore.getState().openSpaceBrowser("space-1");
+    expect(useUiStore.getState().browsingSpaceId).toBe("space-1");
+    useUiStore.getState().closeSpaceBrowser();
+    expect(useUiStore.getState().browsingSpaceId).toBeNull();
   });
 });
 

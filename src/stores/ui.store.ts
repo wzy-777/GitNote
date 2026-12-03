@@ -174,6 +174,8 @@ interface UiStateData {
   focusMode: boolean;
   /** 打字时把光标行保持在视口垂直居中。 */
   typewriterMode: boolean;
+  /** 工作台主区域正在只读浏览的同步文件夹（Space 句柄）；null 时显示笔记编辑器。 */
+  browsingSpaceId: string | null;
 }
 
 interface UiActions {
@@ -198,6 +200,8 @@ interface UiActions {
   setFocusMode: (enabled: boolean) => void;
   toggleFocusMode: () => void;
   setTypewriterMode: (enabled: boolean) => void;
+  openSpaceBrowser: (spaceId: string) => void;
+  closeSpaceBrowser: () => void;
 }
 
 interface UiState extends UiStateData, UiActions {}
@@ -239,6 +243,7 @@ const UI_DEFAULTS: UiStateData = {
   locale: readStoredLocale(),
   focusMode: readStoredBoolean(FOCUS_MODE_STORAGE_KEY),
   typewriterMode: readStoredBoolean(TYPEWRITER_MODE_STORAGE_KEY),
+  browsingSpaceId: null,
 };
 
 function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
@@ -289,6 +294,8 @@ function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
     writeStoredBoolean(TYPEWRITER_MODE_STORAGE_KEY, typewriterMode);
     set({ typewriterMode });
   },
+  openSpaceBrowser: (browsingSpaceId) => set({ browsingSpaceId }),
+  closeSpaceBrowser: () => set({ browsingSpaceId: null }),
   };
 }
 
