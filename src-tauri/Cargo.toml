@@ -1,6 +1,6 @@
 [package]
 name = "gitnote-core"
-version = "0.0.7"
+version = "0.1.0"
 edition = "2021"
 description = "GitNote - Git-native cross-platform markdown notes"
 
