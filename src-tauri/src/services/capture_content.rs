@@ -7,8 +7,6 @@ use crate::domain::capture::CaptureInputDto;
 
 const MAX_TITLE_CHARS: usize = 80;
 const MAX_SLUG_CHARS: usize = 32;
-const MAX_TAGS: usize = 10;
-const MAX_TAG_CHARS: usize = 50;
 
 /// 首行生成标题；图片/链接兜底保证每次捕获都有可读名称。
 pub fn capture_title(text: &str, has_image: bool, link: Option<&str>) -> String {
@@ -33,7 +31,8 @@ pub fn capture_title(text: &str, has_image: bool, link: Option<&str>) -> String 
     format!("{}{suffix}", clipped.trim())
 }
 
-/// 组合 frontmatter + 原文 + 链接 + 图片 + 标签；正文保持用户输入原样。
+/// 组合 frontmatter + 原文 + 链接 + 图片；正文保持用户输入原样。
+/// 写入空 tags frontmatter，使捕获笔记的标签也只能由编辑页标签窗口添加。
 pub fn capture_markdown(title: &str, input: &CaptureInputDto, image: Option<&str>) -> String {
     let mut blocks = Vec::new();
     if !input.text.trim().is_empty() {
@@ -51,39 +50,11 @@ pub fn capture_markdown(title: &str, input: &CaptureInputDto, image: Option<&str
     if let Some(image) = image.filter(|v| !v.is_empty()) {
         blocks.push(image.to_string());
     }
-    let tags = normalized_tags(&input.tags);
-    if !tags.is_empty() {
-        blocks.push(
-            tags.into_iter()
-                .map(|tag| format!("#{tag}"))
-                .collect::<Vec<_>>()
-                .join(" "),
-        );
-    }
     let body = blocks.join("\n\n");
     format!(
-        "---\ntitle: '{}'\n---\n\n{body}\n",
+        "---\ntitle: '{}'\ntags: []\n---\n\n{body}\n",
         yaml_single_quote(title)
     )
-}
-
-fn normalized_tags(tags: &[String]) -> Vec<String> {
-    let mut out = Vec::new();
-    for raw in tags {
-        let tag = raw.trim().trim_start_matches('#').to_lowercase();
-        let cleaned: String = tag
-            .chars()
-            .filter(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '/'))
-            .take(MAX_TAG_CHARS)
-            .collect();
-        if !cleaned.is_empty() && !out.contains(&cleaned) {
-            out.push(cleaned);
-        }
-        if out.len() >= MAX_TAGS {
-            break;
-        }
-    }
-    out
 }
 
 pub fn unique_capture_path(root: &Path, title: &str) -> String {
@@ -145,7 +116,6 @@ mod tests {
     fn input(text: &str) -> CaptureInputDto {
         CaptureInputDto {
             text: text.into(),
-            tags: vec!["Project".into(), "#项目".into(), "project".into()],
             link: Some("https://example.com".into()),
             share_intake_id: None,
         }
@@ -159,16 +129,15 @@ mod tests {
     }
 
     #[test]
-    fn markdown_keeps_body_and_appends_link_tags() {
+    fn markdown_keeps_body_and_appends_link() {
         let markdown = capture_markdown("标题", &input("正文"), None);
-        assert!(markdown.starts_with("---\ntitle: '标题'\n---\n\n正文"));
+        assert!(markdown.starts_with("---\ntitle: '标题'\ntags: []\n---\n\n正文"));
         assert!(markdown.contains("https://example.com"));
-        assert!(markdown.contains("#project #项目"));
-        assert!(!markdown.contains("#Project"));
+        assert!(!markdown.contains('#'));
 
         let raw = "  缩进正文\n末行保留  \n";
         let markdown = capture_markdown("标题", &input(raw), None);
-        assert!(markdown.starts_with(&format!("---\ntitle: '标题'\n---\n\n{raw}")));
+        assert!(markdown.starts_with(&format!("---\ntitle: '标题'\ntags: []\n---\n\n{raw}")));
     }
 
     #[test]

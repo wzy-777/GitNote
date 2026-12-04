@@ -18,7 +18,6 @@ const LOSS_LABEL_KEYS: Record<ConversionLoss, TranslationKey> = {
   callout: "richtext.convertLossCallout",
   footnote: "richtext.convertLossFootnote",
   wikiLink: "richtext.convertLossWikiLink",
-  tag: "richtext.convertLossTag",
   inlineStyle: "richtext.convertLossInlineStyle",
 };
 

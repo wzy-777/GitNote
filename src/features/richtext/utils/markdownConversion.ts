@@ -1,21 +1,35 @@
 import { Editor } from "@tiptap/core";
+import { splitMarkdownFrontmatter } from "@/features/wiki/utils/aliases";
+import { appendTagToContent, extractTagsFromContent, stripTagTextFromRichText, writeMarkdownTags } from "@/features/wiki/utils/tagContent";
 import { createRichTextExtensions } from "./extensions";
 import { parseRichTextContent } from "./richText";
 
 /** 把 Markdown 文本转换为 TipTap JSON 字符串（`.md` → `.gitnote` 互转用）。
- * tiptap-markdown 在 Markdown 扩展初始化时会把字符串 content 解析为 ProseMirror 文档。 */
+ * tiptap-markdown 只接收 frontmatter 之后的正文；标签来自 frontmatter（或旧版正文 #tag），
+ * 转换后写成带 tag mark 的段落，不会把 YAML 当正文渲染。 */
 export function markdownToRichTextJson(markdown: string): string {
-  const editor = new Editor({ extensions: createRichTextExtensions(null), content: markdown });
-  const json = editor.getJSON();
+  const tags = extractTagsFromContent(markdown, "markdown");
+  const body = splitMarkdownFrontmatter(markdown).body;
+  const editor = new Editor({ extensions: createRichTextExtensions(null), content: body });
+  let json = JSON.stringify(editor.getJSON());
   editor.destroy();
-  return JSON.stringify(json);
+  for (const tag of tags) json = appendTagToContent(json, tag, "richText");
+  return json;
 }
 
-/** 把 TipTap JSON 字符串序列化为 Markdown 文本（富文本「导出 Markdown」用）。 */
+/** 把 TipTap JSON 字符串序列化为 Markdown 文本（富文本「导出 Markdown」用）。
+ * 标签只写入 frontmatter tags，正文里的 tag mark 文本会被移除，保证往返不重复。 */
 export function richTextJsonToMarkdown(json: string): string {
-  const editor = new Editor({ extensions: createRichTextExtensions(null), content: parseRichTextContent(json) });
+  try {
+    JSON.parse(json);
+  } catch {
+    return "";
+  }
+  const tags = extractTagsFromContent(json, "richText");
+  const bodyJson = stripTagTextFromRichText(json);
+  const editor = new Editor({ extensions: createRichTextExtensions(null), content: parseRichTextContent(bodyJson) });
   const storage = editor.storage as unknown as { markdown: { getMarkdown: () => string } };
   const markdown = storage.markdown.getMarkdown();
   editor.destroy();
-  return markdown;
+  return writeMarkdownTags(markdown, tags);
 }

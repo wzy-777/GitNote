@@ -41,4 +41,9 @@ describe("applyTitleToMarkdown", () => {
     const out = applyTitleToMarkdown("正文内容", "新标题");
     expect(out.startsWith("# 新标题\n\n正文内容")).toBe(true);
   });
+
+  it("有 frontmatter 时在元数据之后插入标题", () => {
+    const out = applyTitleToMarkdown("---\ntags: []\n---\n\n正文内容", "新标题");
+    expect(out).toBe("---\ntags: []\n---\n# 新标题\n\n正文内容");
+  });
 });

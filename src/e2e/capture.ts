@@ -28,7 +28,6 @@ function inputOf(args: Record<string, unknown>): CaptureInput {
   const value = (args.input ?? {}) as Partial<CaptureInput>;
   return {
     text: String(value.text ?? ""),
-    tags: Array.isArray(value.tags) ? value.tags.map(String) : [],
     link: value.link ? String(value.link) : null,
     shareIntakeId: value.shareIntakeId ? String(value.shareIntakeId) : null,
   };
@@ -45,10 +44,8 @@ function slugOf(title: string): string {
 }
 
 function markdownOf(input: CaptureInput, title: string): string {
-  const tags = [...new Set(input.tags.map((tag) => tag.trim().replace(/^#/, "").toLowerCase()).filter(Boolean))];
-  const blocks = [input.text, input.link ?? "", tags.map((tag) => `#${tag}`).join(" ")]
-    .filter((block) => block.trim().length > 0);
-  return `---\ntitle: '${title.replace(/'/g, "''")}'\n---\n\n${blocks.join("\n\n")}\n`;
+  const blocks = [input.text, input.link ?? ""].filter((block) => block.trim().length > 0);
+  return `---\ntitle: '${title.replace(/'/g, "''")}'\ntags: []\n---\n\n${blocks.join("\n\n")}\n`;
 }
 
 function settings(ctx: CaptureContext): CaptureSettings {

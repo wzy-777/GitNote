@@ -17,8 +17,6 @@ pub struct CaptureInputDto {
     #[serde(default)]
     pub text: String,
     #[serde(default)]
-    pub tags: Vec<String>,
-    #[serde(default)]
     pub link: Option<String>,
     #[serde(default)]
     pub share_intake_id: Option<String>,

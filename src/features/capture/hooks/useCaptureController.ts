@@ -5,25 +5,20 @@ import { isTauriRuntime } from "@/api/back-button.api";
 import { useToastStore } from "@/stores/toast.store";
 import { useTranslation } from "@/i18n";
 
-function parseTags(value: string): string[] {
-  return value.split(/[,，\s]+/).map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean);
-}
-
 function isUrl(value: string): boolean {
   return /^https?:\/\/\S+$/i.test(value);
 }
 
 function useCaptureForm() {
   const [text, setText] = useState("");
-  const [tags, setTags] = useState("");
   const [link, setLink] = useState("");
   const [share, setShare] = useState<SharedCapture | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reset = useCallback(() => {
-    setText(""); setTags(""); setLink(""); setShare(null); setError(null);
+    setText(""); setLink(""); setShare(null); setError(null);
   }, []);
-  return { text, tags, link, share, saving, error, reset, setText, setTags, setLink, setShare, setSaving, setError };
+  return { text, link, share, saving, error, reset, setText, setLink, setShare, setSaving, setError };
 }
 
 /** 启动与重新聚焦时恢复 Android 待确认分享；取消只在本进程忽略，下次启动仍可恢复。 */
@@ -64,7 +59,6 @@ function usePendingShare(onOpen: (item: SharedCapture) => void, onError: (messag
 interface SubmitOptions {
   repoPath: string | null;
   text: string;
-  tags: string;
   link: string;
   share: SharedCapture | null;
   saving: boolean;
@@ -80,7 +74,7 @@ interface SubmitOptions {
 
 function useCaptureSubmit(options: SubmitOptions) {
   const queryClient = useQueryClient();
-  const { repoPath, text, tags, link, share, saving, reset, close, setSaving, setError, onCaptured } = options;
+  const { repoPath, text, link, share, saving, reset, close, setSaving, setError, onCaptured } = options;
   return useCallback(async () => {
     if (!repoPath || saving) return;
     if (!text.trim() && !link.trim() && !share?.imagePath) {
@@ -90,7 +84,7 @@ function useCaptureSubmit(options: SubmitOptions) {
     setSaving(true);
     setError(null);
     try {
-      const note = await captureApi.create({ text, tags: parseTags(tags), link: link.trim() || null, shareIntakeId: share?.id ?? null });
+      const note = await captureApi.create({ text, link: link.trim() || null, shareIntakeId: share?.id ?? null });
       void queryClient.invalidateQueries({ queryKey: ["notes"] });
       void queryClient.invalidateQueries({ queryKey: ["tree"] });
       void queryClient.invalidateQueries({ queryKey: ["wiki"] });
@@ -103,7 +97,7 @@ function useCaptureSubmit(options: SubmitOptions) {
     } finally {
       setSaving(false);
     }
-  }, [repoPath, text, tags, link, share, saving, reset, close, setSaving, setError, onCaptured, queryClient, options]);
+  }, [repoPath, text, link, share, saving, reset, close, setSaving, setError, onCaptured, queryClient, options]);
 }
 
 /** 快速捕捉状态：全局事件、Android 待处理分享、保存与错误保留。 */
@@ -111,7 +105,7 @@ export function useCaptureController(repoPath: string | null, onCaptured: (note:
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const form = useCaptureForm();
-  const { text, tags, link, share, saving, error, reset, setText, setTags, setLink, setShare, setSaving, setError } = form;
+  const { text, link, share, saving, error, reset, setText, setLink, setShare, setSaving, setError } = form;
 
   const openShare = useCallback((item: SharedCapture) => {
     const original = item.text.trim();
@@ -135,8 +129,8 @@ export function useCaptureController(repoPath: string | null, onCaptured: (note:
   }, [openFresh]);
 
   const save = useCaptureSubmit({
-    repoPath, text, tags, link, share, saving, reset, close, setSaving, setError, onCaptured,
+    repoPath, text, link, share, saving, reset, close, setSaving, setError, onCaptured,
     emptyMessage: t("capture.empty"), savedMessage: t("capture.saved"), openLabel: t("capture.openNote"),
   });
-  return { open, text, tags, link, share, saving, error, openFresh, close, save, setText, setTags, setLink };
+  return { open, text, link, share, saving, error, openFresh, close, save, setText, setLink };
 }

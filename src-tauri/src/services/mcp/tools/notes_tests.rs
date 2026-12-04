@@ -129,7 +129,7 @@ fn create_derives_unique_title_path_and_defaults_heading() {
         execute(root, "read_note", &json!({ "path": "My_Note.md" }))
             .unwrap()
             .text,
-        "# My Note\n"
+        "---\ntags: []\n---\n\n# My Note\n"
     );
     let second = create(root, json!({ "title": "My Note" }));
     assert_eq!(second.structured["path"], "My_Note-1.md");

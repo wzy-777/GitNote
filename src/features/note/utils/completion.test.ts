@@ -25,8 +25,8 @@ describe("markdown completion", () => {
     expect(buildCompletions(notes, context).map((item) => item.label)).toEqual(["里程碑"]);
   });
 
-  it("识别标签且忽略标题语法", () => {
-    expect(getCompletionContext(EditorState.create({ doc: "标签 #产", selection: { anchor: 5 } }))).toMatchObject({ kind: "tag", query: "产" });
+  it("标签不再触发补全（只能通过编辑页标签窗口添加）", () => {
+    expect(getCompletionContext(EditorState.create({ doc: "标签 #产", selection: { anchor: 5 } }))).toBeNull();
     expect(getCompletionContext(EditorState.create({ doc: "# 标题", selection: { anchor: 4 } }))).toBeNull();
   });
 });

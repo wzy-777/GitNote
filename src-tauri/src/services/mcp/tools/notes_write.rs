@@ -37,7 +37,9 @@ pub(super) fn create_note(root: &Path, arguments: &Value) -> Result<ToolCall, To
         .filter(|value| !value.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| file_stem(&path));
-    let body = content.unwrap_or_else(|| format!("# {display_title}\n"));
+    // 省略 content 时与 UI 新建模板保持一致，写入空 tags frontmatter；
+    // 外部显式 content 视为作者提供的内容，保持原样（legacy 正文标签仍可兼容读取）。
+    let body = content.unwrap_or_else(|| format!("---\ntags: []\n---\n\n# {display_title}\n"));
     note_content::write_text_new(root, &path, &body).map_err(|err| map_app_error(&err))?;
     let meta = note_service::meta_of(root, &path).map_err(|err| map_app_error(&err))?;
     Ok(write_call(&path, &meta, &body))

@@ -8,7 +8,8 @@ use crate::domain::sync::TreeNode;
 use crate::repositories::{file_storage, file_tree, note_files};
 use crate::services::note_content;
 
-const NEW_NOTE_TEMPLATE: &str = "# 未命名\n";
+/// 空 tags frontmatter 是 Markdown 标签的权威来源：没有该字段的历史笔记才回退正文 #tag。
+const NEW_NOTE_TEMPLATE: &str = "---\ntags: []\n---\n\n# 未命名\n";
 
 /// 用例：列出仓库内全部笔记的元数据（Markdown 标题优先 frontmatter，否则文件名）
 pub fn list_notes(repo_path: &Path) -> Result<Vec<NoteMeta>, AppError> {

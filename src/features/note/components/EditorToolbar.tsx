@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Code, Eye, Maximize2, Minimize2, Split, SquarePen, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Code, Eye, Hash, Maximize2, Minimize2, Split, SquarePen, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/atoms/IconButton";
 import { useTranslation } from "@/i18n";
 import type { TranslationKey } from "@/i18n/messages";
@@ -24,6 +24,8 @@ interface EditorToolbarProps {
   onSave: () => void;
   onMove: () => void;
   onWiki: () => void;
+  /** 打开编辑页「标签」窗口（添加标签的唯一入口） */
+  onTags: () => void;
   onConvertToRichText?: () => void;
   onConvertToMarkdown?: () => void;
   onExportPdf?: () => void;
@@ -82,8 +84,8 @@ function EditorToolbarTitle({ path, isNewNote, draft, saving, dirty, onTitleChan
   );
 }
 
-/** 笔记操作栏：左侧标题锚点，右侧常驻只有视图切换（仅 Markdown）与「⋯」溢出菜单，低频控件收进菜单保持内容优先。 */
-export function EditorToolbar({ path, mode, compact = false, richText = false, saving = false, dirty = false, saveError, saveErrorCode, onModeChange, onSave, onMove, onWiki, onConvertToRichText, onConvertToMarkdown, onExportPdf, onExportMarkdown, onAi, isNewNote = false, draft = "", onTitleChange, onFlush, onRenamed, canGoBack = false, canGoForward = false, onGoBack, onGoForward, focusMode = false, onToggleFocus }: EditorToolbarProps) {
+/** 笔记操作栏：左侧标题锚点，右侧常驻视图切换（仅 Markdown）、「标签」窗口与「⋯」溢出菜单，低频控件收进菜单保持内容优先。 */
+export function EditorToolbar({ path, mode, compact = false, richText = false, saving = false, dirty = false, saveError, saveErrorCode, onModeChange, onSave, onMove, onWiki, onTags, onConvertToRichText, onConvertToMarkdown, onExportPdf, onExportMarkdown, onAi, isNewNote = false, draft = "", onTitleChange, onFlush, onRenamed, canGoBack = false, canGoForward = false, onGoBack, onGoForward, focusMode = false, onToggleFocus }: EditorToolbarProps) {
   return (
     <div
       data-tauri-drag-region="deep"
@@ -101,6 +103,7 @@ export function EditorToolbar({ path, mode, compact = false, richText = false, s
           canGoForward={canGoForward}
           onModeChange={onModeChange}
           onWiki={onWiki}
+          onTags={onTags}
           onAi={onAi}
           onConvertToRichText={onConvertToRichText}
           onConvertToMarkdown={onConvertToMarkdown}
@@ -126,6 +129,7 @@ interface ToolbarActionsProps {
   canGoForward: boolean;
   onModeChange: (mode: ViewMode) => void;
   onWiki: () => void;
+  onTags: () => void;
   onAi?: (() => void) | undefined;
   onConvertToRichText?: (() => void) | undefined;
   onConvertToMarkdown?: (() => void) | undefined;
@@ -137,8 +141,8 @@ interface ToolbarActionsProps {
   onToggleFocus?: (() => void) | undefined;
 }
 
-/** 右侧操作分组：常驻只有视图切换（仅 Markdown）与「⋯」溢出菜单；主题 / 双链 / AI 与文件操作统一收进菜单。 */
-function ToolbarActions({ mode, compact, richText, focusMode, canGoBack, canGoForward, onModeChange, onWiki, onAi, onConvertToRichText, onConvertToMarkdown, onExportPdf, onExportMarkdown, onMove, onGoBack, onGoForward, onToggleFocus }: ToolbarActionsProps) {
+/** 右侧操作分组：常驻视图切换（仅 Markdown）、「标签」窗口与「⋯」溢出菜单；主题 / 双链 / AI 与文件操作统一收进菜单。 */
+function ToolbarActions({ mode, compact, richText, focusMode, canGoBack, canGoForward, onModeChange, onWiki, onTags, onAi, onConvertToRichText, onConvertToMarkdown, onExportPdf, onExportMarkdown, onMove, onGoBack, onGoForward, onToggleFocus }: ToolbarActionsProps) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-1">
@@ -156,6 +160,7 @@ function ToolbarActions({ mode, compact, richText, focusMode, canGoBack, canGoFo
         </>
       ) : null}
       {onToggleFocus ? <IconButton size="sm" icon={focusMode ? Minimize2 : Maximize2} label={focusMode ? t("editor.exitFocusMode") : t("editor.focusMode")} active={focusMode} onClick={onToggleFocus} /> : null}
+      <IconButton size="sm" icon={Hash} label={t("wiki.tags")} onClick={onTags} />
       <ToolbarOverflowMenu
         richText={richText}
         hasConvert={Boolean(onConvertToRichText)}

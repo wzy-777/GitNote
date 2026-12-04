@@ -22,6 +22,7 @@ function renderToolbar(overrides: Partial<Parameters<typeof EditorToolbar>[0]> =
     onSave: vi.fn(),
     onMove: vi.fn(),
     onWiki: vi.fn(),
+    onTags: vi.fn(),
     onConvertToRichText: vi.fn(),
     onExportPdf: vi.fn(),
     onAi: vi.fn(),
@@ -192,5 +193,22 @@ describe("EditorToolbar / 写作手感入口", () => {
     fireEvent.click(screen.getByRole("button", { name: "退出专注模式" }));
     expect(onToggleFocus).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "更多" })).toBeTruthy();
+  });
+
+  it("提供常驻「标签」入口并打开标签窗口", () => {
+    const onTags = vi.fn();
+    renderToolbar({ onTags });
+    fireEvent.click(screen.getByRole("button", { name: "标签" }));
+    expect(onTags).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menuitem", { name: "标签" })).toBeNull();
+  });
+
+  it("富文本与专注模式下「标签」入口仍常驻", () => {
+    const first = renderToolbar({ richText: true });
+    expect(screen.getByRole("button", { name: "标签" })).toBeTruthy();
+    first.unmount();
+
+    renderToolbar({ focusMode: true, onToggleFocus: vi.fn() });
+    expect(screen.getByRole("button", { name: "标签" })).toBeTruthy();
   });
 });

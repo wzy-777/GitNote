@@ -50,26 +50,24 @@ describe("WikiPanel", () => {
     expect(screen.getByText("C 笔记")).toBeTruthy();
   });
 
-  it("输入标签后更新笔记草稿", async () => {
+  it("标签区只读展示，不再提供编辑页内的添加入口", async () => {
     wikiApiMock.index.mockResolvedValue(NOTES);
-    const props = renderPanel();
+    renderPanel();
 
-    const input = await screen.findByLabelText("添加标签（可用逗号分隔）");
-    fireEvent.change(input, { target: { value: "#新标签" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-
-    expect(props.onChange).toHaveBeenCalledWith("# A 笔记\n\n#x #y\n\n#新标签");
+    expect(await screen.findByText("x")).toBeTruthy();
+    expect(screen.queryByLabelText("添加标签（可用逗号分隔）")).toBeNull();
+    expect(screen.queryByRole("button", { name: /移除标签/ })).toBeNull();
   });
 
-  it("IME 组合中按 Enter 不提交标签", async () => {
+  it("创建未存在的引用笔记时写入空 tags frontmatter", async () => {
     wikiApiMock.index.mockResolvedValue(NOTES);
-    const props = renderPanel();
+    noteApiMock.create.mockResolvedValue({ path: "missing.md", kind: "markdown", title: "missing", updatedAt: 0 });
+    renderPanel();
 
-    const input = await screen.findByLabelText("添加标签（可用逗号分隔）");
-    fireEvent.change(input, { target: { value: "新" } });
-    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
-
-    expect(props.onChange).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByText("创建笔记"));
+    await waitFor(() => {
+      expect(noteApiMock.create).toHaveBeenCalledWith("missing.md", "markdown", "---\ntags: []\n---\n\n# missing\n");
+    });
   });
 
   it("创建未存在的引用笔记失败时推送错误提示", async () => {

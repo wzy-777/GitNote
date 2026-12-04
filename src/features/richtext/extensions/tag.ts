@@ -1,8 +1,8 @@
-import { Mark, markInputRule, mergeAttributes } from "@tiptap/core";
-import { registerTagMarkdown } from "../utils/markdownMarks";
+import { Mark, mergeAttributes } from "@tiptap/core";
 
 /** `#标签` 可视化 mark：文本保留原文（供 Rust 索引提取），视觉高亮为标签样式。
- * markdown-it 解析（存量 Markdown 转换）与序列化（导出/逆转换）规则见 storage.markdown。 */
+ * 标签只能由编辑页「标签」窗口添加；mark 仅负责渲染既有标签，不再从键入或 Markdown 正文自动生成。
+ * 序列化（导出 Markdown）规则见 storage.markdown。 */
 export const TagMark = Mark.create({
   name: "tag",
   priority: 1000,
@@ -30,17 +30,7 @@ export const TagMark = Mark.create({
         // 文本本身保留 #原文，open/close 为空且 escape:false，
         // 避免被转义或包上 HTMLMark 的 <span> 噪音。
         serialize: { open: "", close: "", escape: false },
-        parse: { setup: registerTagMarkdown },
       },
     };
-  },
-  addInputRules() {
-    return [
-      markInputRule({
-        find: /(#[^\s#]+)$/,
-        type: this.type,
-        getAttributes: (match) => ({ tag: (match[1] ?? "").slice(1) }),
-      }),
-    ];
   },
 });

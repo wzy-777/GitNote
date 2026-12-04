@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import { createRichTextExtensions } from "./extensions";
-import { escapeHtml, matchTag, matchWikiLink, registerTagMarkdown, registerWikiLinkMarkdown, type MarkdownItLike, type MarkdownInlineRule } from "./markdownMarks";
+import { escapeHtml, matchWikiLink, registerWikiLinkMarkdown, type MarkdownItLike, type MarkdownInlineRule } from "./markdownMarks";
 
 function createTestEditor(markdown: string) {
   const element = document.createElement("div");
@@ -25,20 +25,6 @@ describe("matchWikiLink", () => {
     expect(matchWikiLink("[[ ]]", 0)).toBeNull();
     expect(matchWikiLink("[[a\nb]]", 0)).toBeNull();
     expect(matchWikiLink("[[a[b]]", 0)).toBeNull();
-  });
-});
-
-describe("matchTag", () => {
-  it("匹配行首与空白后的标签", () => {
-    expect(matchTag("#项目", 0)).toEqual({ raw: "#项目", tag: "项目" });
-    expect(matchTag("正文 #bug 结尾", 3)).toEqual({ raw: "#bug", tag: "bug" });
-    expect(matchTag("x #sub/tag", 2)).toEqual({ raw: "#sub/tag", tag: "sub/tag" });
-  });
-
-  it("拒绝非空白前缀、# 后空格与空标签", () => {
-    expect(matchTag("abc#tag", 3)).toBeNull();
-    expect(matchTag("# 标题", 0)).toBeNull();
-    expect(matchTag("##", 0)).toBeNull();
   });
 });
 
@@ -66,12 +52,6 @@ describe("markdown-it 规则注册", () => {
     expect(typeof renderers.gitnote_wiki_link).toBe("function");
   });
 
-  it("tag 规则注册命名并挂接渲染器", () => {
-    const { markdownit, rules, renderers } = createMarkdownItLike();
-    registerTagMarkdown(markdownit);
-    expect(typeof rules.gitnote_tag).toBe("function");
-    expect(typeof renderers.gitnote_tag).toBe("function");
-  });
 });
 
 describe("存量 Markdown 双链/标签解析为 mark", () => {
@@ -86,19 +66,17 @@ describe("存量 Markdown 双链/标签解析为 mark", () => {
     editor.destroy();
   });
 
-  it("#标签 转换后带 tag mark", () => {
+  it("正文 #标签 不再自动生成 tag mark", () => {
     const editor = createTestEditor("正文 #bug 与 #项目/子页");
     const paragraph = editor.getJSON().content?.[0];
     const tags = ((paragraph?.content ?? []).flatMap((node) => node.marks ?? [])).filter((mark) => mark.type === "tag");
-    expect(tags.map((mark) => mark.attrs?.tag)).toEqual(["bug", "项目/子页"]);
+    expect(tags).toHaveLength(0);
     editor.destroy();
   });
 
-  it("渲染 DOM 携带 data-wiki-target / data-tag 供点击委托", () => {
-    const editor = createTestEditor("见 [[目标]] 和 #标签");
-    const html = editor.view.dom.innerHTML;
-    expect(html).toContain('data-wiki-target="目标"');
-    expect(html).toContain('data-tag="标签"');
+  it("渲染 DOM 携带 data-wiki-target 供点击委托", () => {
+    const editor = createTestEditor("见 [[目标]]");
+    expect(editor.view.dom.innerHTML).toContain('data-wiki-target="目标"');
     editor.destroy();
   });
 });
@@ -115,7 +93,15 @@ describe("富文本 → Markdown 序列化", () => {
   });
 
   it("标签 mark 输出 #原文 而非 span 噪音", () => {
-    const editor = createTestEditor("正文 #bug 结尾");
+    const element = document.createElement("div");
+    const editor = new Editor({
+      element,
+      extensions: createRichTextExtensions(null),
+      content: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "#bug", marks: [{ type: "tag", attrs: { tag: "bug" } }] }] }],
+      },
+    });
     const markdown = (editor.storage as unknown as { markdown: { getMarkdown: () => string } }).markdown.getMarkdown();
     expect(markdown).toContain("#bug");
     expect(markdown).not.toContain("data-tag");

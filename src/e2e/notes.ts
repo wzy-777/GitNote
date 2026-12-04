@@ -134,7 +134,12 @@ export const noteCommandHandlers: Record<string, NoteCommandHandler> = {
   create_note: (args, ctx) => {
     const path = String(args.path ?? "");
     const kind = String(args.kind ?? "markdown") as "markdown" | "richText";
-    const content = String(args.content ?? "");
+    const hasContent = args.content !== null && args.content !== undefined;
+    const content = hasContent
+      ? String(args.content)
+      : kind === "markdown"
+        ? "---\ntags: []\n---\n\n# 未命名\n"
+        : "";
     ctx.store.notes.set(path, { content, kind });
     markWorkspaceDirty(ctx.store, path, "added");
     return metaOf(path, { content, kind });

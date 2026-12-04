@@ -7,6 +7,7 @@ import type { RichTextConvertDialogState } from "../hooks/useNoteConversion";
 import { MarkdownEditorSurface, type MarkdownEditorSurfaceProps } from "./MarkdownEditorSurface";
 import { AiWriteControls } from "@/features/ai/components/AiWriteControls";
 import { WikiPanel } from "@/features/wiki/components/WikiPanel";
+import { TagDialog } from "@/features/wiki/components/TagDialog";
 import { useUiStore } from "@/stores/ui.store";
 import { useAiWrite } from "@/features/ai/hooks/useAiWrite";
 import { useAiSuggest } from "@/features/ai/hooks/useAiSuggest";
@@ -83,6 +84,13 @@ export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, o
   const focusMode = useUiStore((state) => state.focusMode);
   const typewriterMode = useUiStore((state) => state.typewriterMode);
   const toggleFocusMode = useUiStore((state) => state.toggleFocusMode);
+  const [tagDialogNote, setTagDialogNote] = useState(notePath);
+  const [tagDialogOpen, setTagDialogOpen] = useState(false);
+  // 切换笔记时在渲染期重置标签窗口，避免把上一篇的编辑上下文带过去（React 官方推荐模式）。
+  if (tagDialogNote !== notePath) {
+    setTagDialogNote(notePath);
+    setTagDialogOpen(false);
+  }
   const [richStatsState, setRichStatsState] = useState<{ notePath: string; stats: EditorStats }>(() => ({ notePath, stats: EMPTY_STATS }));
   const richStats = statsForNote(richStatsState, notePath);
   const handleRichStatsChange = useCallback((stats: EditorStats) => setRichStatsState({ notePath, stats }), [notePath]);
@@ -100,7 +108,7 @@ export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, o
   const [askAiMounted, setAskAiMounted] = useState(askAiOpen);
   ensureAskAiMounted(askAiOpen, askAiMounted, setAskAiMounted);
   return <div className="flex h-full min-h-0 flex-col bg-bg-primary">
-    <EditorToolbar path={notePath} mode={mode} compact={compact} richText={richText} saving={saving} dirty={dirty} saveError={saveError} saveErrorCode={saveErrorCode} onModeChange={setMode} onSave={() => void flush().catch(() => undefined)} onMove={() => onMove(notePath)} onWiki={wiki.openPanel} onConvertToRichText={onRequestConvertToRichText} onConvertToMarkdown={onConvertToMarkdown} onExportPdf={() => void pdf.request()} onExportMarkdown={onExportMarkdown} onAi={richText ? () => richTextAiTrigger.current?.() : ai.openMenu} isNewNote={notePath === createdPath} draft={draft} onTitleChange={onChange} onFlush={flush} onRenamed={onOpenNote} canGoBack={noteNavigation?.canGoBack ?? false} canGoForward={noteNavigation?.canGoForward ?? false} onGoBack={noteNavigation?.goBack} onGoForward={noteNavigation?.goForward} focusMode={focusMode} onToggleFocus={toggleFocusMode} />
+    <EditorToolbar path={notePath} mode={mode} compact={compact} richText={richText} saving={saving} dirty={dirty} saveError={saveError} saveErrorCode={saveErrorCode} onModeChange={setMode} onSave={() => void flush().catch(() => undefined)} onMove={() => onMove(notePath)} onWiki={wiki.openPanel} onTags={() => setTagDialogOpen(true)} onConvertToRichText={onRequestConvertToRichText} onConvertToMarkdown={onConvertToMarkdown} onExportPdf={() => void pdf.request()} onExportMarkdown={onExportMarkdown} onAi={richText ? () => richTextAiTrigger.current?.() : ai.openMenu} isNewNote={notePath === createdPath} draft={draft} onTitleChange={onChange} onFlush={flush} onRenamed={onOpenNote} canGoBack={noteNavigation?.canGoBack ?? false} canGoForward={noteNavigation?.canGoForward ?? false} onGoBack={noteNavigation?.goBack} onGoForward={noteNavigation?.goForward} focusMode={focusMode} onToggleFocus={toggleFocusMode} />
     <ConvertNoteDialog open={richTextDialog.open} losses={richTextDialog.losses} converting={richTextDialog.converting} onCancel={onCancelConvertToRichText} onConfirm={onConfirmConvertToRichText} />
     <Suspense fallback={<EditorLoading />}>{richText ? <LazyRichTextEditor key={`${repoPath}:${notePath}`} content={draft} onChange={onChange} repoPath={repoPath} onOpenWiki={wiki.handleOpenWiki} notePath={notePath} outlineOpen={outlineOpen} onOutlineToggle={() => setOutlineOpen((o) => !o)} aiTriggerRef={richTextAiTrigger} navigationTarget={navigationTarget} navigationNonce={navigationNonce} focusMode={focusMode} typewriterMode={typewriterMode} onStatsChange={handleRichStatsChange} /> : <MarkdownEditorSurface {...surfaceProps} focusMode={focusMode} />}</Suspense>
     <NoteEditorStatusBar richText={richText} draft={draft} richStats={richStats} markdownCursor={markdownCursor} />
@@ -118,6 +126,17 @@ export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, o
       kind={kind}
       onChange={onChange}
     />
+    {tagDialogOpen ? (
+      <TagDialog
+        open
+        onClose={() => setTagDialogOpen(false)}
+        repoPath={repoPath}
+        draft={draft}
+        kind={kind}
+        noteTheme={noteTheme}
+        onChange={onChange}
+      />
+    ) : null}
     {pdf.open ? <Suspense fallback={null}><LazyPdfExportOverlay open title={pdf.title} kind={kind} content={draft} repoPath={repoPath} onClose={pdf.close} /></Suspense> : null}
   </div>;
 }

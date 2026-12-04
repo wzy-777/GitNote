@@ -3,7 +3,6 @@ import { Tooltip } from "@/components/atoms/Tooltip";
 import { useTranslation } from "@/i18n";
 import { useBackHandler } from "@/platform/back-navigation";
 import type { NoteNavigationTarget } from "@/stores/session.store";
-import { appendTagToContent, removeTagFromContent } from "../utils/tagContent";
 import { useWikiPanel } from "../hooks/useWikiPanel";
 import { WikiAliasesSection } from "./WikiAliasesSection";
 import { BacklinksSection, OutgoingSection, TagsSection } from "./WikiSections";
@@ -32,7 +31,7 @@ export function WikiPanel({ repoPath, path, open, onClose, onOpenNote, draft, ki
       <div role="dialog" aria-modal="true" aria-label={t("wiki.title")} className="mx-auto mt-16 flex h-[70vh] w-[min(680px,90vw)] flex-col overflow-hidden rounded-xl bg-bg-primary shadow-2xl">
         <PanelHeader path={path} onClose={onClose} />
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
-          <TagsSection tags={panel.tags} suggestions={panel.suggestions} onAdd={(tag) => onChange(appendTagToContent(draft, tag, kind))} onRemove={(tag) => onChange(removeTagFromContent(draft, tag, kind))} />
+          <TagsSection tags={panel.tags} />
           {kind === "markdown" ? <WikiAliasesSection aliases={panel.aliases} onAdd={panel.addAlias} onRemove={panel.removeAlias} /> : null}
           <OutgoingSection links={panel.outgoing} creating={panel.creating} onOpen={panel.handleOpen} onCreate={panel.handleCreate} />
           <BacklinksSection backlinks={panel.backlinks} nameIndex={panel.nameIndex} targetPath={path} onOpen={panel.handleOpen} />

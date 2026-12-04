@@ -34,15 +34,14 @@ describe("detectConversionLosses", () => {
     expect(detectConversionLosses("没有双链")).not.toContain("wikiLink");
   });
 
-  it("检测标签（行首或空白后，# 后无空格）", () => {
-    expect(detectConversionLosses("#项目 正文 #bug")).toContain("tag");
-    expect(detectConversionLosses("# 一级标题\n正文")).not.toContain("tag");
-    expect(detectConversionLosses("abc#not-tag")).not.toContain("tag");
+  it("标签会随转换保留，不计入损失", () => {
+    expect(detectConversionLosses("#项目 正文 #bug")).toEqual([]);
+    expect(detectConversionLosses("# 一级标题\n正文")).toEqual([]);
   });
 
   it("多类损失按固定顺序全部列出", () => {
     const md = "---\nt: 1\n---\n> [!note]\n> x\n\n[^1]\n\n[[a]] #b";
-    expect(detectConversionLosses(md)).toEqual(["frontmatter", "callout", "footnote", "wikiLink", "tag"]);
+    expect(detectConversionLosses(md)).toEqual(["frontmatter", "callout", "footnote", "wikiLink"]);
   });
 
   it("检测原始 HTML 内联样式（字体 / 字号 / 颜色 / 高亮）", () => {
@@ -58,6 +57,6 @@ describe("detectConversionLosses", () => {
 
   it("多类损失含内联样式时顺序稳定", () => {
     const md = "---\nt: 1\n---\n#tag <mark>高亮</mark>";
-    expect(detectConversionLosses(md)).toEqual(["frontmatter", "tag", "inlineStyle"]);
+    expect(detectConversionLosses(md)).toEqual(["frontmatter", "inlineStyle"]);
   });
 });

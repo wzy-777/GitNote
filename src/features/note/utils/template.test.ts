@@ -28,12 +28,12 @@ describe("defaultNoteFileName", () => {
 });
 
 describe("renderNoteTemplate", () => {
-  it("markdown daily 渲染日期标题", () => {
-    expect(renderNoteTemplate("markdown", "daily", NOW)).toBe("# 2026-08-30\n\n");
+  it("markdown daily 渲染日期标题与空 tags frontmatter", () => {
+    expect(renderNoteTemplate("markdown", "daily", NOW)).toBe("---\ntags: []\n---\n\n# 2026-08-30\n\n");
   });
 
-  it("markdown blank 渲染空内容", () => {
-    expect(renderNoteTemplate("markdown", "blank", NOW)).toBe("");
+  it("markdown blank 渲染空 tags frontmatter", () => {
+    expect(renderNoteTemplate("markdown", "blank", NOW)).toBe("---\ntags: []\n---\n\n");
   });
 
   it("markdown default 返回 null（后端默认模板）", () => {

@@ -16,13 +16,11 @@ export function CaptureRoot() {
       open={controller.open}
       hasRepo={repoPath !== null}
       text={controller.text}
-      tags={controller.tags}
       link={controller.link}
       share={controller.share}
       saving={controller.saving}
       error={controller.error}
       onChangeText={controller.setText}
-      onChangeTags={controller.setTags}
       onChangeLink={controller.setLink}
       onSave={() => void controller.save()}
       onClose={controller.close}

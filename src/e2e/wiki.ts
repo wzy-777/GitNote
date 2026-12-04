@@ -1,5 +1,6 @@
 /** E2E mock：双链索引、未链接提及扫描与转换（仅覆盖测试所需语义）。 */
 import type { NoteWikiDto, UnlinkedMention, UnlinkedMentionRef, WikiHeading, WikiLinkContext } from "@/api/types";
+import { extractTagsFromContent } from "@/features/wiki/utils/tagContent";
 import { markWorkspaceDirty, type DirtyTrackedStore } from "./dirty";
 import { metaOf, type E2eNoteMap } from "./notes";
 
@@ -36,6 +37,11 @@ function aliasesOf(content: string, kind: string): string[] {
   }
   const block = /^aliases:\s*\n((?:\s*-\s*.+\n?)+)/m.exec(body)?.[1] ?? "";
   return block.split("\n").map((line) => line.trim().replace(/^-\s*/, "").replace(/^["']|["']$/g, "")).filter(Boolean);
+}
+
+/** 与前端 / Rust 保持同一标签语义：Markdown frontmatter（历史正文回退）、富文本 tag mark。 */
+function tagsOf(content: string, kind: string): string[] {
+  return extractTagsFromContent(content, kind === "richText" ? "richText" : "markdown");
 }
 
 function headingsOf(content: string, kind: string): WikiHeading[] {
@@ -121,7 +127,7 @@ function noteWiki(path: string, note: { content: string; kind: string }): NoteWi
     path,
     title: metaOf(path, note).title,
     aliases: aliasesOf(note.content, note.kind),
-    tags: [...new Set((plainText(note.content, note.kind).match(/#[\p{L}\p{N}_/-]+/gu) ?? []).map((tag) => tag.slice(1).toLowerCase()))],
+    tags: tagsOf(note.content, note.kind),
     headings: headingsOf(note.content, note.kind),
     ...links,
   };

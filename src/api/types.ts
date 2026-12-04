@@ -231,7 +231,7 @@ export interface NoteWikiDto {
   /** 相对仓库根目录的路径，如 "daily/2026-08-30.md" */
   path: string;
   title: string;
-  /** 内容中提取的标签（已去重、小写归一化） */
+  /** 标签（Markdown 来自 frontmatter tags / 历史正文回退；富文本来自 tag mark；已去重、小写归一化） */
   tags: string[];
   /** Markdown frontmatter aliases（富文本恒为空） */
   aliases: string[];
@@ -283,7 +283,6 @@ export interface CaptureSettings {
 
 export interface CaptureInput {
   text: string;
-  tags: string[];
   link: string | null;
   shareIntakeId: string | null;
 }

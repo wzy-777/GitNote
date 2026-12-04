@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { useWikiIndexQuery, useConvertMentionsMutation, useUnlinkedMentionsQuery } from "@/queries/wiki.queries";
 import { useCreateNoteMutation } from "@/queries/note.queries";
 import { reportToastError } from "@/stores/toast.store";
+import { EMPTY_MARKDOWN_TAGS } from "@/features/note/utils/template";
 import type { NoteKind, UnlinkedMentionRef } from "@/api/types";
 import type { NoteNavigationTarget } from "@/stores/session.store";
 import { addMarkdownAlias, parseMarkdownAliases, removeMarkdownAlias } from "../utils/aliases";
 import {
-  buildTagSuggestions,
   buildWikiNameIndex,
   findBacklinksByIndex,
   parseWikiTarget,
@@ -38,7 +38,6 @@ export function useWikiPanel(
   const nameIndex = useMemo(() => buildWikiNameIndex(notes), [notes]);
   const note = notes.find((item) => item.path === path);
   const tags = useMemo(() => extractTagsFromContent(draft, kind), [draft, kind]);
-  const suggestions = useMemo(() => buildTagSuggestions(notes, tags), [notes, tags]);
   const aliases = useMemo(() => (kind === "markdown" ? parseMarkdownAliases(draft) : []), [draft, kind]);
   const outgoing: OutgoingLink[] = useMemo(
     () => (note?.links ?? []).map((name) => {
@@ -55,7 +54,7 @@ export function useWikiPanel(
 
   const handleCreate = async (name: string) => {
     try {
-      await createNote.mutateAsync({ path: wikiCreatePath(name), kind: "markdown", content: `# ${parseWikiTarget(name).name}\n` });
+      await createNote.mutateAsync({ path: wikiCreatePath(name), kind: "markdown", content: `${EMPTY_MARKDOWN_TAGS}# ${parseWikiTarget(name).name}\n` });
     } catch (error) {
       reportToastError(error);
     }
@@ -73,7 +72,7 @@ export function useWikiPanel(
   };
 
   return {
-    notes, nameIndex, tags, suggestions, aliases, outgoing, backlinks,
+    notes, nameIndex, tags, aliases, outgoing, backlinks,
     mentions: mentions.data ?? [], mentionsLoading: mentions.isLoading,
     creating: createNote.isPending, converting: convert.isPending,
     handleCreate, handleOpen, handleConvert,

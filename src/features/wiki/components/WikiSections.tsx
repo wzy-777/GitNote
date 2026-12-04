@@ -1,6 +1,5 @@
-import { Hash, Link2, Plus, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { Tooltip } from "@/components/atoms/Tooltip";
+import { Hash, Link2, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "@/i18n";
 import type { NoteWikiDto } from "@/api/types";
 import { backlinkContextsByIndex, type WikiNameIndex } from "../utils/wiki";
@@ -16,57 +15,21 @@ export function SectionBlock({ title, empty, children }: { title: string; empty?
   );
 }
 
-export function TagsSection({ tags, suggestions, onAdd, onRemove }: { tags: string[]; suggestions: string[]; onAdd: (tag: string) => void; onRemove: (tag: string) => void }) {
+/** 只读标签展示：编辑页工具栏的「标签」窗口是添加 / 移除标签的唯一入口。 */
+export function TagsSection({ tags }: { tags: string[] }) {
   const { t } = useTranslation();
-  const [input, setInput] = useState("");
   return (
-    <SectionBlock title={t("wiki.tags")}>
-      <div className="flex flex-wrap gap-1.5">
-        {tags.map((tag) => (
-          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs text-accent">
-            <Hash size={11} /> {tag}
-            <Tooltip content={`${t("wiki.removeTag")} ${tag}`}>
-              <button type="button" aria-label={`${t("wiki.removeTag")} ${tag}`} onClick={() => onRemove(tag)} className="ml-1 rounded-full text-accent/70 transition-colors hover:text-danger">
-                <X size={11} />
-              </button>
-            </Tooltip>
-          </span>
-        ))}
-      </div>
-      <TagInput suggestions={suggestions} value={input} onChange={setInput} onSubmit={(tag) => { onAdd(tag); setInput(""); }} />
-    </SectionBlock>
-  );
-}
-
-function TagInput({ suggestions, value, onChange, onSubmit }: { suggestions: string[]; value: string; onChange: (value: string) => void; onSubmit: (tag: string) => void }) {
-  const { t } = useTranslation();
-  const filtered = suggestions.filter((tag) => tag.includes(value.trim().toLocaleLowerCase()));
-  return (
-    <div className="mt-3">
-      <label className="sr-only" htmlFor="wiki-tag-input">{t("wiki.addTag")}</label>
-      <input
-        id="wiki-tag-input"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          const tag = value.trim().replace(/^#/, "").toLocaleLowerCase();
-          if (tag) onSubmit(tag);
-        }}
-        placeholder={t("wiki.addTag")}
-        className="w-full rounded-md border border-border bg-bg-primary px-2 py-1.5 text-sm text-text-primary outline-none focus:border-accent"
-      />
-      {suggestions.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {filtered.slice(0, 12).map((tag) => (
-            <button key={tag} type="button" onClick={() => onSubmit(tag)} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-text-secondary transition-colors hover:border-accent hover:text-accent">
-              <Hash size={10} /> {tag}
-            </button>
+    <SectionBlock title={t("wiki.tags")} empty={t("wiki.tagsEmpty")}>
+      {tags.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs text-accent">
+              <Hash size={11} aria-hidden="true" /> {tag}
+            </span>
           ))}
         </div>
-      )}
-    </div>
+      ) : undefined}
+    </SectionBlock>
   );
 }
 

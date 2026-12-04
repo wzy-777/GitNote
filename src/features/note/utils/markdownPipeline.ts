@@ -30,8 +30,9 @@ function toFields(value: unknown): FrontmatterField[] {
     if (item === null || ["string", "number", "boolean"].includes(typeof item)) {
       return [{ key, value: String(item ?? "") }];
     }
-    if (Array.isArray(item) && item.every((entry) => ["string", "number", "boolean"].includes(typeof entry))) {
-      return [{ key, value: item.join(", ") }];
+    if (Array.isArray(item)) {
+      if (!item.every((entry) => ["string", "number", "boolean"].includes(typeof entry))) return [];
+      return item.length > 0 ? [{ key, value: item.join(", ") }] : [];
     }
     return [];
   });

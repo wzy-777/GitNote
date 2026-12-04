@@ -171,7 +171,7 @@ describe("字符样式的稳定性", () => {
     editor.destroy();
   });
 
-  it("与双链 / 标签 mark 在同一段落共存，互不覆盖", () => {
+  it("与双链 mark 在同一段落共存，手打标签不再生成 mark", () => {
     const element = document.createElement("div");
     const editor = new Editor({
       element,
@@ -184,7 +184,7 @@ describe("字符样式的稳定性", () => {
     const marks = marksOf(editor).map((mark) => mark.type);
     expect(marks).toContain("markStyle");
     expect(marks).toContain("wikiLink");
-    expect(marks).toContain("tag");
+    expect(marks).not.toContain("tag");
     // 序列化仍保留原文，Markdown 往返不被样式破坏
     const markdown = richTextJsonToMarkdown(JSON.stringify(editor.getJSON()));
     expect(markdown).toContain("[[项目计划]]");

@@ -15,6 +15,10 @@ describe("markdown pipeline", () => {
     expect(parseMarkdownDocument("---\ntitle: [\n---\n正文").frontmatter).toEqual([]);
   });
 
+  it("空 tags 数组不展示为空属性", () => {
+    expect(parseMarkdownDocument("---\ntags: []\n---\n正文").frontmatter).toEqual([]);
+  });
+
   it("将 callout 标记为 data-callout 并移除语法前缀", () => {
     const tree = unified().use(remarkParse).parse("> [!WARNING] 小心\n> 内容");
     unified().use(remarkCallouts).runSync(tree);

@@ -34,6 +34,10 @@ describe("findTitleCursorIndex", () => {
     expect(findTitleCursorIndex("直接正文")).toBe(0);
     expect(findTitleCursorIndex("")).toBe(0);
   });
+
+  it("跳过 frontmatter 定位正文标题", () => {
+    expect(findTitleCursorIndex("---\ntags: []\n---\n\n# 我的笔记")).toBe(20);
+  });
 });
 
 describe("applyMarkdownTitle", () => {
@@ -43,5 +47,15 @@ describe("applyMarkdownTitle", () => {
 
   it("无标题时在文首插入标题", () => {
     expect(applyMarkdownTitle("正文", "标题")).toBe("# 标题\n\n正文");
+  });
+
+  it("有 frontmatter 时在元数据之后插入标题", () => {
+    expect(applyMarkdownTitle("---\ntags: []\n---\n\n正文", "标题"))
+      .toBe("---\ntags: []\n---\n# 标题\n\n正文");
+  });
+
+  it("不把 frontmatter 里的 # 注释当成一级标题", () => {
+    expect(applyMarkdownTitle("---\n# 注释\ntags: []\n---\n\n正文", "标题"))
+      .toBe("---\n# 注释\ntags: []\n---\n# 标题\n\n正文");
   });
 });

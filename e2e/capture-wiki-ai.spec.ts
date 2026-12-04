@@ -18,8 +18,8 @@ test.describe("快速捕捉", () => {
 
     const dialog = page.getByRole("dialog", { name: "快速捕捉" });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByPlaceholder("标签（逗号分隔，如 工作, 灵感）")).toHaveCount(0);
     await dialog.getByPlaceholder("记下想法…（首行将作为标题）").fill("第一行想法\n第二行正文");
-    await dialog.getByPlaceholder("标签（逗号分隔，如 工作, 灵感）").fill("工作, 灵感");
     await dialog.getByRole("button", { name: "捕捉", exact: true }).click();
 
     await expect(page.getByText("已捕获")).toBeVisible();
@@ -58,6 +58,60 @@ test.describe("快速捕捉移动布局", () => {
 });
 
 const PLAN_NOTE = "---\ntitle: 项目计划\n---\n\n# 项目计划\n\n计划正文";
+
+const TAG_NOTE = "# 标签笔记\n\n正文";
+
+test.describe("标签索引来源", () => {
+  test("读取 frontmatter tags；新建空 tags 的笔记不再索引正文手打 #tag", async ({ page }) => {
+    await openWorkspace(page, state([
+      { path: "tagged.md", content: "---\ntags: [工作]\n---\n\n正文 #手打" },
+      { path: "legacy.md", content: "正文 #历史标签" },
+      { path: "strict.md", content: "---\ntags: []\n---\n\n正文 #严格手打" },
+    ]));
+    await page.locator(".workspace-nav-rail").getByRole("button", { name: "标签", exact: true }).click();
+    const sidebar = page.locator(".workspace-sidebar");
+    await expect(sidebar.getByText("工作", { exact: true })).toBeVisible();
+    await expect(sidebar.getByText("历史标签", { exact: true })).toBeVisible();
+    await expect(sidebar.getByText("手打", { exact: true })).toHaveCount(0);
+    await expect(sidebar.getByText("严格手打", { exact: true })).toHaveCount(0);
+  });
+});
+
+for (const { name, viewport } of [
+  { name: "桌面端", viewport: { width: 1280, height: 900 } },
+  { name: "移动端", viewport: { width: 390, height: 844 } },
+]) {
+  test.describe(`${name}：编辑页标签窗口`, () => {
+    test.use({ viewport });
+
+    test("只能通过工具栏标签窗口添加标签，双链面板只读", async ({ page }) => {
+      await openWorkspace(page, state([{ path: "tag.md", content: TAG_NOTE }]));
+      await openNote(page, "tag", "正文");
+      const toolbar = page.locator(".workspace-toolbar");
+      await toolbar.getByRole("button", { name: "标签", exact: true }).click();
+
+      const dialog = page.getByRole("dialog", { name: "添加标签" });
+      await expect(dialog).toBeVisible();
+      if (viewport.width < 768) {
+        const box = await dialog.boundingBox();
+        expect(box?.width ?? 0).toBeLessThanOrEqual(390);
+      }
+      const input = dialog.getByLabel("添加标签（可用逗号分隔）");
+      await input.fill("工作, 灵感");
+      await input.press("Enter");
+      await expect(dialog.getByText("工作", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("灵感", { exact: true })).toBeVisible();
+      await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+      await expect(page.locator(".cm-content:visible").first()).toContainText("工作");
+
+      await openTool(page, "双链与标签");
+      const wiki = page.getByRole("dialog", { name: "双链与标签" });
+      await expect(wiki.getByText("工作", { exact: true })).toBeVisible();
+      await expect(wiki.getByLabel("添加标签（可用逗号分隔）")).toHaveCount(0);
+      await expect(wiki.getByRole("button", { name: /移除标签/ })).toHaveCount(0);
+    });
+  });
+}
 
 test.describe("双链 2.0", () => {
   test("逐条把未链接提及转为双链", async ({ page }) => {

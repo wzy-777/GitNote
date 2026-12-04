@@ -4,7 +4,7 @@ import {
   useNoteListQuery,
 } from "@/queries/note.queries";
 import type { NoteKind } from "@/api/types";
-import { uniqueUntitledNotePath } from "../utils/template";
+import { EMPTY_MARKDOWN_TAGS, uniqueUntitledNotePath } from "../utils/template";
 
 export type CreateNote = (dir: string, kind?: NoteKind) => Promise<void>;
 
@@ -21,7 +21,7 @@ export function useNewNote(repoPath: string | null, onOpen: (path: string) => vo
 
   const requestNew = useCallback<CreateNote>(async (dir, kind = "markdown") => {
     const path = uniqueUntitledNotePath(dir, kind, existingPaths);
-    const note = await create.mutateAsync({ path, kind, content: "" });
+    const note = await create.mutateAsync({ path, kind, content: kind === "markdown" ? EMPTY_MARKDOWN_TAGS : "" });
     setCreatedPath(note.path);
     onOpen(note.path);
   }, [create, existingPaths, onOpen]);

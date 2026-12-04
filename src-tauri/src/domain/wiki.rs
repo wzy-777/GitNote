@@ -9,7 +9,7 @@ pub struct NoteWiki {
     pub title: String,
     /// frontmatter aliases（Obsidian 兼容，已去重并保留原始书写）
     pub aliases: Vec<String>,
-    /// 内容中提取的标签（已去重、小写归一化）
+    /// 标签：Markdown 取 frontmatter tags（旧数据回退正文 #tag），富文本取 tag mark（已去重、小写归一化）
     pub tags: Vec<String>,
     /// 内容中 [[双链]] 目标（已去重，保留原始书写）
     pub links: Vec<String>,

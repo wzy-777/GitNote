@@ -6,6 +6,9 @@ import { joinNotePath } from "./path";
 
 export type NoteTemplate = "default" | "daily" | "blank";
 
+/** 新建 Markdown 笔记的标签 frontmatter：空 tags 字段让正文手打 #tag 不再进入标签索引。 */
+export const EMPTY_MARKDOWN_TAGS = "---\ntags: []\n---\n\n";
+
 /** 本地时区格式化为 YYYY-MM-DD */
 export function formatDate(date: Date): string {
   const y = date.getFullYear();
@@ -63,7 +66,7 @@ export function renderNoteTemplate(kind: NoteKind, template: NoteTemplate, date:
     if (template === "blank") return richTextDoc(null);
     return richTextDoc("未命名");
   }
-  if (template === "daily") return `# ${formatDate(date)}\n\n`;
-  if (template === "blank") return "";
+  if (template === "daily") return `${EMPTY_MARKDOWN_TAGS}# ${formatDate(date)}\n\n`;
+  if (template === "blank") return EMPTY_MARKDOWN_TAGS;
   return null;
 }

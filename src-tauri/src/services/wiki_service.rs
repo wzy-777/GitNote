@@ -10,7 +10,8 @@ use crate::services::note_content;
 use crate::services::wiki_parser;
 
 pub use wiki_parser::{
-    extract_aliases, extract_link_contexts, extract_links, extract_markdown_headings,
+    extract_aliases, extract_frontmatter_tags, extract_link_contexts, extract_links,
+    extract_markdown_headings,
 };
 
 /// 用例：扫描仓库全部笔记的标签、别名、标题与双链，一次全仓扫描。
@@ -38,7 +39,8 @@ pub fn wiki_index(repo_path: &Path) -> Result<Vec<NoteWiki>, AppError> {
                 path: rel,
                 title: extract_title(&content, &fallback),
                 aliases: extract_aliases(&content),
-                tags: extract_tags(&content),
+                // frontmatter tags 为权威来源；没有该字段时才回退旧版正文 #tag。
+                tags: extract_frontmatter_tags(&content).unwrap_or_else(|| extract_tags(&content)),
                 links: extract_links(&content),
                 link_contexts: extract_link_contexts(&content),
                 headings: extract_markdown_headings(&content),
@@ -49,7 +51,8 @@ pub fn wiki_index(repo_path: &Path) -> Result<Vec<NoteWiki>, AppError> {
                     path: rel,
                     title: rich_text::extract_title(&content).unwrap_or(fallback),
                     aliases: Vec::new(),
-                    tags: extract_tags(&text),
+                    // 富文本只认标签窗口中写入的 tag mark；正文手打 #tag 不计入。
+                    tags: rich_text::extract_tags(&content),
                     links: extract_links(&text),
                     link_contexts: extract_link_contexts(&text),
                     headings: rich_text::headings(&content)
@@ -63,7 +66,7 @@ pub fn wiki_index(repo_path: &Path) -> Result<Vec<NoteWiki>, AppError> {
     Ok(notes)
 }
 
-/// 纯函数：提取 `#标签`（与既有前端规则一致），去重并小写归一化。
+/// 旧版正文 `#标签` 提取（仅在没有任何 frontmatter tags 字段时回退使用），去重并小写归一化。
 pub fn extract_tags(content: &str) -> Vec<String> {
     let bytes = content.as_bytes();
     let mut tags = Vec::new();
@@ -106,6 +109,40 @@ mod tests {
     fn tags_match_inline_and_cjk() {
         assert_eq!(extract_tags("#项目 #bug"), vec!["项目", "bug"]);
         assert_eq!(extract_tags("# 一级标题\n正文 #foo #Foo"), vec!["foo"]);
+    }
+
+    #[test]
+    fn wiki_index_uses_frontmatter_tags_and_ignores_manual_inline_tags() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::write(
+            root.join("canonical.md"),
+            "---\ntags: [工作]\n---\n\n正文 #手打",
+        )
+        .unwrap();
+        fs::write(root.join("legacy.md"), "正文 #旧标签").unwrap();
+        fs::write(
+            root.join("strict.md"),
+            "---\ntags: []\n---\n\n正文 #手打",
+        )
+        .unwrap();
+        fs::write(
+            root.join("rich.gitnote"),
+            r##"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"手打 #正文标签"},{"type":"text","text":"#窗口标签","marks":[{"type":"tag","attrs":{"tag":"窗口标签"}}]}]}]}"##,
+        )
+        .unwrap();
+        let notes = wiki_index(root).unwrap();
+        let tags = |path: &str| {
+            notes
+                .iter()
+                .find(|note| note.path == path)
+                .map(|note| note.tags.clone())
+                .unwrap_or_default()
+        };
+        assert_eq!(tags("canonical.md"), vec!["工作"]);
+        assert_eq!(tags("legacy.md"), vec!["旧标签"]);
+        assert!(tags("strict.md").is_empty());
+        assert_eq!(tags("rich.gitnote"), vec!["窗口标签"]);
     }
 
     #[test]

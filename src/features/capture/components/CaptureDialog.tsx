@@ -9,13 +9,11 @@ interface CaptureDialogProps {
   open: boolean;
   hasRepo: boolean;
   text: string;
-  tags: string;
   link: string;
   share: SharedCapture | null;
   saving: boolean;
   error: string | null;
   onChangeText: (value: string) => void;
-  onChangeTags: (value: string) => void;
   onChangeLink: (value: string) => void;
   onSave: () => void;
   onClose: () => void;
@@ -25,7 +23,7 @@ interface CaptureDialogProps {
 /** 快速捕捉确认框：正文首行即标题，Ctrl/Cmd+Enter 保存，Esc 关闭。 */
 export function CaptureDialog(props: CaptureDialogProps) {
   const { t } = useTranslation();
-  const { open, hasRepo, text, tags, link, share, saving, error, onChangeText, onChangeTags, onChangeLink, onSave, onClose, onBindRepo } = props;
+  const { open, hasRepo, text, link, share, saving, error, onChangeText, onChangeLink, onSave, onClose, onBindRepo } = props;
   const [readingClipboard, setReadingClipboard] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
@@ -66,7 +64,6 @@ export function CaptureDialog(props: CaptureDialogProps) {
           )}
           {share?.imageName ? <p className="flex items-center gap-1.5 rounded-md bg-bg-secondary px-2 py-1 text-xs text-text-secondary"><Image size={13} /> {t("capture.imageReady", { name: share.imageName })}</p> : null}
           <textarea autoFocus value={text} onChange={(event) => onChangeText(event.target.value)} placeholder={t("capture.placeholder")} rows={7} className="w-full resize-y rounded-md border border-border bg-bg-primary p-3 text-sm leading-relaxed outline-none focus:border-accent" />
-          <input value={tags} onChange={(event) => onChangeTags(event.target.value)} placeholder={t("capture.tagsPlaceholder")} className="w-full rounded-md border border-border bg-bg-primary px-3 py-2 text-sm outline-none focus:border-accent" />
           <div className="flex gap-2">
             <input value={link} onChange={(event) => onChangeLink(event.target.value)} placeholder={t("capture.linkPlaceholder")} className="min-w-0 flex-1 rounded-md border border-border bg-bg-primary px-3 py-2 text-sm outline-none focus:border-accent" />
             <Button variant="ghost" className="shrink-0 border border-border" disabled={readingClipboard} onClick={() => void readClipboard()}><Link size={13} /> {t("capture.readClipboard")}</Button>

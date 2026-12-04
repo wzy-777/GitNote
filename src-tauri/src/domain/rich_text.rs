@@ -29,6 +29,49 @@ pub fn plain_text(json: &str) -> String {
     out
 }
 
+/// 提取 tag mark 携带的标签（已去重、小写归一化）。
+/// 只有编辑页「标签」窗口或 Markdown 转换写入的 mark 会被识别；正文手打 `#tag` 不计入。
+pub fn extract_tags(json: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_str::<Value>(json) else {
+        return Vec::new();
+    };
+    let mut tags = Vec::new();
+    collect_tag_marks(&value, &mut tags);
+    tags
+}
+
+fn collect_tag_marks(node: &Value, tags: &mut Vec<String>) {
+    match node {
+        Value::Array(items) => items.iter().for_each(|item| collect_tag_marks(item, tags)),
+        Value::Object(map) => {
+            if map.get("type").and_then(Value::as_str) == Some("text") {
+                if let Some(marks) = map.get("marks").and_then(Value::as_array) {
+                    for mark in marks {
+                        if mark.get("type").and_then(Value::as_str) != Some("tag") {
+                            continue;
+                        }
+                        let Some(tag) = mark
+                            .get("attrs")
+                            .and_then(|attrs| attrs.get("tag"))
+                            .and_then(Value::as_str)
+                        else {
+                            continue;
+                        };
+                        let tag = tag.trim().trim_start_matches('#').to_lowercase();
+                        if !tag.is_empty() && !tags.iter().any(|value| value == &tag) {
+                            tags.push(tag);
+                        }
+                    }
+                }
+            }
+            if let Some(content) = map.get("content") {
+                collect_tag_marks(content, tags);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// 提取首个一级标题文本；无一级标题时回退首个任意标题。
 pub fn extract_title(json: &str) -> Option<String> {
     let value = serde_json::from_str::<Value>(json).ok()?;
@@ -165,6 +208,15 @@ mod tests {
     #[test]
     fn plain_text_returns_empty_for_invalid_json() {
         assert_eq!(plain_text("not json"), "");
+    }
+
+    #[test]
+    fn extract_tags_reads_only_tag_marks() {
+        let json = doc(
+            r##"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"正文 #手打"},{"type":"text","text":"#工作","marks":[{"type":"tag","attrs":{"tag":"工作"}}]},{"type":"text","text":"#灵感","marks":[{"type":"tag","attrs":{"tag":"#灵感"}}]}]}]}"##,
+        );
+        assert_eq!(extract_tags(&json), vec!["工作", "灵感"]);
+        assert!(extract_tags("not json").is_empty());
     }
 
     #[test]

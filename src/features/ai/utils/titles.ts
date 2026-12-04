@@ -1,4 +1,5 @@
 /** 标题建议的解析与落笔纯函数（P1-AI-3） */
+import { applyMarkdownTitle } from "@/features/note/utils/markdown";
 
 /** 清洗单行候选：去首尾空白、行首序号（1. / 1、 / - / *）、包裹引号。 */
 export function cleanTitleCandidate(line: string): string {
@@ -23,14 +24,7 @@ export function parseTitleSuggestions(text: string): string[] {
   return titles;
 }
 
-/** 应用标题：替换首个 ATX 一级标题行；无标题则在文首插入 `# 标题`。 */
+/** 应用标题：替换正文首个 ATX 一级标题；无标题时在 frontmatter 之后插入 `# 标题`。 */
 export function applyTitleToMarkdown(markdown: string, title: string): string {
-  const clean = title.trim();
-  const lines = markdown.split("\n");
-  const index = lines.findIndex((line) => line.startsWith("# "));
-  if (index !== -1) {
-    lines[index] = `# ${clean}`;
-    return lines.join("\n");
-  }
-  return `# ${clean}\n\n${markdown}`;
+  return applyMarkdownTitle(markdown, title.trim());
 }

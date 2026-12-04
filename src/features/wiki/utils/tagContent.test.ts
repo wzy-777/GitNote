@@ -3,8 +3,22 @@ import {
   appendTagToContent,
   extractTagsFromContent,
   parseTagInput,
+  readMarkdownTags,
   removeTagFromContent,
+  stripTagTextFromRichText,
+  writeMarkdownTags,
 } from "./tagContent";
+
+function markdown(tags: string[], body = "正文"): string {
+  return `---\ntags: ${JSON.stringify(tags)}\n---\n\n${body}`;
+}
+
+function richText(text: string, marks?: Array<{ type: string; attrs?: Record<string, unknown> }>): string {
+  return JSON.stringify({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text, ...(marks ? { marks } : {}) }] }],
+  });
+}
 
 describe("parseTagInput", () => {
   it("拆分、去重并归一化标签输入", () => {
@@ -14,94 +28,140 @@ describe("parseTagInput", () => {
 });
 
 describe("extractTagsFromContent", () => {
-  it("从 Markdown 中提取标签并忽略标题", () => {
+  it("Markdown 以 frontmatter tags 为准，忽略正文手打 #tag", () => {
+    const content = markdown(["工作"], "正文 #手打");
+    expect(extractTagsFromContent(content, "markdown")).toEqual(["工作"]);
+  });
+
+  it("没有 frontmatter tags 字段的历史 Markdown 回退正文 #tag", () => {
     expect(extractTagsFromContent("# 标题\n正文 #Tag #中文", "markdown")).toEqual(["tag", "中文"]);
   });
 
-  it("从富文本 JSON 中提取标签", () => {
-    const doc = JSON.stringify({
-      type: "doc",
-      content: [
-        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "#标题" }] },
-        { type: "paragraph", content: [{ type: "text", text: "正文 #产品" }] },
-      ],
-    });
-    expect(extractTagsFromContent(doc, "richText")).toEqual(["标题", "产品"]);
+  it("富文本只读取 tag mark，忽略正文手打 #tag", () => {
+    const doc = richText("手打 #手打 #窗口", [{ type: "tag", attrs: { tag: "窗口" } }]);
+    expect(extractTagsFromContent(doc, "richText")).toEqual(["窗口"]);
+  });
+
+  it("富文本解析失败时返回空数组", () => {
+    expect(extractTagsFromContent("not json", "richText")).toEqual([]);
   });
 });
 
 describe("appendTagToContent", () => {
-  it("在 Markdown 末尾追加标签且不重复", () => {
-    expect(appendTagToContent("正文", "项目", "markdown")).toBe("正文\n\n#项目");
-    expect(appendTagToContent("正文 #项目", "项目", "markdown")).toBe("正文 #项目");
+  it("Markdown 写入 frontmatter tags 且不改正文", () => {
+    const next = appendTagToContent("正文", "项目", "markdown");
+    expect(readMarkdownTags(next)).toEqual({ tags: ["项目"], canonical: true });
+    expect(next).toContain("正文");
   });
 
-  it("在富文本 JSON 末尾追加标签段落", () => {
+  it("Markdown 已有同名标签时不重复写入", () => {
+    const content = markdown(["项目"]);
+    expect(appendTagToContent(content, "项目", "markdown")).toBe(content);
+  });
+
+  it("Markdown 历史行内标签在首次写入时迁移到 frontmatter", () => {
+    const next = appendTagToContent("正文 #旧标签", "新标签", "markdown");
+    expect(readMarkdownTags(next)).toEqual({ tags: ["旧标签", "新标签"], canonical: true });
+    expect(next).toContain("正文 #旧标签");
+  });
+
+  it("富文本追加带 tag mark 的标签段落", () => {
     const next = appendTagToContent(JSON.stringify({ type: "doc", content: [] }), "项目", "richText");
-    expect(JSON.parse(next).content.at(-1).content[0].text).toBe("#项目");
+    const paragraph = JSON.parse(next).content.at(-1);
+    expect(paragraph.content[0].text).toBe("#项目");
+    expect(paragraph.content[0].marks).toEqual([{ type: "tag", attrs: { tag: "项目" } }]);
   });
 
-  it("已有 #worklog 时仍能追加 #work（includes 前缀误判修复）", () => {
-    const doc = JSON.stringify({
-      type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "日志 #worklog" }] }],
-    });
-    const next = appendTagToContent(doc, "work", "richText");
-    const parsed = JSON.parse(next);
-    expect(parsed.content).toHaveLength(2);
-    expect(parsed.content.at(-1).content[0].text).toBe("#work");
+  it("富文本已有同名 mark 时不重复追加", () => {
+    const doc = richText("#工作", [{ type: "tag", attrs: { tag: "工作" } }]);
+    expect(appendTagToContent(doc, "工作", "richText")).toBe(doc);
   });
 
-  it("富文本中已有同名标签（大小写不同）时不重复追加", () => {
-    const doc = JSON.stringify({
-      type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "正文 #Work" }] }],
-    });
-    expect(appendTagToContent(doc, "work", "richText")).toBe(doc);
+  it("空富文本草稿也能写入标签", () => {
+    const next = appendTagToContent("", "工作", "richText");
+    expect(extractTagsFromContent(next, "richText")).toEqual(["工作"]);
+  });
+
+  it("富文本非法内容保持原文，不静默清空", () => {
+    expect(appendTagToContent("not-json", "工作", "richText")).toBe("not-json");
   });
 });
 
 describe("removeTagFromContent", () => {
-  it("移除 Markdown 正文中的标签并保留其余内容", () => {
-    expect(removeTagFromContent("正文 #tag 继续", "tag", "markdown")).toBe("正文 继续");
-    expect(removeTagFromContent("#tag", "tag", "markdown")).toBe("");
-    expect(removeTagFromContent("上文\n#tag\n下文", "tag", "markdown")).toBe("上文\n\n下文");
+  it("Markdown 从 frontmatter 移除标签并保留空 tags 字段", () => {
+    const next = removeTagFromContent(markdown(["工作", "项目"]), "工作", "markdown");
+    expect(readMarkdownTags(next)).toEqual({ tags: ["项目"], canonical: true });
+    expect(next).toContain("tags:");
   });
 
-  it("不把 ##tag 删成 #（前置边界修复）", () => {
-    expect(removeTagFromContent("##tag", "tag", "markdown")).toBe("##tag");
-    expect(removeTagFromContent("标题 ##tag 正文 #tag", "tag", "markdown")).toBe("标题 ##tag 正文");
+  it("Markdown 移除最后一个标签后写入 tags: []，正文手打标签不会复活", () => {
+    const next = removeTagFromContent(markdown(["工作"], "正文 #手打"), "工作", "markdown");
+    expect(readMarkdownTags(next)).toEqual({ tags: [], canonical: true });
   });
 
-  it("不误删代码块 / 行内代码里的 #tag", () => {
-    const fenced = "```\n##tag\n```\n\n正文 #tag";
-    expect(removeTagFromContent(fenced, "tag", "markdown")).toBe("```\n##tag\n```\n\n正文");
-    expect(removeTagFromContent("示例 `#tag` 引用 #tag", "tag", "markdown")).toBe("示例 `#tag` 引用");
+  it("Markdown 历史行内标签在移除时迁移剩余标签", () => {
+    const next = removeTagFromContent("正文 #a #b", "a", "markdown");
+    expect(readMarkdownTags(next)).toEqual({ tags: ["b"], canonical: true });
   });
 
-  it("无匹配标签时原样返回", () => {
-    expect(removeTagFromContent("正文 #other", "tag", "markdown")).toBe("正文 #other");
-  });
-
-  it("移除富文本 JSON 中的标签节点并保留其余文本", () => {
+  it("富文本只移除带 tag mark 的文本，手打标签保持不变", () => {
     const doc = JSON.stringify({
       type: "doc",
       content: [
-        { type: "paragraph", content: [{ type: "text", text: "正文 #tag 继续" }] },
-        { type: "paragraph", content: [{ type: "text", text: "#tag" }] },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "手打 #工作" },
+            { type: "text", text: "#工作", marks: [{ type: "tag", attrs: { tag: "工作" } }] },
+          ],
+        },
       ],
     });
-    const parsed = JSON.parse(removeTagFromContent(doc, "tag", "richText"));
-    expect(parsed.content).toHaveLength(1);
-    expect(parsed.content[0].content[0].text).toBe("正文 继续");
+    const parsed = JSON.parse(removeTagFromContent(doc, "工作", "richText"));
+    expect(parsed.content[0].content).toEqual([{ type: "text", text: "手打 #工作" }]);
   });
 
-  it("富文本中 ##tag 不会被腐蚀成 #", () => {
+  it("富文本移除整段标签后删掉空段落", () => {
+    const doc = richText("#工作", [{ type: "tag", attrs: { tag: "工作" } }]);
+    expect(JSON.parse(removeTagFromContent(doc, "工作", "richText")).content).toEqual([]);
+  });
+
+  it("无匹配标签时保持原文", () => {
+    const content = "正文 #other";
+    expect(removeTagFromContent(content, "tag", "markdown")).toBe(content);
+  });
+});
+
+describe("writeMarkdownTags", () => {
+  it("空列表也保留 tags 字段，避免回退正文行内标签", () => {
+    const next = writeMarkdownTags("正文 #手打", []);
+    expect(readMarkdownTags(next)).toEqual({ tags: [], canonical: true });
+  });
+
+  it("保留已有 frontmatter 其它字段", () => {
+    const next = writeMarkdownTags("---\ntitle: Demo\n---\n\n正文", ["工作"]);
+    expect(next).toContain("title: Demo");
+    expect(readMarkdownTags(next).tags).toEqual(["工作"]);
+  });
+
+  it("重写时保留 frontmatter 中非字符串标签，不静默删除", () => {
+    const next = writeMarkdownTags("---\ntags: [2024, work]\n---\n\n正文", ["work", "灵感"]);
+    expect(next).toContain("2024");
+    expect(readMarkdownTags(next).tags).toEqual(["work", "灵感"]);
+  });
+});
+
+describe("stripTagTextFromRichText", () => {
+  it("移除带 tag mark 的文本并删掉空段落", () => {
     const doc = JSON.stringify({
       type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "##tag 正文" }] }],
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "正文" }] },
+        { type: "paragraph", content: [{ type: "text", text: "#工作", marks: [{ type: "tag", attrs: { tag: "工作" } }] }] },
+      ],
     });
-    const parsed = JSON.parse(removeTagFromContent(doc, "tag", "richText"));
-    expect(parsed.content[0].content[0].text).toBe("##tag 正文");
+    expect(JSON.parse(stripTagTextFromRichText(doc)).content).toEqual([
+      { type: "paragraph", content: [{ type: "text", text: "正文" }] },
+    ]);
   });
 });

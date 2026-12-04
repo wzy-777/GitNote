@@ -30,7 +30,8 @@ function detectEol(markdown: string): "\n" | "\r\n" {
   return markdown.includes("\r\n") ? "\r\n" : "\n";
 }
 
-function frontmatterData(frontmatter: string | null): { data: Record<string, unknown>; valid: boolean } {
+/** 解析 frontmatter YAML；供 aliases / tags 等元数据复用。 */
+export function frontmatterData(frontmatter: string | null): { data: Record<string, unknown>; valid: boolean } {
   if (frontmatter === null || !frontmatter.trim()) return { data: {}, valid: true };
   try {
     const parsed = parse(frontmatter);

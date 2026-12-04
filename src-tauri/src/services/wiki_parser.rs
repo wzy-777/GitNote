@@ -129,6 +129,122 @@ pub fn extract_aliases(content: &str) -> Vec<String> {
     aliases
 }
 
+/// frontmatter tags：支持 `tags: [a, b]`、`tags: a` 与块列表。
+/// 返回 None 表示没有 tags 字段——调用方据此回退旧版正文 `#tag` 提取。
+pub fn extract_frontmatter_tags(content: &str) -> Option<Vec<String>> {
+    let lines = frontmatter_lines(content)?;
+    let mut tags = Vec::new();
+    let mut found = false;
+    let mut index = 0;
+    while index < lines.len() {
+        // 只接受顶层 `tags:`（列 0），避免嵌套 mapping / 块标量里的同名行误判。
+        let Some(rest) = lines[index].strip_prefix("tags:") else {
+            index += 1;
+            continue;
+        };
+        found = true;
+        let mut value = strip_yaml_comment(rest).trim().to_string();
+        // 跨行 flow list：继续拼接后续行，直到遇到右括号。
+        while value.starts_with('[') && !value.contains(']') && index + 1 < lines.len() {
+            index += 1;
+            value.push(' ');
+            value.push_str(strip_yaml_comment(lines[index]).trim());
+        }
+        if value.is_empty() {
+            // 块列表：紧随其后、缩进的 `- tag` 行。
+            while index + 1 < lines.len() {
+                let next = lines[index + 1];
+                let trimmed = next.trim();
+                if trimmed.is_empty() {
+                    index += 1;
+                    continue;
+                }
+                let indented = next.starts_with(' ') || next.starts_with('\t');
+                let Some(item) = trimmed.strip_prefix('-') else {
+                    break;
+                };
+                if !indented && !next.starts_with('-') {
+                    break;
+                }
+                push_tag(&mut tags, strip_yaml_comment(item));
+                index += 1;
+            }
+        } else {
+            tags.extend(parse_tag_value(&value));
+        }
+        break;
+    }
+    if found {
+        Some(tags)
+    } else {
+        None
+    }
+}
+
+fn parse_tag_value(value: &str) -> Vec<String> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Vec::new();
+    }
+    let mut tags = Vec::new();
+    if value.starts_with('[') && value.ends_with(']') {
+        for part in value[1..value.len() - 1].split(',') {
+            push_tag(&mut tags, part);
+        }
+    } else {
+        // 标量按空白 / 逗号 / # 拆分，与前端 normalizeTagValues 保持一致。
+        for part in value.split(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '#')) {
+            push_tag(&mut tags, part);
+        }
+    }
+    tags
+}
+
+/// 去掉 YAML 行内注释；引号内的 # 不算注释。
+fn strip_yaml_comment(value: &str) -> &str {
+    let mut quote: Option<char> = None;
+    let mut prev_whitespace = true;
+    for (index, ch) in value.char_indices() {
+        match ch {
+            '\'' | '"' => {
+                if quote == Some(ch) {
+                    quote = None;
+                } else if quote.is_none() {
+                    quote = Some(ch);
+                }
+            }
+            '#' if quote.is_none() && prev_whitespace => return &value[..index],
+            _ => {}
+        }
+        prev_whitespace = ch.is_whitespace();
+    }
+    value
+}
+
+fn push_tag(out: &mut Vec<String>, raw: &str) {
+    let raw = raw.trim();
+    if is_yaml_null_or_non_string(raw) {
+        return;
+    }
+    let tag = raw
+        .trim_matches(['\'', '"'])
+        .trim()
+        .trim_start_matches('#')
+        .to_lowercase();
+    if !tag.is_empty() && !out.iter().any(|value| value == &tag) {
+        out.push(tag);
+    }
+}
+
+/// 与前端 normalizeTagValues 对齐：未加引号的 null / bool / number 不是标签。
+fn is_yaml_null_or_non_string(raw: &str) -> bool {
+    if raw.starts_with('\'') || raw.starts_with('"') {
+        return false;
+    }
+    let lower = raw.to_ascii_lowercase();
+    matches!(lower.as_str(), "null" | "~" | "true" | "false") || raw.parse::<f64>().is_ok()
+}
+
 fn parse_inline_aliases(value: &str) -> Vec<String> {
     let value = value.trim();
     if value.is_empty() {
@@ -252,6 +368,53 @@ mod tests {
             vec!["A", "B"]
         );
         assert!(extract_aliases("aliases:\n  - ignored").is_empty());
+    }
+
+    #[test]
+    fn parses_frontmatter_tags_variants() {
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags: [A, \"b\"]\n---\n"),
+            Some(vec!["a".to_string(), "b".to_string()])
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags:\n  - 项目\n  - '#Bug'\n---\n"),
+            Some(vec!["项目".to_string(), "bug".to_string()])
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags:\n---\n"),
+            Some(Vec::new())
+        );
+        assert_eq!(extract_frontmatter_tags("---\ntags: []\n---\n"), Some(Vec::new()));
+        assert_eq!(extract_frontmatter_tags("---\ntitle: x\n---\n"), None);
+        assert_eq!(extract_frontmatter_tags("正文"), None);
+    }
+
+    #[test]
+    fn parses_frontmatter_tags_scalars_comments_and_nulls() {
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags: 工作, 灵感\n---\n"),
+            Some(vec!["工作".to_string(), "灵感".to_string()])
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags: [工作] # 常用\n---\n"),
+            Some(vec!["工作".to_string()])
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags: [\n  工作,\n  灵感\n]\n---\n"),
+            Some(vec!["工作".to_string(), "灵感".to_string()])
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\ntags: [2024, true, null, '2024']\n---\n"),
+            Some(vec!["2024".to_string()])
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\nmetadata:\n  tags: [x]\n---\n"),
+            None
+        );
+        assert_eq!(
+            extract_frontmatter_tags("---\ndescription: |\n  tags: backlog\n---\n"),
+            None
+        );
     }
 
     #[test]

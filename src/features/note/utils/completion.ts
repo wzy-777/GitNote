@@ -1,7 +1,7 @@
 import type { EditorState } from "@codemirror/state";
 import type { NoteWikiDto } from "@/api/types";
 
-export type CompletionKind = "wiki" | "tag";
+export type CompletionKind = "wiki";
 
 export interface CompletionContextInfo {
   kind: CompletionKind;
@@ -11,34 +11,24 @@ export interface CompletionContextInfo {
   wikiNote?: string;
 }
 
-/** 判断光标前是否正在输入 [[双链]] 或 #标签，避免把标题语法当成标签。 */
+/** 判断光标前是否正在输入 [[双链]]。标签补全已移除：标签只能由编辑页「标签」窗口添加。 */
 export function getCompletionContext(state: EditorState, pos = state.selection.main.head): CompletionContextInfo | null {
   const currentLine = state.doc.lineAt(pos);
   const line = currentLine.text.slice(0, pos - currentLine.from);
   const wikiStart = line.lastIndexOf("[[");
-  if (wikiStart >= 0 && !line.slice(wikiStart + 2).includes("]")) {
-    const raw = line.slice(wikiStart + 2);
-    const hash = raw.indexOf("#");
-    if (hash >= 0) {
-      const query = raw.slice(hash + 1);
-      return { kind: "wiki", query, from: pos - query.length, wikiNote: raw.slice(0, hash).trim() };
-    }
-    return { kind: "wiki", query: raw, from: pos - raw.length };
+  if (wikiStart < 0 || line.slice(wikiStart + 2).includes("]")) return null;
+  const raw = line.slice(wikiStart + 2);
+  const hash = raw.indexOf("#");
+  if (hash >= 0) {
+    const query = raw.slice(hash + 1);
+    return { kind: "wiki", query, from: pos - query.length, wikiNote: raw.slice(0, hash).trim() };
   }
-  const tag = /(?:^|\s)#([^\s#]*)$/.exec(line);
-  if (tag && !/^#\s/.test(line)) {
-    const query = tag[1] ?? "";
-    return { kind: "tag", query, from: pos - query.length };
-  }
-  return null;
+  return { kind: "wiki", query: raw, from: pos - raw.length };
 }
 
 export function buildCompletions(notes: NoteWikiDto[], context: CompletionContextInfo) {
-  const values = context.kind === "wiki"
-    ? wikiCompletions(notes, context)
-    : [...new Set(notes.flatMap((note) => note.tags))].map((tag) => ({ label: tag, type: "text" }));
   const query = context.query.toLocaleLowerCase();
-  return values.filter((item) => item.label.toLocaleLowerCase().includes(query));
+  return wikiCompletions(notes, context).filter((item) => item.label.toLocaleLowerCase().includes(query));
 }
 
 function wikiCompletions(notes: NoteWikiDto[], context: CompletionContextInfo) {
