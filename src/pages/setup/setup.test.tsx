@@ -6,7 +6,7 @@ import { SetupPage } from "./index";
 
 const providers = [
   { id: "github", displayName: "GitHub", hasToken: false, login: null, tokenPage: "https://github.com/settings/tokens", supportsCreate: true },
-  { id: "gitee", displayName: "Gitee", hasToken: false, login: null, tokenPage: "https://gitee.com/profile/personal_access_tokens", supportsCreate: false },
+  { id: "gitee", displayName: "Gitee", hasToken: false, login: null, tokenPage: "https://gitee.com/profile/personal_access_tokens", supportsCreate: true },
 ];
 
 const authApiMock = vi.hoisted(() => ({

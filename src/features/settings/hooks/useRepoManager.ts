@@ -11,14 +11,14 @@ interface RenameInput {
   name: string;
 }
 
-/** 设置页仓库管理编排：列表 + 重命名/移除/切换/新增 */
+/** 设置页仓库管理编排：列表 + 重命名/移除/切换 */
 export function useRepoManager() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const switchRepo = useSessionStore((s) => s.switchRepo);
   const reset = useSessionStore((s) => s.reset);
   const list = useRepoListQuery();
   const activate = useSwitchRepoMutation();
+  const switchRepo = useSessionStore((s) => s.switchRepo);
 
   const rename = useMutation({
     mutationFn: ({ id, name }: RenameInput) => repoApi.rename(id, name),
@@ -43,13 +43,7 @@ export function useRepoManager() {
     },
   });
 
-  /** 新增仓库（bind/create 成功后，新仓库已是活动仓库） */
-  const handleAdded = (path: string) => {
-    void queryClient.invalidateQueries({ queryKey: repoKeys.list });
-    switchRepo(path);
-  };
-
-  return { repos: list.data ?? [], list, rename, remove, activate, handleAdded };
+  return { repos: list.data ?? [], list, rename, remove, activate };
 }
 
 export type { RepoInfo };

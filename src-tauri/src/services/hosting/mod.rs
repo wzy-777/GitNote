@@ -19,7 +19,7 @@ pub fn fetch_login(provider: HostingProvider, token: &str) -> Result<String, App
     }
 }
 
-/// 应用内建仓，返回 HTTPS clone URL；不支持建仓的平台返回可读错误。
+/// 应用内建仓，返回 HTTPS clone URL。
 pub fn create_repo(
     provider: HostingProvider,
     token: &str,
@@ -28,25 +28,6 @@ pub fn create_repo(
 ) -> Result<String, AppError> {
     match provider {
         HostingProvider::GitHub => github::create_repo(token, name, is_private),
-        other => Err(AppError::Repo(format!(
-            "{} 暂不支持应用内建仓，请先在网页端创建仓库再绑定",
-            other.display_name()
-        ))),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn create_repo_rejects_platforms_without_support() {
-        let err = create_repo(HostingProvider::Gitee, "tok", "notes", true).unwrap_err();
-        let message = err.to_string();
-        assert!(message.contains("Gitee"), "错误信息需指明平台：{message}");
-        assert!(
-            message.contains("建仓"),
-            "错误信息需说明能力缺失：{message}"
-        );
+        HostingProvider::Gitee => gitee::create_repo(token, name, is_private),
     }
 }

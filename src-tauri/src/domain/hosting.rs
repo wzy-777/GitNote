@@ -56,9 +56,9 @@ impl HostingProvider {
         }
     }
 
-    /// 是否支持应用内建仓（本轮只有 GitHub 提供建仓接口）。
+    /// 是否支持应用内建仓（GitHub 与 Gitee 均提供建仓接口）。
     pub fn supports_create(self) -> bool {
-        matches!(self, Self::GitHub)
+        matches!(self, Self::GitHub | Self::Gitee)
     }
 
     /// HTTPS Git 凭证中的用户名。
@@ -236,6 +236,12 @@ mod tests {
             provider_for_url(Some("https://gitee.com/u/r.git")),
             HostingProvider::Gitee
         );
+    }
+
+    #[test]
+    fn both_providers_support_in_app_create() {
+        assert!(HostingProvider::GitHub.supports_create());
+        assert!(HostingProvider::Gitee.supports_create());
     }
 
     #[test]

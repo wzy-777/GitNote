@@ -75,7 +75,7 @@ flowchart LR
 
 ### Git-native sync
 
-- **Bring your own remote**: bind existing GitHub or Gitee repositories; GitHub repositories can also be created in-app.
+- **Bring your own remote**: bind existing GitHub or Gitee repositories; both can also be created in-app.
 - **Clear sync state**: pending, syncing, synced, and conflict states are visible. Offline edits keep waiting for sync when the network returns.
 - **One-action Commit / Push / Pull**: review added, modified, and deleted files with an editable commit message; discard local changes when needed.
 - **Resolve conflicts without the terminal**: a three-pane merge view lets you choose local or remote content line by line, then finish with an automatic push.
@@ -149,7 +149,7 @@ Desktop packages are not yet Apple-notarized or Windows code-signed, so the firs
 ## Start in three minutes
 
 1. Download and install GitNote.
-2. Connect GitHub / Gitee and bind an existing repository, or create a new note repository on GitHub.
+2. Connect GitHub / Gitee and bind an existing repository, or create a new note repository on GitHub or Gitee.
 3. Start writing. Content autosaves into the local Git working tree; commit when you want a version, then sync to the remote in one action.
 
 ## Data and privacy

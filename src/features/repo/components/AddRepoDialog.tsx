@@ -12,13 +12,13 @@ interface AddRepoDialogProps {
 
 type Mode = "bind" | "create";
 
-/** 设置页「添加仓库」：绑定已有 / 新建二选一（复用 repo 领域表单） */
+/** 添加笔记空间：绑定已有 / 新建二选一（复用 repo 领域表单） */
 export function AddRepoDialog({ open, onClose, onAdded }: AddRepoDialogProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>("bind");
 
   return (
-    <Modal open={open} title={t("repo.add")} onClose={onClose}>
+    <Modal open={open} title={t("spaces.addNotebook")} onClose={onClose}>
       <div className="mb-4 flex overflow-hidden rounded-md border border-bg-secondary text-sm">
         <button
           type="button"

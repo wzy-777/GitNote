@@ -4,13 +4,15 @@ import { messageOf } from "@/api";
 import type { SpaceInfo } from "@/api/types";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { flushPendingDrafts } from "@/features/note/utils/draftRegistry";
+import { AddRepoDialog } from "@/features/repo/components/AddRepoDialog";
 import { isDesktopApp } from "@/platform/runtime";
 import { useSpaceListQuery, useSwitchSpaceMutation } from "@/queries/space.queries";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
+import { useAddNotebookSpace } from "../hooks/useAddNotebookSpace";
 import { useSpaceRegistration } from "../hooks/useSpaceRegistration";
 
-/** 工作台侧边栏：在目录树下方直接列出笔记空间与同步文件夹，并支持登记新的同步文件夹。 */
+/** 工作台侧边栏：在目录树下方直接列出笔记空间与同步文件夹，并支持添加笔记空间与登记同步文件夹。 */
 export function SpaceSidebarSections() {
   const { t } = useTranslation();
   const { data: spaces = [], error } = useSpaceListQuery();
@@ -18,6 +20,7 @@ export function SpaceSidebarSections() {
   const browsingSpaceId = useUiStore((state) => state.browsingSpaceId);
   const openSpaceBrowser = useUiStore((state) => state.openSpaceBrowser);
   const closeSpaceBrowser = useUiStore((state) => state.closeSpaceBrowser);
+  const addNotebook = useAddNotebookSpace();
   const registration = useSpaceRegistration((spaceId) => void openSyncFolder(spaceId));
   const notebooks = spaces.filter((space) => space.kind === "notebook");
   const syncFolders = spaces.filter((space) => space.kind === "syncFolder");
@@ -43,7 +46,7 @@ export function SpaceSidebarSections() {
   return (
     <div className="max-h-56 shrink-0 overflow-y-auto border-t border-border px-2 py-1.5">
       {error ? <p className="px-2 py-1 text-[11px] leading-4 text-danger">{t("spaces.loadFailed", { message: messageOf(error) })}</p> : null}
-      <Section label={t("spaces.notebook")}>
+      <Section label={t("spaces.notebook")} action={<AddNotebookButton onOpen={addNotebook.openDialog} />}>
         {notebooks.map((space) => (
           <SpaceRow key={space.id} space={space} selected={space.active} busy={switchSpace.isPending} onOpen={open} />
         ))}
@@ -58,8 +61,24 @@ export function SpaceSidebarSections() {
         )}
         {registration.message && registration.pendingPath === null ? <p className={`px-2 py-1 text-[11px] leading-4 ${registration.failed ? "text-danger" : "text-text-tertiary"}`}>{registration.message}</p> : null}
       </Section>
+      <AddRepoDialog open={addNotebook.open} onClose={addNotebook.closeDialog} onAdded={addNotebook.handleAdded} />
       <AssignDialog registration={registration} />
     </div>
+  );
+}
+
+function AddNotebookButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={t("spaces.addNotebook")}
+      className="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[11px] text-text-tertiary transition-colors hover:bg-bg-tertiary hover:text-accent"
+    >
+      <Plus size={12} aria-hidden="true" />
+      {t("spaces.addNotebook")}
+    </button>
   );
 }
 

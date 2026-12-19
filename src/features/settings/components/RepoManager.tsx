@@ -1,11 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Trash2 } from "lucide-react";
 import type { RepoInfo } from "@/api/types";
-import { Button } from "@/components/atoms/Button";
 import { Tooltip } from "@/components/atoms/Tooltip";
 import { useSessionStore } from "@/stores/session.store";
 import { useRepoManager } from "../hooks/useRepoManager";
-import { AddRepoDialog } from "./AddRepoDialog";
 import { RemoveRepoDialog } from "./RemoveRepoDialog";
 import { RenameRepoDialog } from "./RenameRepoDialog";
 import { RepoSizeCard } from "./RepoSizeCard";
@@ -16,16 +14,16 @@ import { useTranslation } from "@/i18n";
 /** 平台展示名（品牌名不翻译）；未知 id 原样展示，后端新增平台时不会留空。 */
 const PROVIDER_LABELS: Record<string, string> = { github: "GitHub", gitee: "Gitee" };
 
-/** 设置页仓库管理内容区：列表 + 添加/设为当前/重命名/移除（标题由设置视图统一提供） */
+/** 设置页仓库管理内容区：列表 + 设为当前/重命名/移除（添加入口在工作台侧边栏「笔记空间」） */
 export function RepoManager() {
-  const { repos, rename, remove, activate, handleAdded } = useRepoManager();
+  const { t } = useTranslation();
+  const { repos, rename, remove, activate } = useRepoManager();
   const activePath = useSessionStore((s) => s.repoPath);
   const activeRepo = repos.find((repo) => repo.path === activePath) ?? null;
-  const [addOpen, setAddOpen] = useState(false);
   const [renaming, setRenaming] = useState<RepoInfo | null>(null);
   const [removing, setRemoving] = useState<RepoInfo | null>(null);
   return (<div className="flex flex-col gap-3">
-      <RepoToolbar count={repos.length} onAdd={() => setAddOpen(true)} />
+      <p className="text-xs text-text-tertiary">{t("repo.count", { count: repos.length })}</p>
       {activePath && <RepoSizeCard key={activePath} />}
       {activePath && <RepoIntegrityCard key={`${activePath}-integrity`} />}
       {activePath && (
@@ -49,36 +47,19 @@ export function RepoManager() {
         )}
       </ul>
       <RepoDialogs
-        addOpen={addOpen}
         renaming={renaming}
         removing={removing}
-        onCloseAdd={() => setAddOpen(false)}
         onCloseRename={() => setRenaming(null)}
         onCloseRemove={() => setRemoving(null)}
-        onAdded={handleAdded}
         onRename={async (id, name) => { await rename.mutateAsync({ id, name }); }}
         onRemove={async (id) => { await remove.mutateAsync(id); }}
       />
     </div>);
 }
 
-function RepoToolbar({ count, onAdd }: { count: number; onAdd: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-xs text-text-tertiary">{t("repo.count", { count })}</span>
-      <Button type="button" variant="ghost" className="inline-flex items-center gap-1 border border-border text-xs" onClick={onAdd}>
-        <Plus size={14} />
-        {t("repo.add")}
-      </Button>
-    </div>
-  );
-}
-
 function RepoDialogs(props: RepoDialogsProps) {
   return (
     <>
-      <AddRepoDialog open={props.addOpen} onClose={props.onCloseAdd} onAdded={props.onAdded} />
       <RenameRepoDialog key={`rename:${props.renaming?.id ?? "none"}`} repo={props.renaming} onClose={props.onCloseRename} onSubmit={props.onRename} />
       <RemoveRepoDialog key={`remove:${props.removing?.id ?? "none"}`} repo={props.removing} onClose={props.onCloseRemove} onConfirm={props.onRemove} />
     </>
@@ -86,13 +67,10 @@ function RepoDialogs(props: RepoDialogsProps) {
 }
 
 interface RepoDialogsProps {
-  addOpen: boolean;
   renaming: RepoInfo | null;
   removing: RepoInfo | null;
-  onCloseAdd: () => void;
   onCloseRename: () => void;
   onCloseRemove: () => void;
-  onAdded: (path: string) => void;
   onRename: (id: string, name: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
 }

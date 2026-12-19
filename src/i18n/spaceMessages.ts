@@ -1,6 +1,7 @@
 /** 多空间工作台文案（中 / 英）。 */
 export const SPACE_MESSAGES_ZH = {
   "spaces.notebook": "笔记空间",
+  "spaces.addNotebook": "添加笔记空间",
   "spaces.syncFolder": "同步文件夹",
   "spaces.addSyncFolder": "添加同步文件夹",
   "spaces.adding": "添加中…",
@@ -26,6 +27,7 @@ export const SPACE_MESSAGES_ZH = {
 
 export const SPACE_MESSAGES_EN = {
   "spaces.notebook": "Note space",
+  "spaces.addNotebook": "Add note space",
   "spaces.syncFolder": "Sync folder",
   "spaces.addSyncFolder": "Add sync folder",
   "spaces.adding": "Adding…",

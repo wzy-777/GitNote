@@ -63,6 +63,13 @@ describe("RepoManager 列表与切换", () => {
     expect(screen.queryByText("GitHub")).toBeNull();
   });
 
+  it("设置页不再提供添加仓库入口（添加入口已移动到工作台侧边栏）", async () => {
+    renderManager();
+    await screen.findByText("工作");
+    expect(screen.queryByRole("button", { name: "添加仓库" })).toBeNull();
+    expect(screen.queryByText("添加仓库")).toBeNull();
+  });
+
   it("点击「设为当前」切换活动仓库", async () => {
     repoApiMock.switchRepo.mockResolvedValue("/b/life");
     renderManager();

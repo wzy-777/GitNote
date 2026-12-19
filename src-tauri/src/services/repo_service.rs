@@ -63,7 +63,7 @@ pub fn strip_userinfo(url: &str) -> String {
 }
 
 /// 用例：在指定平台建仓后走绑定流程，返回 (本地路径, 远端 URL)。
-/// 当前只有 GitHub 提供建仓接口，其它平台由 hosting_api 返回可读错误。
+/// GitHub / Gitee 均支持建仓。
 pub fn create_and_bind_repo<B: GitBackend>(
     backend: &B,
     provider: HostingProvider,
@@ -246,19 +246,19 @@ mod tests {
     }
 
     #[test]
-    fn create_rejects_platforms_without_create_support() {
+    fn create_rejects_empty_name_on_gitee() {
         let tmp = tempfile::tempdir().unwrap();
         let dest = tmp.path().join("notes");
         let err = create_and_bind_repo(
             &MockGitBackend::default(),
             HostingProvider::Gitee,
             &cred(),
-            "notes",
+            "  ",
             true,
             &dest,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("Gitee"));
+        assert!(matches!(err, AppError::Repo(_)));
     }
 
     #[test]

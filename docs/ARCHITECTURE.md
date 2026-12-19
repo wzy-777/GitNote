@@ -98,7 +98,7 @@ flowchart TB
 笔记仓库的远端平台是可扩展维度，当前支持 GitHub 与 Gitee：
 
 - **平台单一事实来源**：`domain/hosting.rs` 的 `HostingProvider` 承载 API 基址、Token 获取页、展示名、是否支持应用内建仓与 **HTTPS 凭证用户名**（GitHub 用 `x-access-token`；Gitee 用账号名，未知时回退 OAuth 克隆约定 `oauth2`）。同一文件提供 `host_of` / `from_remote_url` / `provider_for_url` 三个纯函数负责从远端地址识别平台。
-- **REST 适配**：`services/hosting/{mod,github,gitee}.rs` 按平台分发 `fetch_login` / `create_repo`，共用 `hosting/http.rs` 的 agent 与错误映射（401/403 → AUTH_2001，网络 → AUTH_2002）。平台差异（如 Gitee 用 `Authorization: token`、GitHub 用 `Bearer`）只出现在各自适配文件内。
+- **REST 适配**：`services/hosting/{mod,github,gitee}.rs` 按平台分发 `fetch_login` / `create_repo`，共用 `hosting/http.rs` 的 agent 与错误映射（401/403 → AUTH_2001，网络 → AUTH_2002）。平台差异（如 Gitee 用 `Authorization: token`、GitHub 用 `Bearer`）只出现在各自适配文件内。GitHub 与 Gitee 均支持应用内建仓；Gitee 建仓响应没有固定 `clone_url`，按 `clone_url` → `html_url` → `full_name` 顺序推导 HTTPS 克隆地址。
 - **凭证按平台分槽**：`services/auth_store/{mod,desktop,mobile}.rs`。桌面对应 `auth.<平台>.token`（AES-256-GCM，共享密钥 `auth.key`，0600）；移动端对应钥匙串条目 `<平台>_token`。升级前的单一 `auth.token` 视为 GitHub 凭证，读取时回退、写入后清理。非敏感的账号名记在 `gitnote.json` 的 `providerLogins`。
 - **凭证接缝**：Service 层组装 `RemoteCredential { username, token }` 交给 `GitBackend` 的五个远端方法（`clone_repo` / `ls_remote` / `fetch` / `pull` / `push`），Repository 层不再假设用户名。
 - **未知 host 回退默认平台**：绑定自建 GitLab 等未被识别的托管时沿用 GitHub 凭证与 `x-access-token`，保持历史行为不回归；该行为是刻意的兼容策略。
