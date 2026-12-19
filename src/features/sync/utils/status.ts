@@ -114,6 +114,61 @@ export function deriveSyncFailure(error: unknown, locale: Locale = "zh-CN"): Syn
   };
 }
 
+/** 是否存在尚未同步到远端的内容（待推送 / 待拉取 / 待保存变更）。 */
+export function hasPendingSync(status: SyncStatus): boolean {
+  return status.ahead > 0 || status.behind > 0 || status.hasUncommitted;
+}
+
+/**
+ * 工作台按钮右上角状态点颜色语义：
+ * 冲突或同步失败红、未同步（含同步进行中）黄、在线且已同步绿、离线且无待同步内容灰。
+ */
+export function deriveSyncIndicator(
+  status: SyncStatus,
+  online: boolean,
+  options: { busy?: boolean; failed?: boolean } = {},
+): SyncTone {
+  if (status.conflicted || options.failed) return "conflict";
+  if (options.busy || hasPendingSync(status)) return "pending";
+  return online ? "synced" : "offline";
+}
+
+export interface WorkbenchSyncView {
+  label: string;
+  tip: string;
+  dotTone: SyncTone;
+  busy: boolean;
+  syncOnClick: boolean;
+  conflict: boolean;
+}
+
+/** 桌面导航轨「工作台」按钮的同步视图：状态点、提示、无障碍标签与点击行为（纯函数）。 */
+export function deriveWorkbenchSyncView(
+  status: SyncStatus,
+  online: boolean,
+  operation: SyncOperation,
+  failure: SyncFailureState | null,
+  locale: Locale = "zh-CN",
+): WorkbenchSyncView {
+  const header = deriveSyncHeader(status, online, operation, locale);
+  const conflict = status.conflicted;
+  const label = conflict
+    ? translate(locale, "sync.resolveConflict")
+    : (failure?.title ?? translate(locale, "app.notes"));
+  const statusText = failure
+    ? `${failure.title} · ${translate(locale, "sync.failedStage", { stage: failure.stage })}`
+    : header.text;
+  const action = online && !header.busy && !conflict && (hasPendingSync(status) || failure !== null);
+  return {
+    label,
+    tip: `${translate(locale, "app.notes")} · ${statusText}`,
+    dotTone: deriveSyncIndicator(status, online, { busy: header.busy, failed: failure !== null }),
+    busy: header.busy,
+    syncOnClick: action,
+    conflict,
+  };
+}
+
 /** 由后端 SyncStatus + 联网状态推导 UI 文案与语义（纯函数，便于单测） */
 export function deriveSyncLabel(status: SyncStatus, online: boolean, locale: Locale = "zh-CN"): SyncLabel {
   if (status.conflicted) return { text: translate(locale, "sync.conflict"), tone: "conflict" };

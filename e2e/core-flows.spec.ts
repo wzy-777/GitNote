@@ -64,12 +64,12 @@ function maxChannelDelta(left: number[][], right: number[][]): number {
 }
 
 test.describe("GitNote 桌面核心流程", () => {
-  test("导航轨：「工作台」之后是最近 / 收藏 / 标签", async ({ page }) => {
+  test("导航轨：「工作台」之后是最近 / 收藏 / 标签，不再有独立同步按钮", async ({ page }) => {
     await openWorkspace(page, baseState([{ path: "first.md", content: "# 第一篇" }]));
     const labels = await page
       .locator(".workspace-nav-rail button")
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
-    expect(labels.slice(0, 6)).toEqual(["立即同步", "工作台", "最近", "收藏", "标签", "设置"]);
+    expect(labels).toEqual(["工作台", "最近", "收藏", "标签", "设置"]);
   });
 
   test("工作台侧边栏：树根显示仓库名并直接列出空间分组", async ({ page }) => {
@@ -82,7 +82,7 @@ test.describe("GitNote 桌面核心流程", () => {
     await expect(sidebar.getByText("全部笔记")).toHaveCount(0);
   });
 
-  test("导航轨：功能组组内 6px / 分组 12px，设置贴底", async ({ page }) => {
+  test("导航轨：工作台与功能组组内 6px，设置贴底", async ({ page }) => {
     await openWorkspace(page, baseState([{ path: "first.md", content: "# 第一篇" }]));
     const rail = page.locator(".workspace-nav-rail");
     const railBox = await rail.boundingBox();
@@ -94,10 +94,10 @@ test.describe("GitNote 桌面核心流程", () => {
       }),
     );
     const gaps = rects.slice(0, -1).map((rect, index) => (rects[index + 1]?.top ?? 0) - rect.bottom);
-    // 同步 | 工作台 最近 收藏 标签：分组处多 6px
-    expect(gaps.slice(0, 4)).toEqual([12, 6, 6, 6]);
+    // 工作台 最近 收藏 标签：同组内 6px
+    expect(gaps.slice(0, 3)).toEqual([6, 6, 6]);
     // 设置入口由 mt-auto 顶到导轨底部：与功能组拉开距离
-    expect(gaps[4]).toBeGreaterThan(12);
+    expect(gaps[3]).toBeGreaterThan(12);
     const settings = rects[rects.length - 1];
     expect(Math.round(railBox.y + railBox.height - (settings?.bottom ?? 0))).toBeLessThanOrEqual(16);
   });

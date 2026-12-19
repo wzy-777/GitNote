@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppError } from "@/api/error";
 import type { SyncStatus } from "@/api/types";
-import { deriveSyncFailure, deriveSyncHeader, deriveSyncLabel, syncStageOf } from "./status";
+import { deriveSyncFailure, deriveSyncHeader, deriveSyncIndicator, deriveSyncLabel, hasPendingSync, syncStageOf } from "./status";
 
 function status(partial: Partial<SyncStatus>): SyncStatus {
   return { ahead: 0, behind: 0, hasUncommitted: false, conflicted: false, ...partial };
@@ -174,5 +174,27 @@ describe("deriveSyncFailure / 后端同步上下文（E4-T4）", () => {
 
   it("无上下文时失败文件为空数组", () => {
     expect(deriveSyncFailure(appError("SYNC_4002", "连接超时"))?.files).toEqual([]);
+  });
+});
+
+describe("deriveSyncIndicator / hasPendingSync", () => {
+  it("已同步为绿，存在待推送 / 待拉取 / 待保存变更时为黄", () => {
+    expect(deriveSyncIndicator(status({}), true)).toBe("synced");
+    expect(deriveSyncIndicator(status({ ahead: 1 }), true)).toBe("pending");
+    expect(deriveSyncIndicator(status({ behind: 1 }), true)).toBe("pending");
+    expect(deriveSyncIndicator(status({ hasUncommitted: true }), true)).toBe("pending");
+    expect(hasPendingSync(status({}))).toBe(false);
+    expect(hasPendingSync(status({ behind: 1 }))).toBe(true);
+  });
+
+  it("同步进行中保持黄色，冲突或失败为红色", () => {
+    expect(deriveSyncIndicator(status({}), true, { busy: true })).toBe("pending");
+    expect(deriveSyncIndicator(status({ conflicted: true }), true)).toBe("conflict");
+    expect(deriveSyncIndicator(status({}), true, { failed: true })).toBe("conflict");
+  });
+
+  it("离线且无待同步内容为灰，离线存在待同步内容仍为黄", () => {
+    expect(deriveSyncIndicator(status({}), false)).toBe("offline");
+    expect(deriveSyncIndicator(status({ ahead: 1 }), false)).toBe("pending");
   });
 });

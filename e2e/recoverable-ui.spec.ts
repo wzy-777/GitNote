@@ -9,10 +9,12 @@ function baseState(): E2eState {
 test.describe("可恢复 UI 收口（E3-T5）", () => {
   test("同步失败：展示阶段、原因、建议与重试", async ({ page }) => {
     const state = baseState();
+    state.uncommitted = true;
     state.syncFailure = { code: "SYNC_4002", kind: "network", message: "连接超时", retriable: true };
     await openWorkspace(page, state);
 
-    await page.getByRole("button", { name: "立即同步" }).click();
+    await expect(page.locator('[data-sync-tone="pending"]')).toBeVisible();
+    await page.getByRole("button", { name: "工作台" }).click();
 
     const banner = page.getByRole("alert").filter({ hasText: "同步失败 · 拉取 / 推送阶段" });
     await expect(banner).toContainText("同步失败 · 拉取 / 推送阶段");
@@ -91,9 +93,11 @@ test.describe("可恢复 UI 收口（E3-T5）", () => {
 test.describe("同步自动重试（E4-T2）", () => {
   test("拉取自动重试：显示重试中（n/m）并可取消", async ({ page }) => {
     const state = baseState();
+    state.uncommitted = true;
     state.syncRetry = { retry: 1, maxRetries: 3, delayMs: 1500 };
     await openWorkspace(page, state);
-    await page.getByRole("button", { name: "立即同步" }).click();
+    await expect(page.locator('[data-sync-tone="pending"]')).toBeVisible();
+    await page.getByRole("button", { name: "工作台" }).click();
 
     const retrying = page.getByRole("status").filter({ hasText: "重试中（1/3）" });
     await expect(retrying).toBeVisible();
@@ -108,6 +112,7 @@ test.describe("同步自动重试（E4-T2）", () => {
 test.describe("同步失败定位（E4-T4）", () => {
   test("后端定位到拉取阶段并列出可处理文件", async ({ page }) => {
     const state = baseState();
+    state.uncommitted = true;
     state.syncFailure = {
       code: "SYNC_4001",
       kind: "conflict",
@@ -119,7 +124,8 @@ test.describe("同步失败定位（E4-T4）", () => {
     };
     await openWorkspace(page, state);
 
-    await page.getByRole("button", { name: "立即同步" }).click();
+    await expect(page.locator('[data-sync-tone="pending"]')).toBeVisible();
+    await page.getByRole("button", { name: "工作台" }).click();
 
     const banner = page.getByRole("alert").filter({ hasText: "同步失败 · 拉取阶段" });
     await expect(banner).toContainText("存在未完成的合并");
