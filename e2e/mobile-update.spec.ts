@@ -5,9 +5,10 @@ import { calls, openWorkspace } from "./helpers";
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36";
 const RELEASE_API = "https://api.github.com/**";
-const RELEASE_URL = "https://github.com/wzy-777/GitNote/releases/tag/v0.25.0";
+const GITEE_API = "https://gitee.com/**";
+const RELEASE_URL = "https://github.com/wzy-777/GitNote-Releases/releases/tag/v0.25.0";
 const APK_NAME = "GitNote-v0.25.0-android-arm64.apk";
-const APK_URL = `https://github.com/wzy-777/GitNote/releases/download/v0.25.0/${APK_NAME}`;
+const APK_URL = `https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/${APK_NAME}`;
 
 function baseState(): E2eState {
   return {
@@ -126,6 +127,7 @@ test.describe("Android 应用内更新弹窗（E1-T5）", () => {
 
   test("接口不可用时静默降级，不打断使用", async ({ page }) => {
     await page.route(RELEASE_API, (route) => route.abort());
+    await page.route(GITEE_API, (route) => route.abort());
     await openWorkspace(page, baseState());
 
     await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();

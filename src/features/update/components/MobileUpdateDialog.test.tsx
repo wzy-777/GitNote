@@ -23,10 +23,10 @@ vi.mock("@/api", () => ({
 import { useMobileUpdateStore } from "../stores/mobile-update.store";
 import { MobileUpdateDialog } from "./MobileUpdateDialog";
 
-const APK_URL = "https://github.com/wzy-777/GitNote/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk";
+const APK_URL = "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk";
 const RELEASE = {
   version: "0.25.0",
-  htmlUrl: "https://github.com/wzy-777/GitNote/releases/tag/v0.25.0",
+  htmlUrl: "https://github.com/wzy-777/GitNote-Releases/releases/tag/v0.25.0",
   body: null,
   currentVersion: "0.24.12",
   apkUrl: APK_URL,

@@ -11,8 +11,11 @@ use sha2::{Digest, Sha256};
 use crate::domain::error::AppError;
 use crate::domain::update::UpdateDownloadProgressDto;
 
-/// 更新包与校验和仅允许来自官方仓库的 Release 下载地址（防 webview 注入任意 URL）。
-const ALLOWED_PREFIX: &str = "https://github.com/wzy-777/GitNote/releases/download/";
+/// 更新包与校验和仅允许来自公开分发仓库的 Release 附件地址（防 webview 注入任意 URL）。
+const GITHUB_DIST_PREFIX: &str = "https://github.com/wzy-777/GitNote-Releases/releases/download/";
+const GITEE_WEB_PREFIX: &str = "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/";
+const GITEE_API_PREFIX: &str =
+    "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/releases/";
 const CHUNK_SIZE: usize = 64 * 1024;
 const DOWNLOAD_TIMEOUT_SECS: u64 = 600;
 
@@ -20,12 +23,46 @@ const DOWNLOAD_TIMEOUT_SECS: u64 = 600;
 /// 旧任务收尾清理不会删掉新任务正在写的分片。
 static DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
 
+fn url_path(url: &str) -> &str {
+    url.split(['?', '#']).next().unwrap_or(url)
+}
+
+fn gitee_rest_allowed(rest: &str, suffix: &str) -> bool {
+    if rest.starts_with("download/") {
+        return rest.ends_with(suffix);
+    }
+    if rest.starts_with("attach_files/") {
+        return rest.ends_with("/download");
+    }
+    let Some((release_id, tail)) = rest.split_once('/') else {
+        return false;
+    };
+    !release_id.is_empty()
+        && release_id.bytes().all(|b| b.is_ascii_digit())
+        && tail.starts_with("attach_files/")
+        && tail.ends_with("/download")
+}
+
+fn asset_url_allowed(url: &str, suffix: &str) -> bool {
+    let path = url_path(url);
+    if path.starts_with(GITHUB_DIST_PREFIX) {
+        return path.ends_with(suffix);
+    }
+    if let Some(rest) = path.strip_prefix(GITEE_WEB_PREFIX) {
+        return gitee_rest_allowed(rest, suffix);
+    }
+    if let Some(rest) = path.strip_prefix(GITEE_API_PREFIX) {
+        return gitee_rest_allowed(rest, suffix);
+    }
+    false
+}
+
 pub fn apk_download_url_allowed(url: &str) -> bool {
-    url.starts_with(ALLOWED_PREFIX) && url.ends_with(".apk")
+    asset_url_allowed(url, ".apk")
 }
 
 pub fn sha256_url_allowed(url: &str) -> bool {
-    url.starts_with(ALLOWED_PREFIX) && url.ends_with(".apk.sha256")
+    asset_url_allowed(url, ".apk.sha256")
 }
 
 /// 安装路径防穿越：仅允许 updates 目录内由本应用下载的 APK 文件。

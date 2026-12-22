@@ -51,7 +51,7 @@
 
 **操作步骤**
 
-1. 确认安装包来自官方 Release：`https://github.com/wzy-777/GitNote/releases/latest`。
+1. 确认安装包来自公开分发仓库：`https://github.com/wzy-777/GitNote-Releases/releases/latest`（国内镜像：`https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases`）。
 2. 点击提示框中的「更多信息」→「仍要运行」。
 3. 若被企业策略完全拦截，用 PowerShell 查看文件来源与哈希：
 
@@ -94,7 +94,7 @@ sudo dnf install -y ./GitNote-*.rpm   # Fedora
 
 **操作步骤**
 
-1. 确认网络与代理：浏览器能打开 `https://github.com/wzy-777/GitNote/releases/latest`。桌面端 v0.55.4 起更新检查会遵循系统代理（Windows 注册表 / macOS 系统网络配置）；若浏览器可走代理而应用仍失败，请反馈。
+1. 确认网络与代理：浏览器能打开 `https://github.com/wzy-777/GitNote-Releases/releases/latest` 或国内镜像 `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases`。桌面端更新检查默认 GitHub 优先（5 秒超时）失败后自动回退 Gitee，下载失败也会切换另一镜像重试；v0.55.4 起更新检查会遵循系统代理（Windows 注册表 / macOS 系统网络配置）；若浏览器可走代理而应用仍失败，请反馈。
 2. 在设置 → 软件更新中重试；更新器只接受带签名的更新包，校验失败会自动拒绝。
 3. 仍失败时手动下载对应平台安装包覆盖安装，笔记仓库不受影响。
 4. 收集诊断包（§5）并在 Issue 中附上错误提示。
@@ -103,7 +103,7 @@ sudo dnf install -y ./GitNote-*.rpm   # Fedora
 
 **现象**：Android 上启动后弹出「发现新版本 x.y.z」弹窗，或在「设置 → 软件更新」看到新版本。
 
-**原因**：Android 走 GitHub APK 分发，应用内完成下载与校验，但最后一步安装确认必须由系统完成（Android 不允许普通应用静默安装）。
+**原因**：Android 走公开分发仓库 APK 分发（GitHub Releases 优先，接口不可用时回退 Gitee 发行版），应用内完成下载与校验，但最后一步安装确认必须由系统完成（Android 不允许普通应用静默安装）。
 
 **操作步骤**
 

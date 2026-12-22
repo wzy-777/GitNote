@@ -27,11 +27,11 @@ vi.mock("@/api", () => ({
         ? Promise.reject(new Error("offline"))
         : Promise.resolve({
             version: state.version,
-            htmlUrl: `https://github.com/wzy-777/GitNote/releases/tag/v${state.version}`,
+            htmlUrl: `https://github.com/wzy-777/GitNote-Releases/releases/tag/v${state.version}`,
             body: null,
             currentVersion: state.current,
-            apkUrl: "https://github.com/wzy-777/GitNote/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk",
-            apkSha256Url: "https://github.com/wzy-777/GitNote/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk.sha256",
+            apkUrl: "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk",
+            apkSha256Url: "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk.sha256",
           }),
   },
 }));

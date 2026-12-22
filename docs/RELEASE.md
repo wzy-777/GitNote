@@ -11,6 +11,13 @@
 3. 将生成的 `.pub` 内容写入 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`。公钥可以提交；私钥和密码绝不进入日志、Issue 或 Release。
 4. 确认仓库 Actions 允许 `contents: write`，并启用 GitHub Releases。
 5. 配置 Android 签名 Secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。Keystore 私钥只保存于密码管理器，不提交仓库。
+6. 准备**公开分发仓库**（只放签名资产与更新清单，不含源码，源码仓库可以保持私有）：
+   - GitHub：`wzy-777/GitNote-Releases`（公开）
+   - Gitee：`gitee.com/Zhiyuan_WZY/GitNote-Releases`（公开，需初始化默认分支与 README）
+7. 配置公开分发仓库的发布凭证（仅存于源码仓库 Actions Secrets，不进入客户端）：
+   - `DIST_GITHUB_TOKEN`：Fine-grained PAT / token，仅授予 `wzy-777/GitNote-Releases` 的 `Contents: Read and write` 权限。
+   - `GITEE_TOKEN`：Gitee 私人令牌，授予 `projects` 权限（用于创建发行版、上传附件和更新 `latest.json`）。
+   - 两个分发仓库必须保持公开，客户端只匿名下载；令牌只用于 CI 同步。
 
 ## 发布步骤
 
@@ -18,8 +25,9 @@
 2. 本地执行 `pnpm build && pnpm test && pnpm lint && (cd src-tauri && cargo test)`。
 3. 创建并推送 SemVer 标签：`git tag vMAJOR.MINOR.PATCH && git push origin vMAJOR.MINOR.PATCH`。标签必须与三处版本完全一致。
 4. GitHub Actions 自动校验版本，创建/复用同标签 Draft Release，并执行 Apple Silicon macOS、Linux、Windows 与 Android `arm64-v8a` 构建。不要手动上传未签名或未校验的安装包。
-5. 检查所有矩阵任务成功，确认 Release 包含 `latest.json` 及各平台 `.app.tar.gz`、`.AppImage`、`.deb`、`.msi`/`.exe`、`.apk`、`.aab` 资产；再由 `publish-release` 自动公开 Release。
-6. 在干净环境安装每个平台包，启动 GitNote，进入「设置 → 软件更新」，验证能发现新版本、下载、安装并自动重启。
+5. 检查所有矩阵任务成功，确认 Release 包含 `latest.json` 及各平台 `.app.tar.gz`、`.AppImage`、`.deb`、`.msi`/`.exe`、`.apk`、`.aab` 资产；再由 `publish-release` 自动公开源码仓库 Release。
+6. `publish-distribution` 自动把同一批资产同步到公开分发仓库：GitHub `GitNote-Releases` 创建/更新正式 Release，Gitee `Zhiyuan_WZY/GitNote-Releases` 创建发行版并上传附件，并分别生成指向对应镜像的 `latest.json`（Gitee 同时更新仓库根目录的 `latest.json` 供客户端 raw 接口读取）。任一同步失败视为发布失败。
+7. 在干净环境安装每个平台包，启动 GitNote，进入「设置 → 软件更新」，验证能发现新版本、下载、安装并自动重启；国内网络可分别验证 GitHub 不可达时自动回退 Gitee。
 
 ## 发布前故障恢复演练清单
 
@@ -45,12 +53,14 @@ GitHub 提供的 macOS DMG 仅面向 Apple Silicon（Apple 芯片）Mac，且未
 
 3. 回到“应用程序”目录，右键 GitNote.app，选择“打开”，并在系统提示中确认。
 
-也可以在“系统设置 → 隐私与安全性”中点击“仍要打开”。请确认下载来源为本项目 GitHub Releases，并只对你信任的安装包执行上述命令。
+也可以在“系统设置 → 隐私与安全性”中点击“仍要打开”。请确认下载来源为本项目公开分发仓库（GitHub `wzy-777/GitNote-Releases` 或 Gitee `Zhiyuan_WZY/GitNote-Releases`），并只对你信任的安装包执行上述命令。
 
 ## 版本、签名与回滚规范
 
 - 版本遵循 SemVer（`MAJOR.MINOR.PATCH`）；破坏性配置或数据迁移升级 MAJOR，向后兼容功能升级 MINOR，缺陷修复升级 PATCH。
 - `latest.json` 由 `publish-updater-manifest` 任务汇总各平台签名后生成，`notes` 取自 Release 正文的「更新内容」段落（发布前校验非空）；客户端只接受匹配 `pubkey` 的签名资产，禁止关闭签名校验。
+- 公开分发仓库的 GitHub `latest.json` 资产地址指向 `wzy-777/GitNote-Releases/releases/download/{tag}/...`；Gitee 清单由 `publish-gitee-release.mjs` 按同名附件重写下载地址并保持签名不变。客户端更新检查默认 GitHub 优先，超时/失败回退 Gitee；下载失败时切换另一镜像重试同版本。
+- 源码仓库设为私有后，旧版本客户端仍指向旧 GitHub 地址会无法继续自动更新：应先在旧客户端可访问时发布一个带有新分发仓库地址的版本，再切换源码仓库可见性。
 - 发布失败时 Draft Release 保持草稿，修复后可重新运行同一标签；不得删除并复用不同版本的标签。
 - 若标签被删除后重新推送（retag），GitHub 会把原 Draft Release 的 `tag_name` 改写为 `untagged-<hash>`，导致按标签查不到；工作流会自动按 `name` 找回同名孤立草稿并修复 `tag_name`，但同名孤立草稿多于一个时会中止并要求人工清理。
 - 发现严重问题时，先将 Release 标记为 pre-release 或撤回资产，再发布修复版本。不要重写已经公开的标签或签名资产。
@@ -60,8 +70,8 @@ GitHub 提供的 macOS DMG 仅面向 Apple Silicon（Apple 芯片）Mac，且未
 
 - `pnpm release:check <tag>`：校验标签与三处版本一致。
 - `pnpm build`、`pnpm test`、`pnpm lint`、`cargo test` 全部通过后才允许合并发布 PR。
-- 任何 Secret 泄漏、签名失败、资产缺平台或 updater 清单缺失（含 `notes` 更新说明为空），均视为发布失败并阻止公开 Release。
+- 任何 Secret 泄漏、签名失败、资产缺平台、updater 清单缺失（含 `notes` 更新说明为空），或公开分发仓库（GitHub / Gitee）同步失败，均视为发布失败并阻止发布。
 
 ## Android 发布包
 
-GitHub Release 提供 Android `arm64-v8a` universal Release APK 和 AAB。APK 可直接安装，AAB 面向 Google Play 上传。当前 GitHub 自动打包只覆盖 64 位 Android；iOS 需要 Apple 签名与分发账号，不通过本流程自动出包。
+公开分发仓库提供 Android `arm64-v8a` universal Release APK 和 AAB（`GitNote-v<version>-android-arm64.apk` 及 `.sha256` 校验和）。APK 可直接安装，AAB 面向 Google Play 上传。当前自动打包只覆盖 64 位 Android；iOS 需要 Apple 签名与分发账号，不通过本流程自动出包。Android 端优先读取 GitHub 分发仓库最新 Release，接口失败回退 Gitee 发行版及附件列表。

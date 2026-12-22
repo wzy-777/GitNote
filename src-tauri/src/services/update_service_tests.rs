@@ -1,25 +1,44 @@
 use super::*;
 
 const APK_URL: &str =
-    "https://github.com/wzy-777/GitNote/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk";
+    "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk";
+const GITEE_APK_URL: &str =
+    "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk";
+const GITEE_ATTACH_API_URL: &str =
+    "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/releases/42/attach_files/7/download";
 
 #[test]
 fn allows_only_official_release_apk_urls() {
     assert!(apk_download_url_allowed(APK_URL));
+    assert!(apk_download_url_allowed(GITEE_APK_URL));
+    assert!(apk_download_url_allowed(GITEE_ATTACH_API_URL));
+    assert!(apk_download_url_allowed(
+        "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/attach_files/7/download"
+    ));
+    assert!(apk_download_url_allowed(
+        "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/download/v0.26.2/file.apk?token=x"
+    ));
     assert!(!apk_download_url_allowed(
         "https://evil.example.com/GitNote-v0.26.2-android-arm64.apk"
     ));
     assert!(!apk_download_url_allowed(
-        "https://github.com/wzy-777/GitNote/releases/download/v0.26.2/GitNote.exe"
+        "https://github.com/wzy-777/GitNote/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk"
     ));
     assert!(!apk_download_url_allowed(
-        "http://github.com/wzy-777/GitNote/releases/download/v0.26.2/x.apk"
+        "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.26.2/GitNote.exe"
+    ));
+    assert!(!apk_download_url_allowed(
+        "http://github.com/wzy-777/GitNote-Releases/releases/download/v0.26.2/x.apk"
+    ));
+    assert!(!apk_download_url_allowed(
+        "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/other/x.apk"
     ));
 }
 
 #[test]
 fn allows_only_official_sha256_urls() {
     assert!(sha256_url_allowed(&format!("{APK_URL}.sha256")));
+    assert!(sha256_url_allowed(&format!("{GITEE_APK_URL}.sha256")));
     assert!(!sha256_url_allowed(APK_URL));
     assert!(!sha256_url_allowed(
         "https://github.com/other/repo/releases/download/v1/x.apk.sha256"

@@ -199,6 +199,7 @@ pub fn run() {
             commands::update::download_update,
             commands::update::cancel_update_download,
             commands::update::install_update,
+            commands::update_source::check_desktop_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building GitNote")

@@ -245,7 +245,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          download_url="https://github.com/$REPO/releases/download/$TAG"
+          download_url="https://github.com/wzy-777/GitNote-Releases/releases/download/$TAG"
           gh release download "$TAG" --repo "$REPO" --pattern '*.sig' --clobber
           # 更新说明随清单一起下发：客户端只靠 updater 就能拿到内容，不再二次请求 GitHub API。
           # 草稿 Release 按 tag 查会 404（/releases/tags/{tag} 只返回已发布版本），必须用 ID 读取正文。
@@ -352,3 +352,75 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         run: gh api --method PATCH "repos/${{ github.repository }}/releases/$RELEASE_ID" -F draft=false >/dev/null
+
+  publish-distribution:
+    needs: [create-release, publish-release]
+    runs-on: ubuntu-22.04
+    env:
+      SOURCE_REPO: ${{ github.repository }}
+      DIST_GITHUB_REPO: wzy-777/GitNote-Releases
+      DIST_GITEE_OWNER: Zhiyuan_WZY
+      DIST_GITEE_REPO: GitNote-Releases
+      TAG: ${{ needs.create-release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.create-release.outputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download published source release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist-assets
+          gh release download "$TAG" --repo "$SOURCE_REPO" --dir dist-assets --clobber
+          gh api "repos/$SOURCE_REPO/releases/$RELEASE_ID" --jq '.body // ""' > release-body.md
+          test -s dist-assets/latest.json
+          ls -la dist-assets
+      - name: Publish GitHub distribution release
+        env:
+          GH_TOKEN: ${{ secrets.DIST_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::DIST_GITHUB_TOKEN 未配置（需要 GitNote-Releases 仓库 Contents 写权限）"
+            exit 1
+          fi
+          REPO="$DIST_GITHUB_REPO" node scripts/resolve-release.mjs "$TAG" "$(cat release-body.md)"
+          gh release upload "$TAG" dist-assets/* --repo "$DIST_GITHUB_REPO" --clobber
+          gh release edit "$TAG" --repo "$DIST_GITHUB_REPO" --draft=false
+          gh release view "$TAG" --repo "$DIST_GITHUB_REPO" --json isDraft --jq '.isDraft' | grep -qx false
+      - name: Verify GitHub distribution manifest
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 30 \
+            "https://github.com/$DIST_GITHUB_REPO/releases/latest/download/latest.json" \
+            -o dist-latest.json
+          python3 - "$TAG" <<'PY'
+          import json, sys
+          tag = sys.argv[1]
+          expected = tag[1:] if tag.startswith("v") else tag
+          with open("dist-latest.json", encoding="utf-8") as f:
+              data = json.load(f)
+          if data.get("version") != expected:
+              print(f"::error::GitHub 分发 latest.json version {data.get('version')!r} != {expected}")
+              sys.exit(1)
+          urls = [entry.get("url", "") for entry in data.get("platforms", {}).values()]
+          if not urls or any("/wzy-777/GitNote-Releases/releases/download/" not in url for url in urls):
+              print("::error::GitHub 分发 latest.json 的资产地址未指向 GitNote-Releases")
+              sys.exit(1)
+          print(f"GitHub 分发清单校验通过: version={expected}，平台 {len(urls)} 个")
+          PY
+      - name: Publish Gitee distribution release and manifest
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITEE_TOKEN:-}" ]; then
+            echo "::error::GITEE_TOKEN 未配置（需要 Gitee GitNote-Releases 仓库与发行版写权限）"
+            exit 1
+          fi
+          node scripts/publish-gitee-release.mjs --tag "$TAG" --assets dist-assets --body release-body.md

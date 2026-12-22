@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wzy-777/GitNote/releases/latest"><img src="https://img.shields.io/github/v/release/wzy-777/GitNote?label=release&logo=github" alt="Latest release" /></a>
+  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/github/v/release/wzy-777/GitNote-Releases?label=release&logo=github" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/wzy-777/GitNote?color=2563EB&label=license" alt="MIT License" /></a>
-  <a href="https://github.com/wzy-777/GitNote/releases/latest"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-2563EB" alt="Supported platforms" /></a>
+  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-2563EB" alt="Supported platforms" /></a>
   <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/built%20with-Tauri%202-FFC131" alt="Built with Tauri 2" /></a>
 </p>
 
@@ -123,7 +123,7 @@ The same notes and the same file format. The mobile shell uses single-column nav
 ## Download
 
 <p align="center">
-  <a href="https://github.com/wzy-777/GitNote/releases/latest"><img src="https://img.shields.io/badge/Download-GitNote-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest release" /></a>
+  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/badge/Download-GitNote-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest release" /></a>
 </p>
 
 | Platform | Recommended package |
@@ -132,6 +132,8 @@ The same notes and the same file format. The mobile shell uses single-column nav
 | Windows | `.msi` or `.exe` |
 | Linux | `.AppImage`, `.deb`, or `.rpm` |
 | Android | `arm64-v8a` `.apk` |
+
+If GitHub is unreachable, use the [Gitee mirror](https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases); in-app updates fall back to it automatically.
 
 Desktop packages are not yet Apple-notarized or Windows code-signed, so the first launch may require manual approval. The app includes a signature-checked auto-updater; you can also check manually from **Settings → Software Updates**.
 
