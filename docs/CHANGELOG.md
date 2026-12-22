@@ -1,5 +1,25 @@
 # 更新日志
 
+## v0.1.2 — 2026-12-23
+
+### 变更
+
+- **独立公开分发仓库与 Gitee 镜像**：更新资产改由公开分发仓库 `wzy-777/GitNote-Releases`（GitHub）与 `Zhiyuan_WZY/GitNote-Releases`（Gitee）承载，源码仓库可保持私有；桌面端与 Android 端检查更新/下载失败时自动在 GitHub 与 Gitee 之间回退，签名与 SHA-256 校验不变。
+- **frontmatter 解析与软渲染折叠**：Markdown 软渲染折叠前置 frontmatter，仅显示 `title` / `tags` / `aliases` 摘要，点击进入源码编辑，不再把 YAML 当正文或标题；Rust 新增 `wiki_frontmatter` 用 `serde_yaml` 一次解析顶层 `title` / `aliases` / `tags`（非法 YAML 视为缺失 `tags`），搜索、Wiki 索引与标题提取统一复用。历史 Markdown 无 `tags` 字段时仍回退正文 `#tag`，但先屏蔽 frontmatter、代码、URL 与链接并按 Unicode 边界识别。
+- **预览双链与富文本语义**：Markdown 预览新增 `remarkWikiLinks`，把正文 `[[目标#标题|显示]]` 转为真实 `wiki:` 链接并跳过行内代码、围栏代码块、公式、已有链接 / 图片与 `![[嵌入]]`（嵌入保持字面文本）；富文本 `plain_text` 不再在相邻文本节点间插入换行，标题 / 链接匹配更准确；未链接提及转换写入 `wikiLink` mark，新增 `markSync` 在文本编辑后同步 `tag` / `wikiLink` mark 属性。
+- **标签全局治理与多选筛选**：标签索引支持加载 / 错误 / 重试态与搜索无结果提示；新增「管理标签」可重命名 / 合并 / 删除标签，执行前展示受影响笔记数并确认，读取受影响笔记后经 `batch_update_notes` 批量写回，失败回滚并回显原因。标签索引新增多选筛选（全部满足 / 任一满足 / 未标记）、结果计数与清空筛选。
+- **搜索增强**：`search_notes` 支持 `tag:xxx` 语法与 `kind` / `directory` / `tags` 结构化过滤，先过滤再截断（最多 30 条）；`SearchResult` 返回 `tags` 供前端 facet；搜索不再把 frontmatter 作为正文命中；命令面板筛选条新增标签范围，并注册「打开标签索引」与各标签快速打开命令。
+- **双链面板与链接健康**：面板内跳转后自动关闭；出链按 target + heading 去重保留；反链上下文可点击定位；索引 / 提及加载、错误与重试态完整；未链接提及支持筛选、单篇来源最多 100 条并提示截断；新增可展开「链接健康」诊断，列出未解析双链、重复标题与孤立笔记并可点击跳转。
+- **重命名 / 移动重写引用**：新增 `wiki_rewrite_references` 命令；重命名或移动笔记后自动重写全库指向旧名的双链（覆盖旧文件名、frontmatter `title` / `aliases` 与富文本 H1），保留 `#标题`、`|显示文本` 与表格转义；成功提示更新处数，失败提示「笔记已改名，但更新双链引用失败」及原因。
+- **frontmatter 安全写入与空 tags 约定**：Markdown 标签 / 别名写回改用 YAML Document，尽量保留注释与其他字段；非法 YAML 不静默写入并返回错误，标签窗口与别名编辑失败有明确提示；新建、导入（Markdown / Word / PDF）、MCP 显式写入与快速捕捉的 Markdown 补空 `tags: []`，避免新内容落入历史正文标签回退。Markdown ↔ 富文本转换损失提示修正：双链保留不列为损失，frontmatter 仅在 `tags` 之外仍有字段时提示。
+- **新增 Rust 模块与命令**：`services/wiki_frontmatter.rs`、`services/wiki_refactor_service.rs`、`services/note_batch_service.rs`；命令 `wiki_rewrite_references`、`batch_update_notes`（均走 `RepoWriteGuard`）。同步更新 PRD、架构与路线图文档。
+
+### 跨端影响
+
+- **Desktop Impact**：标签索引新增全局治理入口、多选筛选与错误 / 空态；搜索筛选条新增标签范围，命令面板新增标签相关命令；双链面板新增链接健康诊断与完整加载 / 错误态；重命名 / 移动对话框成功后自动重写引用并提示；编辑器工具栏标签窗口失败提示与富文本标签跳转保持可用；软件更新改由公开分发仓库提供（GitHub 优先，超时/失败回退 Gitee，下载失败切换镜像重试），签名与 SHA-256 校验不变；桌面三栏布局与更新弹窗流程不变。
+- **Mobile Impact**：共享的标签治理 / 筛选、搜索过滤、双链面板与重命名重写行为在移动端同步生效；富文本标签点击通过平台中立回调回到标签列表；窄屏工具栏把后退 / 前进收进「更多」菜单并提升工具栏关键触控目标到 44px，双链底部弹层让出系统导航栏安全区；Android 更新接口 GitHub 失败时回退 Gitee 发行版及附件列表，APK 下载白名单同步支持公开分发仓库；移动单栏壳与桌面三栏交互不互相泄漏。
+- **验证门禁**：`pnpm build && pnpm test && pnpm lint` 已通过；`cargo test`（CI）与 E2E 见发布流水线。
+
 ## v0.1.1 — 2026-12-19
 
 ### 变更
