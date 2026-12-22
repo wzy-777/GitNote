@@ -8,6 +8,7 @@ use crate::domain::error::{AppError, AppErrorDto};
 
 /// 弹出系统保存对话框；用户取消时返回 `None`（不视为错误）。
 /// 诊断包与指标导出共用，保证「用户主动选择位置」这一行为在两端一致。
+#[allow(dead_code)]
 pub(crate) async fn choose_destination(
     app: AppHandle,
     file_name: String,

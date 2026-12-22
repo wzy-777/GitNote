@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { messageOf } from "@/api";
+import { messageOf, noteApi } from "@/api";
 import { Button } from "@/components/atoms/Button";
 import { Modal } from "@/components/molecules/Modal";
 import { useMoveNoteMutation } from "@/queries/note.queries";
 import { getDirectoryPath } from "@/features/file-tree/utils/path";
+import { useWikiRenameRefs } from "@/features/wiki/hooks/useWikiRenameRefs";
+import { computeRenameRefs } from "@/features/wiki/utils/renameRefs";
+import { useToastStore } from "@/stores/toast.store";
 import { noteDisplayName } from "../utils/displayName";
 import { joinNotePath, normalizeNotePath } from "../utils/path";
 import { noteKindOfPath } from "../utils/noteKind";
@@ -16,6 +19,7 @@ interface Props { rootLabel: string; path: string | null; onClose: () => void; o
 export function RenameNoteDialog({ rootLabel, path, onClose, onRenamed }: Props) {
   const { t } = useTranslation();
   const move = useMoveNoteMutation();
+  const rewriteRefs = useWikiRenameRefs();
   const [name, setName] = useState(path ? noteDisplayName(path.split("/").at(-1) ?? path) : "");
   const [error, setError] = useState<string | null>(null);
   const kind = path ? noteKindOfPath(path) : "markdown";
@@ -32,7 +36,24 @@ export function RenameNoteDialog({ rootLabel, path, onClose, onRenamed }: Props)
       setError(messageOf(err));
       return;
     }
-    move.mutate({ from: path as string, to: result.to as string }, { onSuccess: () => { onRenamed(result.to as string); onClose(); } });
+    const nextPath = result.to as string;
+    const plan = await renameRefPlan(path as string, kind, nextPath);
+    try {
+      await move.mutateAsync({ from: path as string, to: nextPath });
+    } catch (err) {
+      setError(messageOf(err));
+      return;
+    }
+    if (plan && plan.oldNames.length > 0) {
+      try {
+        const count = await rewriteRefs.mutateAsync(plan);
+        if (count > 0) useToastStore.getState().push(t("wiki.refsUpdated", { count }), "success");
+      } catch (rewriteError) {
+        useToastStore.getState().push(t("wiki.refsRewriteFailed", { message: messageOf(rewriteError) }), "error");
+      }
+    }
+    onRenamed(nextPath);
+    onClose();
   }
 
   return <Modal open={path !== null} title={t("note.renameTitle")} onClose={move.isPending ? () => undefined : onClose}>
@@ -57,4 +78,25 @@ function buildRenameTarget(path: string | null, name: string, kind: "markdown" |
   if (!path || !name.trim() || name.includes("/")) return { to: null, error: true };
   const fileName = normalizeNotePath(name, kind);
   return fileName ? { to: joinNotePath(getDirectoryPath(path), fileName), error: false } : { to: null, error: true };
+}
+
+async function renameRefPlan(path: string, kind: "markdown" | "richText", nextPath: string) {
+  const newStem = (nextPath.split("/").at(-1) ?? nextPath).replace(/\.(md|gitnote)$/i, "");
+  const draft = await readDraft(path);
+  return computeRenameRefs({
+    oldPath: path,
+    draft,
+    kind,
+    newPath: nextPath,
+    newTitle: newStem,
+    preferStem: true,
+  });
+}
+
+async function readDraft(path: string): Promise<string> {
+  try {
+    return (await noteApi.read(path)).content;
+  } catch {
+    return "";
+  }
 }

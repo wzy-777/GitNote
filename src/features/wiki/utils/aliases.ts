@@ -1,4 +1,4 @@
-import { parse, stringify } from "yaml";
+import { parse, parseDocument } from "yaml";
 
 interface MarkdownParts {
   frontmatter: string | null;
@@ -6,9 +6,9 @@ interface MarkdownParts {
   eol: "\n" | "\r\n";
 }
 
-/** 拆分 Markdown frontmatter 与正文；无 frontmatter 时 frontmatter 为 null。 */
+/** 拆分 Markdown frontmatter 与正文；支持 BOM、闭合行尾空白与 CRLF。 */
 export function splitMarkdownFrontmatter(markdown: string): MarkdownParts {
-  const opening = /^---(\r\n|\n)/.exec(markdown);
+  const opening = /^(?:\uFEFF)?---(\r\n|\n)/.exec(markdown);
   if (!opening) return { frontmatter: null, body: markdown, eol: detectEol(markdown) };
   const eol: "\n" | "\r\n" = opening[1] === "\r\n" ? "\r\n" : "\n";
   const contentStart = opening[0].length;
@@ -16,7 +16,7 @@ export function splitMarkdownFrontmatter(markdown: string): MarkdownParts {
   while (lineStart <= markdown.length) {
     const lineEnd = markdown.indexOf(eol, lineStart);
     const line = lineEnd === -1 ? markdown.slice(lineStart) : markdown.slice(lineStart, lineEnd);
-    if (line === "---") {
+    if (line.trim() === "---") {
       const body = lineEnd === -1 ? "" : markdown.slice(lineEnd + eol.length);
       return { frontmatter: markdown.slice(contentStart, lineStart), body, eol };
     }
@@ -54,17 +54,20 @@ export function parseMarkdownAliases(markdown: string): string[] {
     .filter(Boolean);
 }
 
-/** 写入标准 aliases frontmatter；空数组时移除该字段，正文保持不变。 */
+/** 写入标准 aliases frontmatter；保留注释/其它字段；非法 YAML 保持原文不变。 */
 export function writeMarkdownAliases(markdown: string, aliases: string[]): string {
   const { frontmatter, body, eol } = splitMarkdownFrontmatter(markdown);
-  const { data, valid } = frontmatterData(frontmatter);
-  if (frontmatter !== null && !valid) return markdown;
+  const data = frontmatterData(frontmatter);
+  if (frontmatter !== null && !data.valid) return markdown;
+  const doc = parseDocument(frontmatter ?? "");
+  if (doc.errors.length > 0) return markdown;
+  if (doc.contents === null) doc.contents = doc.createNode({}) as unknown as typeof doc.contents;
   const normalized = [...new Set(aliases.map((alias) => alias.trim()).filter(Boolean))];
-  if (normalized.length > 0) data.aliases = normalized;
-  else delete data.aliases;
-  const yaml = stringify(data).replace(/\n/g, eol).trimEnd();
-  if (!yaml) return body.replace(/^(?:\r?\n)/, "");
-  return `---${eol}${yaml}${eol}---${eol}${eol}${body.replace(/^(?:\r?\n)/, "")}`;
+  if (normalized.length > 0) doc.set("aliases", normalized);
+  else doc.delete("aliases");
+  const rendered = doc.toString({ lineWidth: 0 }).replace(/\n/g, eol).trim();
+  if (!rendered) return body.replace(/^(?:\r?\n)/, "");
+  return `---${eol}${rendered}${eol}---${eol}${eol}${body.replace(/^(?:\r?\n)/, "")}`;
 }
 
 export function addMarkdownAlias(markdown: string, alias: string): string {

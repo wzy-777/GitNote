@@ -18,6 +18,7 @@ pub fn to_slash(path: &Path) -> String {
 
 /// 仓库相对路径的统一字符串表示：始终使用 `/` 分隔，与 Space URI 契约一致。
 /// 只用于 DTO、索引键与清单，不用于文件系统打开。
+#[allow(dead_code)]
 pub fn rel_string(path: &Path) -> String {
     to_slash(path)
 }

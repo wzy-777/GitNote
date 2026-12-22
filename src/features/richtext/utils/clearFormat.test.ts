@@ -40,4 +40,28 @@ describe("CLEAR_FORMAT_COMMAND", () => {
     expect(editor.getJSON()).toMatchObject({ content: [{ type: "paragraph" }, { type: "paragraph" }] });
     editor.destroy();
   });
+
+  it("保留标签、双链语义 mark，只清除格式 mark", () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: createRichTextExtensions(null),
+      content: {
+        type: "doc",
+        content: [{
+          type: "paragraph",
+          content: [
+            { type: "text", text: "#工作", marks: [{ type: "tag", attrs: { tag: "工作" } }, { type: "bold" }] },
+            { type: "text", text: " [[A]]", marks: [{ type: "wikiLink", attrs: { target: "A", alias: null } }, { type: "bold" }] },
+          ],
+        }],
+      },
+    });
+    editor.chain().focus().selectAll().run();
+    CLEAR_FORMAT_COMMAND.run(editor);
+    const marks = blockAndMarks(editor).marks;
+    expect(marks).toContain("tag");
+    expect(marks).toContain("wikiLink");
+    expect(marks).not.toContain("bold");
+    editor.destroy();
+  });
 });

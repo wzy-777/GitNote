@@ -1,7 +1,6 @@
 use serde_json::json;
 
 use super::*;
-use crate::domain::note::NoteKind;
 
 fn tmp() -> tempfile::TempDir {
     tempfile::tempdir().unwrap()
@@ -27,7 +26,7 @@ fn create_read_list_and_update_roundtrip() {
     assert!(created.structured["revision"].as_str().unwrap().len() == 64);
 
     let read = execute(root, "read_note", &json!({ "path": "daily/demo.md" })).unwrap();
-    assert_eq!(read.text, "# Demo\n\nhello");
+    assert_eq!(read.text, "---\ntags: []\n---\n\n# Demo\n\nhello");
     assert_eq!(read.structured["title"], "demo");
     let revision = read.structured["revision"].as_str().unwrap().to_string();
 
@@ -87,7 +86,10 @@ fn append_and_patch_work_and_report_ambiguous_match() {
         &json!({ "path": "a.md", "content": "gamma" }),
     )
     .unwrap();
-    assert_eq!(appended.structured["bytes"], "alpha\nbeta\ngamma".len());
+    assert_eq!(
+        appended.structured["bytes"],
+        "---\ntags: []\n---\n\nalpha\nbeta\ngamma".len()
+    );
 
     let patched = execute(
         root,
@@ -100,7 +102,7 @@ fn append_and_patch_work_and_report_ambiguous_match() {
         execute(root, "read_note", &json!({ "path": "a.md" }))
             .unwrap()
             .text,
-        "alpha\nBETA\ngamma"
+        "---\ntags: []\n---\n\nalpha\nBETA\ngamma"
     );
 
     let ambiguous = execute(

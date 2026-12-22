@@ -68,7 +68,6 @@ fn rel_path(root: &Path, path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
     use std::fs::{create_dir_all, File};
 
     #[test]

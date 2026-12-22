@@ -1,7 +1,7 @@
 # AGENTS.md — GitNote 项目协作指南
 
 > 本文件是所有 AI Agent / 开发者在本仓库工作的**首要约束**。
-> 详细规范见 `docs/` 三份活文档，冲突时以更具体的文档为准。
+> 详细规范见 `docs/` 四份活文档，冲突时以更具体的文档为准。
 
 ## 项目概述
 
@@ -48,7 +48,7 @@ cargo test            # Rust 单测（在 src-tauri/ 下执行）
 View → Hooks/Queries → api/ → IPC → commands → services → repositories → domain
 ```
 
-- 前端组件**禁止**直接 `invoke()`，唯一跨边界点是 `src/api/`（ESLint 已强制）。
+- 前端组件**禁止**直接 `invoke()`；Tauri IPC 只允许出现在 `src/api/` 与 `src/platform/`（ESLint 已强制）。
 - `components/`（通用组件）不得 import `features/`。
 - Rust `domain/` 零外部依赖；Service 只依赖 `GitBackend` trait，不依赖 `git2` 具体类型。
 
@@ -75,7 +75,7 @@ View → Hooks/Queries → api/ → IPC → commands → services → repositori
 ### 错误处理
 
 - Rust Command 一律返回 `Result<T, AppErrorDto>`；原始 `git2::Error`/IO 错误在 Repository 边界转换，**不泄漏到前端**。
-- 错误码规范：`<域>_<序号>`（NOTE_1xxx / AUTH_2xxx / REPO_3xxx / SYNC_4xxx / IO_5xxx / TASK_8xxx），定义在 `domain/error.rs`。
+- 错误码规范：`<域>_<序号>`，定义在 `domain/error.rs`；完整域列表以该文件的映射表为准（当前含 NOTE / AUTH / REPO / SYNC / IO / GIT / AI / MCP / SPACE / UPDATE / WIKI / CAPTURE）。
 - 前端只在 `api/client.ts` 统一反序列化错误；组件只处理需要 UI 特化响应的错误。
 
 ## 测试义务
@@ -86,7 +86,7 @@ View → Hooks/Queries → api/ → IPC → commands → services → repositori
 
 ## 安全红线
 
-- GitHub Token / AI API Key：桌面端为 AES-256-GCM 加密文件落盘（密钥 `auth.key` 与密文 `auth.token` 同存 app_config_dir，0600 权限），移动端走系统钥匙串（iOS Keychain / Android Keystore，`keyring` 插件）；前端永远拿不到明文，绝不提交。
+- GitHub Token / AI API Key：桌面端为 AES-256-GCM 加密文件落盘（共享密钥 `auth.key` 与按平台存放的密文 `auth.<平台>.token` 同存 app_config_dir，0600 权限；旧版 `auth.token` 仅作兼容读取），移动端走系统钥匙串（iOS Keychain / Android Keystore，`keyring` 插件）；前端永远拿不到明文，绝不提交。
 - MCP 访问 Token：只存平台安全存储（桌面 `mcp.key` / `mcp.cred`，0600），`gitnote.json` 仅存开关与端口；设置页只在首次生成/轮换时一次性展示，`mcp_status` 永不返回明文。MCP 默认关闭、仅监听 `127.0.0.1`，禁止绑定 `0.0.0.0` 或暴露到局域网/公网。
 - Markdown 渲染必须 sanitize（防 XSS）。
 - 禁止提交：密钥、构建产物、`node_modules/`、本地笔记仓库数据目录（`local-repos/`）。

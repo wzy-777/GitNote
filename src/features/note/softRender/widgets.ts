@@ -2,3 +2,4 @@ export { BulletWidget, CheckboxWidget, FootnoteDefWidget, FootnoteRefWidget, Ima
 export { CodeBlockWidget, HrWidget, MathWidget, MermaidWidget } from "./widgets/block";
 export { CodeBlockEditHeaderWidget, CodeBlockEditScrollbarWidget } from "./widgets/codeBlockEdit";
 export { TableWidget } from "./widgets/tableWidget";
+export { FrontmatterWidget } from "./widgets/frontmatter";

@@ -6,6 +6,7 @@ use crate::domain::note::{NoteContent, NoteKind, NoteMeta};
 use crate::domain::rich_text;
 use crate::domain::sync::TreeNode;
 use crate::repositories::{file_storage, file_tree, note_files};
+use crate::services::wiki_frontmatter;
 use crate::services::note_content;
 
 /// 空 tags frontmatter 是 Markdown 标签的权威来源：没有该字段的历史笔记才回退正文 #tag。
@@ -56,7 +57,8 @@ pub fn import_note(
     content: &str,
 ) -> Result<NoteMeta, AppError> {
     let rel = note_files::unique_note_path(repo_path, dir, file_name)?;
-    note_content::write_text(repo_path, &rel, content)?;
+    let content = wiki_frontmatter::ensure_empty_tags_frontmatter(content);
+    note_content::write_text(repo_path, &rel, &content)?;
     to_meta(repo_path, &repo_path.join(&rel))
 }
 
@@ -289,7 +291,7 @@ mod tests {
         assert_eq!(meta.title, "README");
         assert_eq!(
             read_note(root, "README.md").unwrap().content,
-            "# 导入\n正文"
+            "---\ntags: []\n---\n\n# 导入\n正文"
         );
         // 重名自动加序号
         let second = import_note(root, "", "README.md", "other").unwrap();

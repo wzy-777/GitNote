@@ -14,6 +14,7 @@ pub struct SpaceResourceRef {
     pub kind: ResourceKind,
 }
 
+#[allow(dead_code)]
 #[derive(Deserialize)]
 struct Fixture {
     name: String,
@@ -111,6 +112,7 @@ pub fn parse_space_resource_uri(uri: &str) -> Option<SpaceResourceRef> {
     })
 }
 
+#[allow(dead_code)]
 pub fn build_space_resource_uri(resource: &SpaceResourceRef) -> Option<String> {
     if !valid_space_id(&resource.space_id) || resource.path.is_empty() {
         return None;

@@ -1,6 +1,7 @@
 import { Mark, markInputRule, mergeAttributes } from "@tiptap/core";
 import { parseWikiLink } from "../utils/wikiLink";
 import { registerWikiLinkMarkdown } from "../utils/markdownMarks";
+import { markSyncPlugin } from "./markSync";
 
 /** `[[目标]]` / `[[目标|别名]]` 双链 mark：文本保留方括号原文（供 Rust 索引提取），
  * 视觉高亮并携带 data-wiki-target 供点击跳转。
@@ -53,5 +54,8 @@ export const WikiLink = Mark.create({
         },
       }),
     ];
+  },
+  addProseMirrorPlugins() {
+    return [markSyncPlugin("wikiLink")];
   },
 });

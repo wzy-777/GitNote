@@ -38,16 +38,27 @@ describe("getActiveHeadingCommand", () => {
 });
 
 describe("CLEAR_FORMAT_COMMAND", () => {
-  it("清掉行内 mark 与块级类型（工具栏与右键菜单共用同一条命令）", () => {
+  it("清掉格式类 mark 与块级类型，同时保留标签/双链/链接语义 mark", () => {
     const run = vi.fn();
-    const clearNodes = vi.fn(() => ({ run }));
-    const unsetAllMarks = vi.fn(() => ({ clearNodes }));
-    const editor = { chain: vi.fn(() => ({ focus: () => ({ unsetAllMarks }) })) } as unknown as Editor;
+    const dispatch = vi.fn();
+    const bold = { name: "bold" };
+    const tag = { name: "tag" };
+    const tr = { removeMark: vi.fn(() => tr) };
+    const editor = {
+      state: {
+        selection: { from: 0, to: 5, empty: false, $from: { marks: () => [] } },
+        schema: { marks: { bold, tag } },
+        tr,
+      },
+      view: { dispatch },
+      chain: vi.fn(() => ({ focus: () => ({ clearNodes: () => ({ run }) }) })),
+    } as unknown as Editor;
 
     CLEAR_FORMAT_COMMAND.run(editor);
 
-    expect(unsetAllMarks).toHaveBeenCalled();
-    expect(clearNodes).toHaveBeenCalled();
+    expect(tr.removeMark).toHaveBeenCalledWith(0, 5, bold);
+    expect(tr.removeMark).not.toHaveBeenCalledWith(0, 5, tag);
+    expect(dispatch).toHaveBeenCalledWith(tr);
     expect(run).toHaveBeenCalled();
   });
 });

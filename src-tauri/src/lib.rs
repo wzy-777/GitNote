@@ -140,6 +140,8 @@ pub fn run() {
             commands::note::wiki::wiki_index,
             commands::note::wiki::wiki_unlinked_mentions,
             commands::note::wiki::wiki_convert_mentions,
+            commands::note::wiki_refactor::wiki_rewrite_references,
+            commands::note::batch_update::batch_update_notes,
             commands::git::commit::git_commit,
             commands::git::pull::git_pull,
             commands::git::push::git_push,

@@ -77,9 +77,11 @@ export interface NoteEditorContentProps {
   navigationNonce?: number | undefined;
   markdownCursor?: EditorPosition | undefined;
   noteNavigation?: ReturnType<typeof useNoteNavigationHistory> | undefined;
+  /** 点击富文本 tag 的平台中立回调（移动端由壳接管跳转）。 */
+  onOpenTag?: ((tag: string) => void) | undefined;
 }
 
-export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, onMove, onOpenNote, createdPath, mode, compact, setMode, setOutlineOpen, outlineOpen, surfaceProps, previewMenu, noteTheme, richTextDialog, onRequestConvertToRichText, onConfirmConvertToRichText, onCancelConvertToRichText, onConvertToMarkdown, onExportMarkdown, flush, saving, dirty, saveError, saveErrorCode, wiki, ai, suggest, askAiOpen, closeAskAi, insertAnswer, pdf, linkOverlay, markdownLinkInput, navigationTarget, navigationNonce, markdownCursor, noteNavigation }: NoteEditorContentProps) {
+export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, onMove, onOpenNote, createdPath, mode, compact, setMode, setOutlineOpen, outlineOpen, surfaceProps, previewMenu, noteTheme, richTextDialog, onRequestConvertToRichText, onConfirmConvertToRichText, onCancelConvertToRichText, onConvertToMarkdown, onExportMarkdown, flush, saving, dirty, saveError, saveErrorCode, wiki, ai, suggest, askAiOpen, closeAskAi, insertAnswer, pdf, linkOverlay, markdownLinkInput, navigationTarget, navigationNonce, markdownCursor, noteNavigation, onOpenTag }: NoteEditorContentProps) {
   const richText = kind === "richText";
   const focusMode = useUiStore((state) => state.focusMode);
   const typewriterMode = useUiStore((state) => state.typewriterMode);
@@ -110,7 +112,7 @@ export function NoteEditorContent({ notePath, repoPath, kind, draft, onChange, o
   return <div className="flex h-full min-h-0 flex-col bg-bg-primary">
     <EditorToolbar path={notePath} mode={mode} compact={compact} richText={richText} saving={saving} dirty={dirty} saveError={saveError} saveErrorCode={saveErrorCode} onModeChange={setMode} onSave={() => void flush().catch(() => undefined)} onMove={() => onMove(notePath)} onWiki={wiki.openPanel} onTags={() => setTagDialogOpen(true)} onConvertToRichText={onRequestConvertToRichText} onConvertToMarkdown={onConvertToMarkdown} onExportPdf={() => void pdf.request()} onExportMarkdown={onExportMarkdown} onAi={richText ? () => richTextAiTrigger.current?.() : ai.openMenu} isNewNote={notePath === createdPath} draft={draft} onTitleChange={onChange} onFlush={flush} onRenamed={onOpenNote} canGoBack={noteNavigation?.canGoBack ?? false} canGoForward={noteNavigation?.canGoForward ?? false} onGoBack={noteNavigation?.goBack} onGoForward={noteNavigation?.goForward} focusMode={focusMode} onToggleFocus={toggleFocusMode} />
     <ConvertNoteDialog open={richTextDialog.open} losses={richTextDialog.losses} converting={richTextDialog.converting} onCancel={onCancelConvertToRichText} onConfirm={onConfirmConvertToRichText} />
-    <Suspense fallback={<EditorLoading />}>{richText ? <LazyRichTextEditor key={`${repoPath}:${notePath}`} content={draft} onChange={onChange} repoPath={repoPath} onOpenWiki={wiki.handleOpenWiki} notePath={notePath} outlineOpen={outlineOpen} onOutlineToggle={() => setOutlineOpen((o) => !o)} aiTriggerRef={richTextAiTrigger} navigationTarget={navigationTarget} navigationNonce={navigationNonce} focusMode={focusMode} typewriterMode={typewriterMode} onStatsChange={handleRichStatsChange} /> : <MarkdownEditorSurface {...surfaceProps} focusMode={focusMode} />}</Suspense>
+    <Suspense fallback={<EditorLoading />}>{richText ? <LazyRichTextEditor key={`${repoPath}:${notePath}`} content={draft} onChange={onChange} repoPath={repoPath} onOpenWiki={wiki.handleOpenWiki} onOpenTag={onOpenTag} notePath={notePath} outlineOpen={outlineOpen} onOutlineToggle={() => setOutlineOpen((o) => !o)} aiTriggerRef={richTextAiTrigger} navigationTarget={navigationTarget} navigationNonce={navigationNonce} focusMode={focusMode} typewriterMode={typewriterMode} onStatsChange={handleRichStatsChange} /> : <MarkdownEditorSurface {...surfaceProps} focusMode={focusMode} />}</Suspense>
     <NoteEditorStatusBar richText={richText} draft={draft} richStats={richStats} markdownCursor={markdownCursor} />
     <PreviewContextMenu menu={previewMenu} noteTheme={noteTheme} />
     <LinkOverlay request={linkOverlay} />

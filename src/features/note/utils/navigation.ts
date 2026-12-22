@@ -30,10 +30,11 @@ export function findMarkdownHeadingLine(markdown: string, heading: string | null
   return null;
 }
 
-/** 计算导航落点：显式行号优先，其次标题；都找不到返回 null。 */
+/** 计算导航落点：有标题目标时按当前源码重新查找（避免陈旧行号）；仅行号目标时使用 line。 */
 export function markdownNavigationLine(markdown: string, target: NoteNavigationTarget): number | null {
+  if (target.heading) return findMarkdownHeadingLine(markdown, target.heading);
   if (target.line && target.line > 0) return target.line;
-  return findMarkdownHeadingLine(markdown, target.heading);
+  return null;
 }
 
 /** 从引用的多行上下文中提取可在 TipTap 文本节点内匹配的首个非空行。 */

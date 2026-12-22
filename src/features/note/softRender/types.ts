@@ -1,7 +1,8 @@
 export type WidgetKind =
   | "checkbox" | "image" | "hr" | "table" | "bullet" | "number"
   | "footnote-ref" | "footnote-def"
-  | "codeblock" | "codeblock-edit-header" | "codeblock-edit-scrollbar" | "mermaid" | "math";
+  | "codeblock" | "codeblock-edit-header" | "codeblock-edit-scrollbar" | "mermaid" | "math"
+  | "frontmatter";
 
 export interface MarkRange {
   from: number;

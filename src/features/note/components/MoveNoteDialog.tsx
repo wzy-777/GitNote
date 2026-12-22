@@ -9,6 +9,9 @@ import { getNoteFileName, joinNotePath } from "../utils/path";
 import { flushPendingDrafts } from "../utils/draftRegistry";
 import { useTranslation } from "@/i18n";
 import { getDirectoryPath } from "@/features/file-tree/utils/path";
+import { useWikiRenameRefs } from "@/features/wiki/hooks/useWikiRenameRefs";
+import { computeMoveRefs } from "@/features/wiki/utils/renameRefs";
+import { useToastStore } from "@/stores/toast.store";
 import { MoveDirectoryTree } from "./MoveDirectoryTree";
 
 interface MoveNoteDialogProps {
@@ -23,6 +26,7 @@ interface MoveNoteDialogProps {
 export function MoveNoteDialog({ repoPath, rootLabel, path, onClose, onMoved }: MoveNoteDialogProps) {
   const { t } = useTranslation();
   const move = useMoveNoteMutation();
+  const rewriteRefs = useWikiRenameRefs();
   const { data: tree, isLoading } = useNoteTreeQuery(repoPath);
   const directories = collectDirectoryOptions(tree ?? null);
   const [targetDir, setTargetDir] = useState(getDirectoryPath(path ?? ""));
@@ -44,7 +48,23 @@ export function MoveNoteDialog({ repoPath, rootLabel, path, onClose, onMoved }: 
       setFlushError(messageOf(error));
       return;
     }
-    move.mutate({ from: path, to }, { onSuccess: () => { onMoved(to); onClose(); } });
+    try {
+      await move.mutateAsync({ from: path, to });
+    } catch (error) {
+      setFlushError(messageOf(error));
+      return;
+    }
+    const plan = computeMoveRefs(path, to);
+    if (plan.oldNames.length > 0) {
+      try {
+        const count = await rewriteRefs.mutateAsync(plan);
+        if (count > 0) useToastStore.getState().push(t("wiki.refsUpdated", { count }), "success");
+      } catch (error) {
+        useToastStore.getState().push(t("wiki.refsRewriteFailed", { message: messageOf(error) }), "error");
+      }
+    }
+    onMoved(to);
+    onClose();
   }
 
   const mutateMessage = move.isError ? messageOf(move.error) : flushError;

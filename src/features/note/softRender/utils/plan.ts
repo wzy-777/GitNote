@@ -14,6 +14,7 @@ import { planEscape, planImage, planInlineCode, planLink, planMarkedPair, planTa
 import { findAutolinks } from "./autolink";
 import { findMathRanges } from "./math";
 import { planFootnotes } from "./footnotes";
+import { detectFrontmatter } from "./frontmatter";
 
 type NodeHandler = (
   node: SyntaxNode,
@@ -51,12 +52,19 @@ const NODE_HANDLERS: Record<string, NodeHandler> = {
 /** 生成 Markdown 软渲染计划：源码保持原样，仅用 decoration/widget 覆盖显示。 */
 export function planSoftRender(tree: Tree, doc: string, cursor: number, selectionTo?: number): SoftRenderPlan {
   const plan = createEmptyPlan();
-  const codeRanges = collectNodeRanges(tree, ["FencedCode", "CodeBlock", "InlineCode"]);
+  const frontmatter = detectFrontmatter(doc);
+  const frontmatterExpanded = frontmatter
+    ? isActiveRange(frontmatter.from, frontmatter.to, cursor, selectionTo)
+    : false;
+  const hiddenRanges: TextRange[] = [
+    ...collectNodeRanges(tree, ["FencedCode", "CodeBlock", "InlineCode"]),
+    ...(frontmatter ? [{ from: frontmatter.from, to: frontmatter.to }] : []),
+  ];
   const linkRanges = collectNodeRanges(tree, ["Link"]);
-  planWikiLinks(doc, plan, createRangeIndex(codeRanges));
-  planMathAndAutolink(doc, cursor, plan, codeRanges, linkRanges, selectionTo);
+  planWikiLinks(doc, plan, createRangeIndex(hiddenRanges));
+  planMathAndAutolink(doc, cursor, plan, hiddenRanges, linkRanges, selectionTo);
   planFootnotes(doc, plan, {
-    protectedRanges: [...codeRanges, ...plan.wikiRanges, ...plan.mathRanges],
+    protectedRanges: [...hiddenRanges, ...plan.wikiRanges, ...plan.mathRanges],
     imageRanges: collectNodeRanges(tree, ["Image"]),
     escapeRanges: collectNodeRanges(tree, ["Escape"]),
     linkRanges,
@@ -66,8 +74,19 @@ export function planSoftRender(tree: Tree, doc: string, cursor: number, selectio
     ),
   }, cursor, selectionTo);
   const protectedIndex = createRangeIndex([...plan.wikiRanges, ...plan.mathRanges]);
-  walk(tree.topNode, doc, cursor, plan, selectionTo, protectedIndex);
-  planBlankLines(doc, plan, codeRanges);
+  const avoid = frontmatter ? { from: frontmatter.from, to: frontmatter.to } : null;
+  if (frontmatter && frontmatterExpanded) {
+    plan.marks.push({ from: frontmatter.from, to: frontmatter.to, cls: "cm-sr-frontmatter" });
+  } else if (frontmatter) {
+    plan.widgets.push({
+      kind: "frontmatter",
+      from: frontmatter.from,
+      to: frontmatter.to,
+      value: frontmatter.summary,
+    });
+  }
+  walk(tree.topNode, doc, cursor, plan, selectionTo, protectedIndex, avoid);
+  planBlankLines(doc, plan, hiddenRanges);
   return plan;
 }
 
@@ -212,11 +231,14 @@ function walk(
   plan: SoftRenderPlan,
   selectionTo: number | undefined,
   protectedIndex: RangeIndex,
+  avoid: TextRange | null = null,
 ): void {
   if (protectedIndex.contains(node.from, node.to)) return;
+  if (avoid && node.from >= avoid.from && node.to <= avoid.to) return;
+  const overlapsAvoid = Boolean(avoid && node.from < avoid.to && node.to > avoid.from);
   const handler = NODE_HANDLERS[node.name];
-  if (handler) handler(node, doc, cursor, plan, selectionTo);
+  if (handler && !overlapsAvoid) handler(node, doc, cursor, plan, selectionTo);
   for (let child = node.firstChild; child; child = child.nextSibling) {
-    walk(child, doc, cursor, plan, selectionTo, protectedIndex);
+    walk(child, doc, cursor, plan, selectionTo, protectedIndex, avoid);
   }
 }

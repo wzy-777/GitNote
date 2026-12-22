@@ -1,20 +1,41 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NoteTitleField } from "./NoteTitleField";
 
 const mutateAsync = vi.fn().mockResolvedValue(undefined);
+const apiMock = vi.hoisted(() => ({
+  rewriteReferences: vi.fn().mockResolvedValue(0),
+  index: vi.fn().mockResolvedValue([]),
+  read: vi.fn().mockResolvedValue({ path: "", kind: "markdown", content: "" }),
+}));
 
 vi.mock("@/queries/note.queries", () => ({
   useMoveNoteMutation: () => ({ mutateAsync, isPending: false }),
 }));
 
+vi.mock("@/api", () => ({
+  messageOf: (error: unknown) => (error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error)),
+  wikiApi: { rewriteReferences: apiMock.rewriteReferences, index: apiMock.index },
+  noteApi: { read: apiMock.read },
+  isAppError: () => false,
+}));
+
+function renderWithClient(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
 beforeEach(() => {
   mutateAsync.mockReset();
   mutateAsync.mockResolvedValue(undefined);
+  apiMock.rewriteReferences.mockReset();
+  apiMock.rewriteReferences.mockResolvedValue(0);
 });
 
 function renderField(notePath = "旧名字.md") {
-  render(
+  renderWithClient(
     <NoteTitleField notePath={notePath} isNewNote={false} draft="" onChange={vi.fn()} flush={vi.fn().mockResolvedValue(undefined)} onRenamed={vi.fn()} />
   );
   return screen.getByLabelText("笔记标题") as HTMLInputElement;
@@ -25,7 +46,7 @@ describe("NoteTitleField", () => {
     const onChange = vi.fn();
     const flush = vi.fn().mockResolvedValue(undefined);
     const onRenamed = vi.fn();
-    render(
+    renderWithClient(
       <NoteTitleField notePath="未命名.md" isNewNote draft="" onChange={onChange} flush={flush} onRenamed={onRenamed} />
     );
     const input = screen.getByLabelText("笔记标题") as HTMLInputElement;
@@ -73,7 +94,7 @@ describe("NoteTitleField", () => {
       .mockRejectedValueOnce(new Error("目标文件已存在"))
       .mockResolvedValueOnce(undefined);
     const onRenamed = vi.fn();
-    render(
+    renderWithClient(
       <NoteTitleField notePath="旧名字.md" isNewNote={false} draft="" onChange={vi.fn()} flush={vi.fn().mockResolvedValue(undefined)} onRenamed={onRenamed} />
     );
     const input = screen.getByLabelText("笔记标题") as HTMLInputElement;
@@ -93,7 +114,7 @@ describe("NoteTitleField 并发提交", () => {
     let resolveFlush: (() => void) | undefined;
     const flush = vi.fn(() => new Promise<void>((resolve) => { resolveFlush = resolve; }));
     const onChange = vi.fn();
-    render(
+    renderWithClient(
       <NoteTitleField notePath="未命名.md" isNewNote draft="" onChange={onChange} flush={flush} onRenamed={vi.fn()} />
     );
     const input = screen.getByLabelText("笔记标题") as HTMLInputElement;

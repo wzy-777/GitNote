@@ -146,7 +146,7 @@ function ToolbarActions({ mode, compact, richText, focusMode, canGoBack, canGoFo
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-1">
-      {onGoBack || onGoForward ? (
+      {!compact && (onGoBack || onGoForward) ? (
         <div className="flex items-center gap-0.5">
           <IconButton size="sm" icon={ChevronLeft} label={t("note.goBack")} disabled={!canGoBack} onClick={onGoBack} />
           <IconButton size="sm" icon={ChevronRight} label={t("note.goForward")} disabled={!canGoForward} onClick={onGoForward} />
@@ -172,6 +172,7 @@ function ToolbarActions({ mode, compact, richText, focusMode, canGoBack, canGoFo
         onConvert={onConvertToRichText}
         onConvertToMarkdown={onConvertToMarkdown}
         onMove={onMove}
+        {...(compact ? { onGoBack, onGoForward, canGoBack, canGoForward } : {})}
       />
     </div>
   );

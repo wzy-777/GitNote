@@ -68,9 +68,9 @@ describe("richTextJsonToMarkdown", () => {
     expect(roundTripped).toContain("[[项目计划]]");
     expect(roundTripped).toContain("[[A|别名]]");
     expect(readMarkdownTags(roundTripped).tags).toEqual(["bug", "项目/子页"]);
-    // 原文里的 #tag 文本保留为普通文本，但不会因转换再追加一份。
-    expect(roundTripped.match(/#bug/g)).toHaveLength(1);
-    expect(roundTripped.match(/#项目\/子页/g)).toHaveLength(1);
+    // 历史正文里的 #tag 会迁入 frontmatter 标签，正文不再保留第二份文本。
+    expect(roundTripped.match(/#bug/g)).toBeNull();
+    expect(roundTripped.match(/#项目\/子页/g)).toBeNull();
     expect(roundTripped).not.toContain("data-wiki-target");
     expect(roundTripped).not.toContain("data-tag");
     expect(roundTripped).not.toContain("<span");

@@ -29,19 +29,20 @@ describe("detectConversionLosses", () => {
     expect(detectConversionLosses("正文[^1]\n\n[^1]: 脚注内容")).toContain("footnote");
   });
 
-  it("检测双链", () => {
-    expect(detectConversionLosses("见 [[项目计划]] 和 [[A|别名]]")).toContain("wikiLink");
-    expect(detectConversionLosses("没有双链")).not.toContain("wikiLink");
+  it("双链会随转换保留（wikiLink mark），不计入损失", () => {
+    expect(detectConversionLosses("见 [[项目计划]] 和 [[A|别名]]")).not.toContain("wikiLink");
   });
 
-  it("标签会随转换保留，不计入损失", () => {
+  it("标签会随转换保留，不计入损失；仅含 tags 的 frontmatter 不提示丢失", () => {
     expect(detectConversionLosses("#项目 正文 #bug")).toEqual([]);
     expect(detectConversionLosses("# 一级标题\n正文")).toEqual([]);
+    expect(detectConversionLosses("---\ntags: [工作]\n---\n\n正文")).toEqual([]);
+    expect(detectConversionLosses("---\naliases: [计划]\n---\n\n正文")).toContain("frontmatter");
   });
 
   it("多类损失按固定顺序全部列出", () => {
     const md = "---\nt: 1\n---\n> [!note]\n> x\n\n[^1]\n\n[[a]] #b";
-    expect(detectConversionLosses(md)).toEqual(["frontmatter", "callout", "footnote", "wikiLink"]);
+    expect(detectConversionLosses(md)).toEqual(["frontmatter", "callout", "footnote"]);
   });
 
   it("检测原始 HTML 内联样式（字体 / 字号 / 颜色 / 高亮）", () => {

@@ -28,6 +28,8 @@ interface RichTextEditorProps {
   repoPath: string | null;
   /** 点击 `[[双链]]` 时回调目标名（与 Markdown 预览一致） */
   onOpenWiki?: (name: string) => void;
+  /** 点击 `#标签` 时的平台中立回调；缺省打开侧栏标签索引。 */
+  onOpenTag?: ((tag: string) => void) | undefined;
   /** 当前笔记仓库相对路径（用于提取 AI 续写标题） */
   notePath: string;
   /** 是否保持大纲浮层展开 */
@@ -45,7 +47,7 @@ interface RichTextEditorProps {
 /** 真富文本所见即所得编辑器：TipTap 读写 TipTap JSON。
  * 支持图片/表格/任务列表、斜杠命令、双链与标签 mark。
  * 通过父组件 key 重挂载以切换笔记；异步加载的 content 会由 hook 同步到编辑器。 */
-export function RichTextEditor({ content, onChange, repoPath, onOpenWiki, notePath, outlineOpen = false, onOutlineToggle = () => undefined, aiTriggerRef, navigationTarget = null, navigationNonce = 0, focusMode = false, typewriterMode = false, onStatsChange }: RichTextEditorProps) {
+export function RichTextEditor({ content, onChange, repoPath, onOpenWiki, onOpenTag, notePath, outlineOpen = false, onOutlineToggle = () => undefined, aiTriggerRef, navigationTarget = null, navigationNonce = 0, focusMode = false, typewriterMode = false, onStatsChange }: RichTextEditorProps) {
   const { t } = useTranslation();
   const { editor, handleFiles, status } = useRichTextEditor({ content, onChange, repoPath, typewriterMode, ...(onStatsChange ? { onStatsChange } : {}) });
   const contextMenu = useRichTextContextMenu();
@@ -79,7 +81,7 @@ export function RichTextEditor({ content, onChange, repoPath, onOpenWiki, notePa
   }, [aiTriggerRef, ai.openMenu]);
 
   return (
-    <div data-note-theme={noteTheme} style={emptyTaskPlaceholder(t)} className="note-theme-surface rich-text-editor flex h-full min-h-0 flex-col" onClick={(event) => handleEditorClick(event, onOpenWiki, openTagIndex)} onContextMenu={(event) => contextMenu.handleContextMenu(event, editor)}>
+    <div data-note-theme={noteTheme} style={emptyTaskPlaceholder(t)} className="note-theme-surface rich-text-editor flex h-full min-h-0 flex-col" onClick={(event) => handleEditorClick(event, onOpenWiki, onOpenTag ?? openTagIndex)} onContextMenu={(event) => contextMenu.handleContextMenu(event, editor)}>
       {focusMode ? null : <RichTextToolbar editor={editor} onImagePicked={handleFiles} status={status} />}
       <RichTextBubbleMenu editor={editor} />
       <RichTextContextMenu position={contextMenu.position} editor={editor} hasSelection={contextMenu.hasSelection} onOpenAi={() => { contextMenu.close(); ai.openMenu(); }} onClose={contextMenu.close} noteTheme={noteTheme} />

@@ -41,6 +41,9 @@ export function useRestoreFileMutation() {
       void queryClient.invalidateQueries({ queryKey: ["note-content"] });
       void queryClient.invalidateQueries({ queryKey: ["notes"] });
       void queryClient.invalidateQueries({ queryKey: ["tree"] });
+      void queryClient.invalidateQueries({ queryKey: ["wiki"] });
+      void queryClient.invalidateQueries({ queryKey: ["wiki-mentions"] });
+      void queryClient.invalidateQueries({ queryKey: ["search"] });
       void queryClient.invalidateQueries({ queryKey: ["sync"] });
     },
   });

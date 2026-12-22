@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { SearchFilters as ApiSearchFilters } from "@/api/search.api";
 import { useSearchQuery } from "@/queries/search.queries";
 import { useCommandPaletteStore } from "@/stores/command-palette.store";
 import type { SearchResult } from "@/api/types";
@@ -6,7 +7,7 @@ import type { SearchResult } from "@/api/types";
 const DEBOUNCE_MS = 150;
 
 /** 命令面板搜索输入：防抖后触发全文搜索；面板关闭时立即清空搜索词 */
-export function usePaletteSearch(open: boolean, repoPath: string | null) {
+export function usePaletteSearch(open: boolean, repoPath: string | null, filters?: ApiSearchFilters) {
   const query = useCommandPaletteStore((state) => state.query);
   const [activeQuery, setActiveQuery] = useState("");
 
@@ -18,7 +19,7 @@ export function usePaletteSearch(open: boolean, repoPath: string | null) {
     return () => window.clearTimeout(timer);
   }, [query, open]);
 
-  const { data: results, isFetching } = useSearchQuery(repoPath, activeQuery);
+  const { data: results, isFetching } = useSearchQuery(repoPath, activeQuery, filters);
 
   return { results: results ?? [], isSearching: isFetching };
 }

@@ -21,14 +21,34 @@ export interface WikiTarget {
   heading: string | null;
 }
 
-/** 解析 `[[笔记#标题|显示文本]]` 中的目标部分。 */
+/** 解析 `[[笔记#标题|显示文本]]` 中的目标部分；清理表格转义留下的尾随反斜杠。 */
 export function parseWikiTarget(raw: string): WikiTarget {
   const target = raw.split("|", 1)[0]?.trim() ?? "";
   const hash = target.indexOf("#");
-  return {
-    name: (hash < 0 ? target : target.slice(0, hash)).trim(),
-    heading: hash < 0 ? null : target.slice(hash + 1).trim() || null,
-  };
+  const name = (hash < 0 ? target : target.slice(0, hash)).trim().replace(/\\+$/, "").trim();
+  const heading = hash < 0 ? "" : target.slice(hash + 1).trim().replace(/\\+$/, "").trim();
+  return { name, heading: heading || null };
+}
+
+function isPathLikeTarget(name: string): boolean {
+  return name.includes("/") || /\.(md|gitnote)$/i.test(name);
+}
+
+function pathKeyOf(path: string): string {
+  return path.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\.(md|gitnote)$/i, "").toLocaleLowerCase();
+}
+
+/** 路径形式的双链（dir/note 或 note.md）按完整路径/后缀解析，避免同名歧义。 */
+function resolveByPath(notes: NoteWikiDto[], rawName: string): string | null {
+  const needle = pathKeyOf(rawName.trim());
+  if (!needle) return null;
+  const matches = notes.filter((note) => {
+    const key = pathKeyOf(note.path);
+    return key === needle || key.endsWith(`/${needle}`);
+  });
+  if (matches.length === 0) return null;
+  const exact = matches.find((note) => pathKeyOf(note.path) === needle);
+  return (exact ?? matches[0])?.path ?? null;
 }
 
 /** 取笔记显示名：文件名去笔记扩展名（忽略目录），双链匹配基准 */
@@ -43,6 +63,7 @@ export function normalizeWikiHeading(value: string): string {
   return value
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[`*_~[\]]/g, "")
+    .replace(/\s+/g, " ")
     .trim()
     .toLocaleLowerCase();
 }
@@ -78,10 +99,15 @@ export function buildTagNotes(
     .sort((a, b) => b.updatedAt - a.updatedAt || a.note.path.localeCompare(b.note.path));
 }
 
-/** 按双链名称解析目标笔记路径（忽略大小写）：标题 → 别名 → 文件名。 */
+/** 按双链名称解析目标笔记路径（忽略大小写）：路径形式先精确消歧；否则标题 → 别名 → 文件名。 */
 export function resolveWikiTarget(notes: NoteWikiDto[], raw: string): string | null {
-  const needle = parseWikiTarget(raw).name.toLocaleLowerCase();
+  const rawName = parseWikiTarget(raw).name;
+  const needle = rawName.toLocaleLowerCase();
   if (!needle) return null;
+  if (isPathLikeTarget(rawName)) {
+    const byPath = resolveByPath(notes, rawName);
+    if (byPath) return byPath;
+  }
   return (
     notes.find((note) => note.title.toLocaleLowerCase() === needle)?.path ??
     notes.find((note) => (note.aliases ?? []).some((alias) => alias.toLocaleLowerCase() === needle))?.path ??
@@ -98,11 +124,12 @@ export function findBacklinks(notes: NoteWikiDto[], targetPath: string): NoteWik
   );
 }
 
-/** 双链名称索引：title / alias / 文件名（不含 .md）小写 → 路径，先出现者优先。 */
+/** 双链名称索引：title / alias / 文件名（不含 .md）/ 路径后缀 小写 → 路径，先出现者优先。 */
 export interface WikiNameIndex {
   byTitle: ReadonlyMap<string, string>;
   byAlias: ReadonlyMap<string, string>;
   byFileName: ReadonlyMap<string, string>;
+  byPath?: ReadonlyMap<string, string>;
 }
 
 /** 预建名称索引（O(n)），供面板等高频解析场景复用。 */
@@ -110,6 +137,7 @@ export function buildWikiNameIndex(notes: NoteWikiDto[]): WikiNameIndex {
   const byTitle = new Map<string, string>();
   const byAlias = new Map<string, string>();
   const byFileName = new Map<string, string>();
+  const byPath = new Map<string, string>();
   for (const note of notes) {
     const titleKey = note.title.toLocaleLowerCase();
     if (!byTitle.has(titleKey)) byTitle.set(titleKey, note.path);
@@ -119,14 +147,24 @@ export function buildWikiNameIndex(notes: NoteWikiDto[]): WikiNameIndex {
     }
     const nameKey = wikiNameOf(note.path).toLocaleLowerCase();
     if (!byFileName.has(nameKey)) byFileName.set(nameKey, note.path);
+    const segments = pathKeyOf(note.path).split("/");
+    for (let index = 0; index < segments.length; index += 1) {
+      const suffix = segments.slice(index).join("/");
+      if (!byPath.has(suffix)) byPath.set(suffix, note.path);
+    }
   }
-  return { byTitle, byAlias, byFileName };
+  return { byTitle, byAlias, byFileName, byPath };
 }
 
-/** resolveWikiTarget 的索引版本：标题 → 别名 → 文件名。 */
+/** resolveWikiTarget 的索引版本：路径优先消歧；否则标题 → 别名 → 文件名。 */
 export function resolveWikiTargetByIndex(index: WikiNameIndex, raw: string): string | null {
-  const needle = parseWikiTarget(raw).name.toLocaleLowerCase();
+  const rawName = parseWikiTarget(raw).name;
+  const needle = rawName.toLocaleLowerCase();
   if (!needle) return null;
+  if (isPathLikeTarget(rawName)) {
+    const byPath = index.byPath?.get(pathKeyOf(rawName));
+    if (byPath) return byPath;
+  }
   return index.byTitle.get(needle) ?? index.byAlias.get(needle) ?? index.byFileName.get(needle) ?? null;
 }
 

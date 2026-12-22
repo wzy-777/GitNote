@@ -23,7 +23,7 @@ export function MobileWorkspaceContent({ repoPath, currentNotePath, editorRef, a
     <div className="relative h-full">
       {/* 浏览同步文件夹时保持编辑器挂载，避免丢失外部写盘触发的重载令牌。 */}
       <div className="h-full" aria-hidden={browsingSpaceId !== null || undefined} inert={browsingSpaceId !== null || undefined}>
-        <NoteEditor ref={editorRef} repoPath={repoPath} notePath={currentNotePath} onMove={actions.setMoveTarget} onOpenNote={(path, target?: NoteNavigationTarget) => { void onSelect(path, target); openMobileEditor(); }} createdPath={actions.createdPath} focusTitleOnLoad={currentNotePath === actions.createdPath} />
+        <NoteEditor ref={editorRef} repoPath={repoPath} notePath={currentNotePath} onMove={actions.setMoveTarget} onOpenNote={(path, target?: NoteNavigationTarget) => { void onSelect(path, target); openMobileEditor(); }} onOpenTag={(tag) => { useUiStore.getState().openTagIndex(tag); openNote(null); useUiStore.getState().closeSpaceBrowser(); }} createdPath={actions.createdPath} focusTitleOnLoad={currentNotePath === actions.createdPath} />
       </div>
       {browsingSpaceId ? (
         <div className="absolute inset-0 z-10 bg-bg-primary">

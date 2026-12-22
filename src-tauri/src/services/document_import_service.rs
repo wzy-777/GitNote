@@ -134,6 +134,7 @@ pub fn import_document(
                 "missing document asset content".into(),
             ));
         }
+        let markdown = crate::services::wiki_frontmatter::ensure_empty_tags_frontmatter(&markdown);
         note_content::write_text_new(repo_path, &rel, &markdown)?;
         created_note = true;
         note_service::to_meta(repo_path, &note_path)
@@ -172,7 +173,7 @@ mod tests {
         .unwrap();
         assert_eq!(meta.path, "docs/报告.md");
         let saved = fs::read_to_string(root.join("docs/报告.md")).unwrap();
-        assert_eq!(saved, "before\n\n![图](assets/image-1.png)\n\nafter");
+        assert_eq!(saved, "---\ntags: []\n---\n\nbefore\n\n![图](assets/image-1.png)\n\nafter");
         assert_eq!(fs::read(root.join("assets/image-1.png")).unwrap(), b"png");
     }
 
@@ -261,7 +262,10 @@ mod tests {
         let content = "![a](gitnote-asset://1)\n\n![b](gitnote-asset://10)";
         let meta = import_document(root, "", "a.docx", content, &assets).unwrap();
         let saved = fs::read_to_string(root.join(&meta.path)).unwrap();
-        assert_eq!(saved, "![a](assets/x-1.png)\n\n![b](assets/x-10.png)");
+        assert_eq!(
+            saved,
+            "---\ntags: []\n---\n\n![a](assets/x-1.png)\n\n![b](assets/x-10.png)"
+        );
         assert!(root.join("assets/x-10.png").is_file());
         assert!(!root.join("assets/x-10.png0").exists());
     }

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { citationQuote, findMarkdownHeadingLine, markdownNavigationLine } from "./navigation";
 
 describe("note navigation", () => {
-  it("explicit line wins and heading lookup ignores fences", () => {
+  it("heading lookup wins over stale line and ignores fences; line-only targets use line", () => {
     const markdown = "# 标题\n```\n## 代码\n```\n## 目标";
     expect(findMarkdownHeadingLine(markdown, "目标")).toBe(5);
-    expect(markdownNavigationLine(markdown, { path: "a.md", line: 2, heading: "目标" })).toBe(2);
+    expect(markdownNavigationLine(markdown, { path: "a.md", line: 2, heading: "目标" })).toBe(5);
     expect(markdownNavigationLine(markdown, { path: "a.md", heading: "目标" })).toBe(5);
+    expect(markdownNavigationLine(markdown, { path: "a.md", line: 2 })).toBe(2);
+    expect(markdownNavigationLine(markdown, { path: "a.md", line: 2, heading: "不存在" })).toBeNull();
   });
 
   it("extracts the first matchable non-empty citation line", () => {

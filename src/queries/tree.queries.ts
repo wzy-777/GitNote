@@ -36,6 +36,9 @@ export function useDeleteFolderMutation(onDeleted?: (path: string) => void) {
     onSuccess: (_data, path) => {
       void queryClient.invalidateQueries({ queryKey: ["tree"] });
       void queryClient.invalidateQueries({ queryKey: ["notes"] });
+      void queryClient.invalidateQueries({ queryKey: ["wiki"] });
+      void queryClient.invalidateQueries({ queryKey: ["wiki-mentions"] });
+      void queryClient.invalidateQueries({ queryKey: ["search"] });
       void queryClient.invalidateQueries({ queryKey: ["sync"] });
       markActivity();
       onDeleted?.(path);

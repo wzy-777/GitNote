@@ -537,6 +537,45 @@
 .cm-sr-callout-caution { border-left-color: var(--note-warning); }
 .cm-sr-callout-danger { border-left-color: var(--note-danger); }
 
+/* 前置 frontmatter 折叠条：默认只显示属性摘要，点击进入源码编辑。 */
+.cm-sr-frontmatter-widget {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--note-border);
+  border-radius: 0.45rem;
+  background: var(--bg-secondary);
+  color: var(--note-secondary);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cm-sr-frontmatter-label {
+  flex: 0 0 auto;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.3rem;
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cm-sr-frontmatter-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-sr-frontmatter {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.82em;
+  color: var(--note-secondary);
+}
+
 .cm-sr-image-fallback {
   font-family: var(--note-code-font);
   font-size: 0.9em;

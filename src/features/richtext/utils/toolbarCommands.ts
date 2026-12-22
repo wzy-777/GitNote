@@ -58,12 +58,34 @@ export const INLINE_COMMANDS: EditorToolbarCommand[] = [
   { key: "inlineCode", icon: Code, labelKey: "richtext.inlineCode", isActive: (editor) => editor.isActive("code"), run: (editor) => void editor.chain().focus().toggleCode().run() },
 ];
 
+/** 内容语义 mark：清除格式必须保留，避免标签从索引消失、双链/链接失效。 */
+const PROTECTED_MARKS = new Set(["tag", "wikiLink", "link"]);
+
+/** 清除格式：移除格式类 marks 与块级类型，保留 tag / wikiLink / link。 */
+export function clearFormatting(editor: Editor): void {
+  const { state, view } = editor;
+  const { from, to, empty, $from } = state.selection;
+  const tr = state.tr;
+  if (empty) {
+    const active = state.storedMarks ?? $from.marks();
+    tr.setStoredMarks(active.filter((mark) => PROTECTED_MARKS.has(mark.type.name)));
+    view.dispatch(tr);
+  } else {
+    for (const markType of Object.values(state.schema.marks)) {
+      if (PROTECTED_MARKS.has(markType.name)) continue;
+      tr.removeMark(from, to, markType);
+    }
+    view.dispatch(tr);
+  }
+  editor.chain().focus().clearNodes().run();
+}
+
 /** 清除格式：去掉行内 mark 与块级类型（标题 / 引用 / 列表回到正文），工具栏与右键菜单共用同一条命令。 */
 export const CLEAR_FORMAT_COMMAND: EditorToolbarCommand = {
   key: "clearFormat",
   icon: Eraser,
   labelKey: "editor.clearFormatting",
-  run: (editor) => void editor.chain().focus().unsetAllMarks().clearNodes().run(),
+  run: (editor) => clearFormatting(editor),
 };
 
 /** 三级分组：块级写作结构 */

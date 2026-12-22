@@ -61,7 +61,7 @@ export function TreeSearchResults({ query, results, isSearching, error, onSelect
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <SearchFilterBar filters={search.filters} facets={search.facets} total={results.length} shown={search.results.length} onKindChange={search.setKind} onDirectoryChange={search.setDirectory} />
+      <SearchFilterBar filters={search.filters} facets={search.facets} total={results.length} shown={search.results.length} onKindChange={search.setKind} onDirectoryChange={search.setDirectory} onTagChange={search.setTag} />
       {search.results.length === 0 ? (
         <div className="px-3 py-6 text-center text-sm text-text-tertiary">{t("search.filterEmpty")}</div>
       ) : (

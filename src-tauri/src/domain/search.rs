@@ -12,4 +12,17 @@ pub struct SearchResult {
     /// 首个命中所在行号（1 起）
     pub line: u32,
     pub updated_at: u64,
+    /// 笔记标签（用于前端标签 facet 与过滤）
+    pub tags: Vec<String>,
+}
+
+/// 结构化搜索条件（类型 / 目录 / 标签，先过滤再截断）。
+#[derive(Debug, Clone, Default)]
+pub struct SearchFilters {
+    /// "markdown" / "richText"（忽略大小写）；其它值忽略
+    pub kind: Option<String>,
+    /// 仓库相对目录前缀
+    pub directory: Option<String>,
+    /// 需要全部满足的标签（精确匹配或层级前缀）
+    pub tags: Vec<String>,
 }

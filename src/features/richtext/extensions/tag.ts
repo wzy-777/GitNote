@@ -1,4 +1,5 @@
 import { Mark, mergeAttributes } from "@tiptap/core";
+import { markSyncPlugin } from "./markSync";
 
 /** `#标签` 可视化 mark：文本保留原文（供 Rust 索引提取），视觉高亮为标签样式。
  * 标签只能由编辑页「标签」窗口添加；mark 仅负责渲染既有标签，不再从键入或 Markdown 正文自动生成。
@@ -32,5 +33,8 @@ export const TagMark = Mark.create({
         serialize: { open: "", close: "", escape: false },
       },
     };
+  },
+  addProseMirrorPlugins() {
+    return [markSyncPlugin("tag")];
   },
 });

@@ -1,13 +1,15 @@
 import { useMemo } from "react";
 import { useSyncNowMutation } from "@/queries/sync.queries";
+import { useWikiIndexQuery } from "@/queries/wiki.queries";
 import { useCommandPaletteStore } from "@/stores/command-palette.store";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
 import type { CommandPaletteActions } from "../types";
+import { buildTagCloud } from "@/features/wiki/utils/wiki";
 import type { PaletteCommand } from "../utils/palette";
 
-/** 动作命令注册：新建 / 同步 / 保存版本 / 主题 / 语言（纯注册表，无键盘逻辑） */
-export function usePaletteCommands(actions: CommandPaletteActions) {
+/** 动作命令注册：新建 / 同步 / 保存版本 / 主题 / 语言 / 标签（纯注册表，无键盘逻辑） */
+export function usePaletteCommands(repoPath: string | null, actions: CommandPaletteActions) {
   const closePalette = useCommandPaletteStore((state) => state.closePalette);
   const { t } = useTranslation();
   const theme = useUiStore((state) => state.theme);
@@ -17,6 +19,23 @@ export function usePaletteCommands(actions: CommandPaletteActions) {
   const setTheme = useUiStore((state) => state.setTheme);
   const setLocale = useUiStore((state) => state.setLocale);
   const syncNow = useSyncNowMutation();
+  const { data: wikiNotes = [] } = useWikiIndexQuery(repoPath);
+  const tagCommands = useMemo<PaletteCommand[]>(() => {
+    const tags = buildTagCloud(wikiNotes).slice(0, 50);
+    const entries: PaletteCommand[] = [
+      { id: "open-tag-index", label: t("palette.openTagIndex"), keywords: ["tag", "tags", "标签", "标签索引"], run: () => { useUiStore.getState().setSidebarTab("tags"); closePalette(); } },
+    ];
+    for (const tag of tags) {
+      entries.push({
+        id: `open-tag:${tag.name}`,
+        label: t("palette.openTag", { tag: tag.name }),
+        hint: String(tag.count),
+        keywords: [tag.name, "tag", "标签", `#${tag.name}`],
+        run: () => { useUiStore.getState().openTagIndex(tag.name); closePalette(); },
+      });
+    }
+    return entries;
+  }, [wikiNotes, t, closePalette]);
 
   return useMemo<PaletteCommand[]>(
     () => [
@@ -34,7 +53,8 @@ export function usePaletteCommands(actions: CommandPaletteActions) {
       { id: "toggle-focus", label: t(focusMode ? "editor.exitFocusMode" : "editor.focusMode"), keywords: ["focus", "zen", "专注", "沉浸"], run: () => { toggleFocusMode(); closePalette(); } },
       { id: "toggle-theme", label: t("palette.toggleTheme"), keywords: ["dark", "light", "theme", "主题"], run: () => { setTheme(theme === "dark" ? "light" : "dark"); closePalette(); } },
       { id: "toggle-language", label: t("palette.toggleLanguage"), keywords: ["language", "english", "中文", "语言"], run: () => { setLocale(locale === "zh-CN" ? "en-US" : "zh-CN"); closePalette(); } },
+      ...tagCommands,
     ],
-    [t, closePalette, actions, syncNow, theme, locale, focusMode, toggleFocusMode, setTheme, setLocale],
+    [t, closePalette, actions, syncNow, theme, locale, focusMode, toggleFocusMode, setTheme, setLocale, tagCommands],
   );
 }

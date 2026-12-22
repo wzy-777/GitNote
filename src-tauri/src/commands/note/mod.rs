@@ -1,3 +1,4 @@
+pub mod batch_update;
 pub mod convert;
 pub mod create;
 pub mod create_folder;
@@ -14,3 +15,4 @@ pub mod toggle_favorite;
 pub mod tree;
 pub mod update;
 pub mod wiki;
+pub mod wiki_refactor;

@@ -17,6 +17,8 @@ export const noteApi = {
   /** 新建文件夹（目录），已存在时幂等 */
   createFolder: (path: string) => call<null>("create_folder", { path }),
   update: (path: string, content: string) => call<null>("update_note", { path, content }),
+  /** 批量更新多篇笔记（标签治理/引用改写）；后端单次写入并在失败时回滚 */
+  batchUpdate: (updates: { path: string; content: string }[]) => call<null>("batch_update_notes", { updates }),
   remove: (path: string) => call<null>("delete_note", { path }),
   removeFolder: (path: string) => call<null>("delete_folder", { path }),
   move: (from: string, to: string) => call<null>("move_note", { from, to }),

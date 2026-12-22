@@ -15,7 +15,14 @@ vi.mock("@/features/mobile-shell/components/MobileWorkspaceShell", () => ({
   ),
 }));
 vi.mock("@/pages/workspace/WorkspaceSidebar", () => ({ WorkspaceSidebar: () => <div>sidebar</div> }));
-vi.mock("@/features/note/components/NoteEditor", () => ({ NoteEditor: () => <div>note-editor</div> }));
+vi.mock("@/features/note/components/NoteEditor", () => ({
+  NoteEditor: ({ onOpenTag }: { onOpenTag?: (tag: string) => void }) => (
+    <div>
+      note-editor
+      <button type="button" onClick={() => onOpenTag?.("工作")}>open-tag</button>
+    </div>
+  ),
+}));
 vi.mock("@/features/space-browser/components/SpaceBrowserPane", () => ({
   SpaceBrowserPane: ({ spaceId }: { spaceId: string }) => <div>{`pane:${spaceId}`}</div>,
 }));
@@ -45,7 +52,7 @@ function renderContent() {
 }
 
 beforeEach(() => {
-  useUiStore.setState({ browsingSpaceId: null, locale: "zh-CN" });
+  useUiStore.setState({ browsingSpaceId: null, locale: "zh-CN", sidebarTab: "tree", focusedTag: null });
   useSessionStore.setState({ repoPath: "/repo", currentNotePath: null, login: null, workspaceEpoch: 0 });
 });
 
@@ -64,6 +71,18 @@ describe("MobileWorkspaceContent", () => {
     useSessionStore.setState({ currentNotePath: "a.md" });
     renderContent();
     fireEvent.click(screen.getByRole("button", { name: "back" }));
+    expect(useUiStore.getState().browsingSpaceId).toBeNull();
+    expect(useSessionStore.getState().currentNotePath).toBeNull();
+  });
+
+  it("点击富文本标签后切到标签索引并回到列表", () => {
+    useUiStore.setState({ browsingSpaceId: "s1" });
+    useSessionStore.setState({ currentNotePath: "a.md" });
+    renderContent();
+    fireEvent.click(screen.getByText("open-tag"));
+
+    expect(useUiStore.getState().sidebarTab).toBe("tags");
+    expect(useUiStore.getState().focusedTag).toBe("工作");
     expect(useUiStore.getState().browsingSpaceId).toBeNull();
     expect(useSessionStore.getState().currentNotePath).toBeNull();
   });

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { noteApi } from "@/api";
 import type { DocumentAssetInput, NoteContent, NoteKind, NoteMeta } from "@/api/types";
 import { useWorkspaceActivityStore } from "@/stores/workspace-activity.store";
+import { requestEditorReloadIfClean } from "./workspace";
 
 export const noteKeys = {
   list: (repoPath: string | null) => ["notes", repoPath] as const,
@@ -109,6 +110,8 @@ export function useUpdateNoteMutation(repoPath: string | null = null) {
       // 面板下次挂载/聚焦时自然刷新；待提交徽标依赖的 [sync] 仍即时刷新。
       void queryClient.invalidateQueries({ queryKey: ["notes"], refetchType: "none" });
       void queryClient.invalidateQueries({ queryKey: ["wiki"], refetchType: "none" });
+      void queryClient.invalidateQueries({ queryKey: ["wiki-mentions"], refetchType: "none" });
+      void queryClient.invalidateQueries({ queryKey: ["search"], refetchType: "none" });
       void queryClient.invalidateQueries({ queryKey: ["sync"] });
       markActivity();
       // 只更新已有缓存的内容字段；无缓存时跳过（避免写入缺少必要字段的半成品）
@@ -176,6 +179,26 @@ export function useConvertNoteMutation() {
       void queryClient.invalidateQueries({ queryKey: ["wiki"] });
       void queryClient.invalidateQueries({ queryKey: ["sync"] });
       markActivity();
+    },
+  });
+}
+
+/** 批量更新多篇笔记（标签治理等）：写盘成功后刷新索引并让编辑器按需重载。 */
+export function useBatchUpdateNotesMutation() {
+  const queryClient = useQueryClient();
+  const markActivity = useWorkspaceActivityStore((state) => state.markActivity);
+  return useMutation({
+    mutationFn: (updates: { path: string; content: string }[]) => noteApi.batchUpdate(updates),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["notes"] });
+      void queryClient.invalidateQueries({ queryKey: ["tree"] });
+      void queryClient.invalidateQueries({ queryKey: ["wiki"] });
+      void queryClient.invalidateQueries({ queryKey: ["wiki-mentions"] });
+      void queryClient.invalidateQueries({ queryKey: ["search"] });
+      void queryClient.invalidateQueries({ queryKey: ["note-content"], refetchType: "all" });
+      void queryClient.invalidateQueries({ queryKey: ["sync"] });
+      markActivity();
+      requestEditorReloadIfClean();
     },
   });
 }

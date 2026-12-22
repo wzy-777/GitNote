@@ -5,7 +5,10 @@ import { TagIndex } from "./TagIndex";
 import { useUiStore } from "@/stores/ui.store";
 
 const apiMock = vi.hoisted(() => ({ wikiApi: { index: vi.fn() }, noteApi: { list: vi.fn() } }));
-vi.mock("@/api", () => apiMock);
+vi.mock("@/api", () => ({
+  ...apiMock,
+  messageOf: (error: unknown) => (error instanceof Error ? error.message : String(error)),
+}));
 
 const NOTES = [
   { path: "a.md", title: "A 笔记", tags: ["x", "y"], links: [] },
@@ -29,9 +32,9 @@ function renderIndex() {
   return { onSelect };
 }
 
-describe("TagIndex", () => {
-  afterEach(() => useUiStore.setState({ focusedTag: null, sidebarTab: "tree" }));
+afterEach(() => useUiStore.setState({ focusedTag: null, sidebarTab: "tree" }));
 
+describe("TagIndex", () => {
   it("展示标签云并点击展开对应笔记", async () => {
     apiMock.wikiApi.index.mockResolvedValue(NOTES);
     apiMock.noteApi.list.mockResolvedValue(NOTE_METAS);
@@ -84,5 +87,28 @@ describe("TagIndex", () => {
     apiMock.noteApi.list.mockResolvedValue([]);
     renderIndex();
     expect(await screen.findByText("仓库暂无标签")).toBeTruthy();
+  });
+});
+
+describe("TagIndex / 搜索与异常", () => {
+  it("搜索无匹配标签时保留搜索框并提示", async () => {
+    apiMock.wikiApi.index.mockResolvedValue(NOTES);
+    apiMock.noteApi.list.mockResolvedValue(NOTE_METAS);
+    renderIndex();
+    const search = await screen.findByLabelText("搜索标签");
+    fireEvent.change(search, { target: { value: "不存在" } });
+
+    expect(screen.getByLabelText("搜索标签")).toBeTruthy();
+    expect(screen.getByText("没有匹配的标签")).toBeTruthy();
+  });
+
+  it("加载失败时展示错误并可刷新重试", async () => {
+    apiMock.wikiApi.index.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(NOTES);
+    apiMock.noteApi.list.mockResolvedValue(NOTE_METAS);
+    renderIndex();
+
+    expect(await screen.findByText("加载标签索引失败：boom")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    expect(await screen.findByText("x")).toBeTruthy();
   });
 });

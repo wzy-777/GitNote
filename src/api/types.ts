@@ -203,6 +203,8 @@ export interface SearchResult {
   /** 首个命中所在行号（1 起） */
   line: number;
   updatedAt: number;
+  /** 笔记标签（用于搜索面板的标签 facet 与 tag: 过滤）。旧数据可省略。 */
+  tags?: string[];
 }
 
 export type { DiffLine, DiffLineKind, FileDiff, WorkingDiff } from "./diff.types";
@@ -271,6 +273,12 @@ export interface UnlinkedMentionRef {
   sourcePath: string;
   term: string;
   occurrence: number;
+}
+
+/** 未链接提及扫描结果：按来源单篇限流，truncated 表示至少有一篇来源超过上限被截断。 */
+export interface UnlinkedMentionsResult {
+  items: UnlinkedMention[];
+  truncated: boolean;
 }
 
 /** 快速捕捉设置与快捷键注册状态。 */

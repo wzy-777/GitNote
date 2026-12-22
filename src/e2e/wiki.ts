@@ -1,5 +1,5 @@
 /** E2E mock：双链索引、未链接提及扫描与转换（仅覆盖测试所需语义）。 */
-import type { NoteWikiDto, UnlinkedMention, UnlinkedMentionRef, WikiHeading, WikiLinkContext } from "@/api/types";
+import type { NoteWikiDto, UnlinkedMention, UnlinkedMentionRef, UnlinkedMentionsResult, WikiHeading, WikiLinkContext } from "@/api/types";
 import { extractTagsFromContent } from "@/features/wiki/utils/tagContent";
 import { markWorkspaceDirty, type DirtyTrackedStore } from "./dirty";
 import { metaOf, type E2eNoteMap } from "./notes";
@@ -142,29 +142,47 @@ function targetInfo(store: WikiStore, path: string) {
   return { path, title, terms };
 }
 
-function scanMentions(store: WikiStore, targetPath: string): UnlinkedMention[] {
+const PER_SOURCE_LIMIT = 100;
+
+function scanMentions(store: WikiStore, targetPath: string): UnlinkedMentionsResult {
   const target = targetInfo(store, targetPath);
-  const found: UnlinkedMention[] = [];
+  const items: UnlinkedMention[] = [];
+  let truncated = false;
   for (const [sourcePath, note] of store.notes) {
     if (sourcePath === targetPath) continue;
-    const lines = plainText(note.content, note.kind).split("\n");
-    const counts = new Map<string, number>();
-    lines.forEach((line, index) => {
-      const visible = line.replace(/\[\[[^\]]+\]\]/g, " ");
-      for (const term of target.terms) {
-        const matched = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-        for (const _match of visible.matchAll(matched)) {
-          const key = term.toLowerCase();
-          const occurrence = counts.get(key) ?? 0;
-          counts.set(key, occurrence + 1);
-          found.push({ sourcePath, sourceTitle: metaOf(sourcePath, note).title, term, line: index + 1, snippet: line.trim(), occurrence });
-          if (found.length >= 100) return;
-        }
-      }
-    });
-    if (found.length >= 100) break;
+    const sourceItems = scanSourceMentions(sourcePath, note, target.terms, PER_SOURCE_LIMIT + 1);
+    if (sourceItems.length > PER_SOURCE_LIMIT) truncated = true;
+    items.push(...sourceItems.slice(0, PER_SOURCE_LIMIT));
   }
-  return found;
+  return { items, truncated };
+}
+
+function scanSourceMentions(
+  sourcePath: string,
+  note: { content: string; kind: string },
+  terms: string[],
+  limit: number,
+): UnlinkedMention[] {
+  const sourceTitle = metaOf(sourcePath, note).title;
+  const items: UnlinkedMention[] = [];
+  const counts = new Map<string, number>();
+  const lines = plainText(note.content, note.kind).split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    if (items.length >= limit) break;
+    const line = lines[index] ?? "";
+    const visible = line.replace(/\[\[[^\]]+\]\]/g, " ");
+    for (const term of terms) {
+      const matched = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      for (const _match of visible.matchAll(matched)) {
+        if (items.length >= limit) break;
+        const key = term.toLowerCase();
+        const occurrence = counts.get(key) ?? 0;
+        counts.set(key, occurrence + 1);
+        items.push({ sourcePath, sourceTitle, term, line: index + 1, snippet: line.trim(), occurrence });
+      }
+    }
+  }
+  return items;
 }
 
 function occurrenceIndex(content: string, term: string, occurrence: number): number {
@@ -183,6 +201,43 @@ function occurrenceIndex(content: string, term: string, occurrence: number): num
 export const wikiCommandHandlers: Record<string, WikiHandler> = {
   wiki_index: (_args, ctx) => [...ctx.store.notes.entries()].map(([path, note]) => noteWiki(path, note)),
   wiki_unlinked_mentions: (args, ctx) => scanMentions(ctx.store, String(args.path ?? "")),
+  batch_update_notes: (args, ctx) => {
+    const updates = Array.isArray(args.updates) ? args.updates as { path: string; content: string }[] : [];
+    for (const update of updates) {
+      if (!ctx.store.notes.has(update.path)) throw wikiError("来源笔记不存在");
+    }
+    for (const update of updates) {
+      const note = ctx.store.notes.get(update.path);
+      if (!note) continue;
+      note.content = update.content;
+      markWorkspaceDirty(ctx.store, update.path);
+    }
+    return null;
+  },
+  wiki_rewrite_references: (args, ctx) => {
+    const oldNames = (Array.isArray(args.oldNames) ? args.oldNames as string[] : [])
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean);
+    const newName = String(args.newName ?? "").trim();
+    if (oldNames.length === 0 || !newName) return 0;
+    let count = 0;
+    for (const [path, note] of ctx.store.notes) {
+      let hits = 0;
+      const next = note.content.replace(/\[\[([^\]\r\n|]+)(\|[^\]\r\n]+)?\]\]/g, (full, target: string, alias?: string) => {
+        const [notePart, heading] = target.split("#");
+        const clean = (notePart ?? "").trim().replace(/\\+$/, "").trim().toLowerCase();
+        if (!oldNames.includes(clean)) return full;
+        hits += 1;
+        return `[[${newName}${heading !== undefined ? `#${heading}` : ""}${alias ?? ""}]]`;
+      });
+      if (hits > 0) {
+        note.content = next;
+        markWorkspaceDirty(ctx.store, path);
+        count += hits;
+      }
+    }
+    return count;
+  },
   wiki_convert_mentions: (args, ctx) => {
     const targetPath = String(args.targetPath ?? "");
     const target = targetInfo(ctx.store, targetPath);

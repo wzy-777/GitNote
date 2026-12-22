@@ -1,6 +1,7 @@
 import type { NoteKind } from "@/api/types";
-import { stringify } from "yaml";
+import { parseDocument } from "yaml";
 import { frontmatterData, splitMarkdownFrontmatter } from "./aliases";
+import { extractInlineTagValues, maskMarkdownForTags } from "./tagSyntax";
 
 /** Markdown 标签元数据：tags 为 frontmatter 权威值；无 tags 字段时回退正文行内 #tag（旧数据）。 */
 export interface MarkdownTagState {
@@ -22,19 +23,27 @@ export function readMarkdownTags(markdown: string): MarkdownTagState {
   if (valid && Object.prototype.hasOwnProperty.call(data, "tags")) {
     return { tags: normalizeTagValues(data.tags), canonical: true };
   }
-  return { tags: [...extractInlineTags(markdown)], canonical: false };
+  const { body } = splitMarkdownFrontmatter(markdown);
+  return { tags: extractInlineTagValues(maskMarkdownForTags(body)), canonical: false };
 }
 
-/** 写入 Markdown 标签到 frontmatter；空列表也保留 `tags: []`，避免回退到正文行内标签。 */
+/** 写入 Markdown 标签到 frontmatter；空列表也保留 `tags: []`，避免回退到正文行内标签。
+ * 使用 YAML Document 定向修改以尽量保留注释与其他字段；非法 YAML 保持原文不变。 */
 export function writeMarkdownTags(markdown: string, tags: string[]): string {
   const { frontmatter, body, eol } = splitMarkdownFrontmatter(markdown);
-  const { data, valid } = frontmatterData(frontmatter);
-  if (frontmatter !== null && !valid) return markdown;
+  const info = frontmatterData(frontmatter);
+  if (frontmatter !== null && !info.valid) return markdown;
+  const doc = parseDocument(frontmatter ?? "");
+  if (doc.errors.length > 0) return markdown;
+  if (doc.contents === null) doc.contents = doc.createNode({}) as unknown as typeof doc.contents;
   // 保留原有非字符串项（如未加引号的年份），避免一次标签编辑静默删除用户数据。
-  const existing = Array.isArray(data.tags) ? data.tags : [];
-  const preserved = existing.filter((item) => item !== null && typeof item !== "string");
-  data.tags = [...preserved, ...normalizeTagValues(tags)];
-  const yaml = stringify(data).replace(/\n/g, eol).trimEnd();
+  const existingNode = doc.get("tags") as { toJSON?: () => unknown } | undefined;
+  const existing = typeof existingNode?.toJSON === "function" ? existingNode.toJSON() : existingNode;
+  const preserved = Array.isArray(existing)
+    ? existing.filter((item: unknown) => item !== null && typeof item !== "string")
+    : [];
+  doc.set("tags", [...preserved, ...normalizeTagValues(tags)]);
+  const yaml = doc.toString({ lineWidth: 0 }).replace(/\n/g, eol).trimEnd();
   return `---${eol}${yaml}${eol}---${eol}${eol}${body.replace(/^(?:\r?\n)/, "")}`;
 }
 
@@ -63,12 +72,6 @@ export function removeTagFromContent(content: string, tag: string, kind: NoteKin
   return writeMarkdownTags(content, state.tags.filter((item) => item !== normalized));
 }
 
-/** 旧版正文行内 #tag 提取：仅用于无 frontmatter tags 字段的历史笔记。 */
-function extractInlineTags(value: string): Set<string> {
-  const matches = value.matchAll(/(?:^|[\s，。、；])#([^\s#，。、；]+)/gu);
-  return new Set([...matches].map((match) => normalizeTag(match[1] ?? "")).filter(Boolean));
-}
-
 function normalizeTag(value: string): string {
   return value.trim().replace(/^#+/, "").toLocaleLowerCase();
 }
@@ -85,7 +88,6 @@ function normalizeTagValues(value: unknown): string[] {
 function appendTagToRichText(content: string, tag: string): string {
   let doc: RichTextDoc;
   if (content.trim().length === 0) {
-    // 新建富文本笔记草稿为空串：先补合法文档骨架，否则加标签会静默失败。
     doc = { type: "doc", content: [] };
   } else {
     try {
@@ -108,7 +110,8 @@ function appendTagToRichText(content: string, tag: string): string {
   });
 }
 
-/** 移除富文本中所有 tag mark 文本；导出 Markdown 时标签只保留在 frontmatter。 */
+/** 移除富文本中 tag mark 的文本；导出 Markdown 时标签只保留在 frontmatter。
+ * 只移除与 tag mark 精确匹配的 #tag，保留同一文本节点中的其他正文。 */
 export function stripTagTextFromRichText(content: string): string {
   try {
     const doc = JSON.parse(content) as RichTextDoc;
@@ -120,7 +123,22 @@ export function stripTagTextFromRichText(content: string): string {
 
 function stripTagTextNodes(nodes: RichTextNode[]): RichTextNode[] {
   return nodes.flatMap((node): RichTextNode[] => {
-    if (node.type === "text" && (node.marks ?? []).some((mark) => mark.type === "tag")) return [];
+    if (node.type === "text" && typeof node.text === "string") {
+      const marks = node.marks ?? [];
+      const tagMarks = marks.filter((mark) => mark.type === "tag");
+      if (tagMarks.length === 0) return [node];
+      let text = node.text;
+      for (const mark of tagMarks) {
+        const tag = normalizeTag(String(mark.attrs?.tag ?? ""));
+        if (tag) text = stripTag(text, tag, "giu");
+      }
+      if (text.trim().length === 0) return [];
+      const rest = marks.filter((mark) => mark.type !== "tag");
+      const nextNode: RichTextNode = { ...node, text };
+      if (rest.length > 0) nextNode.marks = rest;
+      else delete nextNode.marks;
+      return [nextNode];
+    }
     if (!node.content) return [node];
     return [{ ...node, content: stripTagTextNodes(node.content) }];
   }).filter((node) => node.type !== "paragraph" || (node.content?.length ?? 0) > 0);
@@ -196,7 +214,7 @@ function stripTag(text: string, tag: string, flags: string): string {
 }
 
 function tagPattern(tag: string, flags: string): RegExp {
-  return new RegExp(`(^|[\\s，。、；])[\\t ]*#${escapeRegExp(tag)}(?=$|[\\s，。、；])`, flags);
+  return new RegExp(`(^|[\\s，。、；：！？（）【】])[\\t ]*#${escapeRegExp(tag)}(?=$|[\\s，。、；：！？（）【】])`, flags);
 }
 
 function escapeRegExp(value: string): string {

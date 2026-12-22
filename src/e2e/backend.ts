@@ -167,7 +167,11 @@ const commandHandlers: Record<string, CommandHandler> = {
   ...noteCommandHandlers,
   ...captureCommandHandlers,
   ...wikiCommandHandlers,
-  search_notes: (args, ctx) => searchNotes(ctx.store, String(args.query ?? "")),
+  search_notes: (args, ctx) => searchNotes(ctx.store, String(args.query ?? ""), {
+    kind: args.kind == null ? undefined : String(args.kind),
+    directory: args.directory == null ? undefined : String(args.directory),
+    tags: Array.isArray(args.tags) ? (args.tags as unknown[]).map(String) : undefined,
+  }),
   create_folder: () => null,
   asset_exists: (args, ctx) => {
     const paths = Array.isArray(args.paths) ? (args.paths as string[]) : [];

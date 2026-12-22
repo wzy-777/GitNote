@@ -23,6 +23,18 @@ describe("搜索筛选", () => {
     expect(buildSearchFacets(results).directories).toEqual(["daily", "daily/sub", "docs"]);
     expect(buildSearchFacets([result("root.md")]).directories).toEqual([]);
   });
+
+  it("按标签精确或层级筛选，并生成标签 facet", () => {
+    const tagged = [
+      { ...result("daily/a.md"), tags: ["工作"] },
+      { ...result("daily/b.md"), tags: ["工作/子"] },
+      { ...result("docs/c.md"), tags: ["学习"] },
+    ];
+    expect(filterSearchResults(tagged, { kind: "all", directory: "", tag: "工作" }).map((item) => item.path))
+      .toEqual(["daily/a.md", "daily/b.md"]);
+    expect(filterSearchResults(tagged, { kind: "all", directory: "", tag: "学" })).toEqual([]);
+    expect(buildSearchFacets(tagged).tags).toEqual(["工作", "工作/子", "学习"].sort((a, b) => a.localeCompare(b)));
+  });
 });
 
 describe("搜索高亮", () => {

@@ -3,6 +3,9 @@ import { messageOf } from "@/api";
 import { useMoveNoteMutation } from "@/queries/note.queries";
 import { getDirectoryPath } from "@/features/file-tree/utils/path";
 import { applyRichTextTitle } from "@/features/richtext/utils/richText";
+import { useWikiRenameRefs } from "@/features/wiki/hooks/useWikiRenameRefs";
+import { computeRenameRefs } from "@/features/wiki/utils/renameRefs";
+import { useToastStore } from "@/stores/toast.store";
 import { noteDisplayName } from "../utils/displayName";
 import { applyMarkdownTitle } from "../utils/markdown";
 import { joinNotePath, normalizeNotePath } from "../utils/path";
@@ -23,6 +26,7 @@ interface UseNoteTitleOptions {
 export function useNoteTitle({ notePath, isNewNote, draft, onChange, flush, onRenamed }: UseNoteTitleOptions) {
   const { t } = useTranslation();
   const rename = useMoveNoteMutation();
+  const rewriteRefs = useWikiRenameRefs();
   const [value, setValue] = useState(() => (isNewNote ? "" : noteDisplayName(notePath.split("/").at(-1) ?? notePath)));
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
@@ -42,9 +46,11 @@ export function useNoteTitle({ notePath, isNewNote, draft, onChange, flush, onRe
     }
     const nextPath = joinNotePath(getDirectoryPath(notePath), fileName);
     if (nextPath === notePath) return;
-    const nextDraft = noteKindOfPath(notePath) === "richText"
+    const kind = noteKindOfPath(notePath);
+    const nextDraft = kind === "richText"
       ? applyRichTextTitle(draft, title)
       : applyMarkdownTitle(draft, title);
+    const refPlan = computeRenameRefs({ oldPath: notePath, draft, kind, newPath: nextPath, newTitle: title });
     onChange(nextDraft);
     commitInFlight.current = true;
     setCommitting(true);
@@ -52,6 +58,7 @@ export function useNoteTitle({ notePath, isNewNote, draft, onChange, flush, onRe
       // 显式把新草稿交给 flush：并发渲染下 onChange 的状态未必已落盘，不能再赌一帧时序
       await flush(nextDraft);
       await rename.mutateAsync({ from: notePath, to: nextPath });
+      await rewriteRenamedRefs(rewriteRefs, refPlan, t);
       onRenamed(nextPath);
       setError(null);
     } catch (err) {
@@ -73,4 +80,18 @@ export function useNoteTitle({ notePath, isNewNote, draft, onChange, flush, onRe
   }
 
   return { value, error, pending: committing || rename.isPending, setValue: updateValue, reset, commit };
+}
+
+type RewriteRefs = ReturnType<typeof useWikiRenameRefs>;
+type RenameRefPlan = ReturnType<typeof computeRenameRefs>;
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+async function rewriteRenamedRefs(rewriteRefs: RewriteRefs, refPlan: RenameRefPlan, t: Translate): Promise<void> {
+  if (refPlan.oldNames.length === 0 || !refPlan.newName) return;
+  try {
+    const count = await rewriteRefs.mutateAsync(refPlan);
+    if (count > 0) useToastStore.getState().push(t("wiki.refsUpdated", { count }), "success");
+  } catch (rewriteError) {
+    useToastStore.getState().push(t("wiki.refsRewriteFailed", { message: messageOf(rewriteError) }), "error");
+  }
 }

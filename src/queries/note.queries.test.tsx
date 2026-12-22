@@ -53,9 +53,11 @@ describe("useUpdateNoteMutation", () => {
     result.current.mutate({ path: "a.md", content: "新内容" });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(invalidateSpy).toHaveBeenCalledTimes(3);
+    expect(invalidateSpy).toHaveBeenCalledTimes(5);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["notes"], refetchType: "none" });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["wiki"], refetchType: "none" });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["wiki-mentions"], refetchType: "none" });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["search"], refetchType: "none" });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["sync"] });
     expect(client.getQueryData(noteKeys.content("/repo", "a.md"))).toEqual({
       path: "a.md",

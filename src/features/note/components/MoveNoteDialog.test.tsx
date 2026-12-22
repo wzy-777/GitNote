@@ -1,16 +1,20 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MoveNoteDialog } from "./MoveNoteDialog";
 
-const moveMutation = vi.hoisted(() => ({
-  mutate: vi.fn(),
-  isPending: false,
-  isError: false,
-  error: null,
-}));
+const moveMutation = vi.hoisted(() => {
+  const mutateAsync = vi.fn().mockResolvedValue(undefined);
+  return { mutate: mutateAsync, mutateAsync, isPending: false, isError: false, error: null };
+});
 
 const draftMock = vi.hoisted(() => ({
   flushPendingDrafts: vi.fn(),
+}));
+
+const apiMock = vi.hoisted(() => ({
+  rewriteReferences: vi.fn().mockResolvedValue(0),
 }));
 
 const noteTreeQuery = vi.hoisted(() => ({
@@ -36,8 +40,19 @@ vi.mock("@/queries/tree.queries", () => ({
 
 vi.mock("@/features/note/utils/draftRegistry", () => draftMock);
 
+vi.mock("@/api", () => ({
+  messageOf: (error: unknown) => (error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error)),
+  wikiApi: { rewriteReferences: apiMock.rewriteReferences },
+  isAppError: () => false,
+}));
+
+function renderWithClient(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
 function renderDialog(path = "projects/roadmap.md") {
-  return render(
+  return renderWithClient(
     <MoveNoteDialog
       repoPath="/tmp/repo"
       rootLabel="repo"
@@ -48,13 +63,16 @@ function renderDialog(path = "projects/roadmap.md") {
   );
 }
 
-describe("MoveNoteDialog", () => {
-  beforeEach(() => {
-    moveMutation.mutate.mockReset();
-    draftMock.flushPendingDrafts.mockReset();
-    draftMock.flushPendingDrafts.mockResolvedValue(undefined);
-  });
+beforeEach(() => {
+  moveMutation.mutate.mockReset();
+  moveMutation.mutate.mockResolvedValue(undefined);
+  draftMock.flushPendingDrafts.mockReset();
+  draftMock.flushPendingDrafts.mockResolvedValue(undefined);
+  apiMock.rewriteReferences.mockReset();
+  apiMock.rewriteReferences.mockResolvedValue(0);
+});
 
+describe("MoveNoteDialog", () => {
   it("默认选中当前目录并展示目录树", () => {
     renderDialog();
 
@@ -65,15 +83,14 @@ describe("MoveNoteDialog", () => {
   it("选择目录后保留文件名并调用移动", async () => {
     const onClose = vi.fn();
     const onMoved = vi.fn();
-    render(<MoveNoteDialog repoPath="/tmp/repo" rootLabel="repo" path="projects/roadmap.md" onClose={onClose} onMoved={onMoved} />);
+    renderWithClient(<MoveNoteDialog repoPath="/tmp/repo" rootLabel="repo" path="projects/roadmap.md" onClose={onClose} onMoved={onMoved} />);
 
     fireEvent.click(screen.getByRole("treeitem", { name: "daily" }));
     fireEvent.click(screen.getByRole("button", { name: "确认" }));
 
-    await waitFor(() => expect(moveMutation.mutate).toHaveBeenCalledWith(
-      { from: "projects/roadmap.md", to: "daily/roadmap.md" },
-      expect.any(Object),
-    ));
+    await waitFor(() => expect(moveMutation.mutate).toHaveBeenCalledWith({ from: "projects/roadmap.md", to: "daily/roadmap.md" }));
+    expect(apiMock.rewriteReferences).toHaveBeenCalledWith(["projects/roadmap", "projects/roadmap.md"], "daily/roadmap");
+    expect(onMoved).toHaveBeenCalledWith("daily/roadmap.md");
   });
 
   it("移动到根目录时使用完整文件路径", async () => {
@@ -82,20 +99,11 @@ describe("MoveNoteDialog", () => {
     fireEvent.click(screen.getByRole("treeitem", { name: "repo" }));
     fireEvent.click(screen.getByRole("button", { name: "确认" }));
 
-    await waitFor(() => expect(moveMutation.mutate).toHaveBeenCalledWith(
-      { from: "daily/roadmap.md", to: "roadmap.md" },
-      expect.any(Object),
-    ));
+    await waitFor(() => expect(moveMutation.mutate).toHaveBeenCalledWith({ from: "daily/roadmap.md", to: "roadmap.md" }));
   });
 });
 
 describe("MoveNoteDialog 草稿落盘顺序", () => {
-  beforeEach(() => {
-    moveMutation.mutate.mockReset();
-    draftMock.flushPendingDrafts.mockReset();
-    draftMock.flushPendingDrafts.mockResolvedValue(undefined);
-  });
-
   it("移动前先落盘未保存草稿（草稿写回旧路径会复活已移走的文件）", async () => {
     renderDialog();
 
@@ -118,7 +126,6 @@ describe("MoveNoteDialog 草稿落盘顺序", () => {
     fireEvent.click(screen.getByRole("treeitem", { name: "daily" }));
     fireEvent.click(screen.getByRole("button", { name: "确认" }));
 
-    // flush 挂起期间绝不移动（移动后旧路径不存在，保存会复活文件）
     await waitFor(() => expect(draftMock.flushPendingDrafts).toHaveBeenCalled());
     expect(moveMutation.mutate).not.toHaveBeenCalled();
 

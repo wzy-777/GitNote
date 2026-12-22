@@ -184,6 +184,7 @@ interface UiActions {
   persistSidebarWidth: () => void;
   setSidebarTab: (tab: SidebarTab) => void;
   openTagIndex: (tag: string) => void;
+  setFocusedTag: (tag: string | null) => void;
   recordRecentNote: (repoPath: string, path: string) => void;
   clearRecentNotes: (repoPath: string) => void;
   openAskAi: () => void;
@@ -256,6 +257,7 @@ function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
   }),
   setSidebarTab: (sidebarTab) => set({ sidebarTab }),
   openTagIndex: (tag) => set({ sidebarTab: "tags", focusedTag: tag }),
+  setFocusedTag: (focusedTag) => set({ focusedTag }),
   recordRecentNote: (repoPath, path) => set((state) => withRecentNote(state, repoPath, path)),
   clearRecentNotes: (repoPath) => set((state) => withoutRecentNotes(state, repoPath)),
   openAskAi: () => set({ askAiOpen: true }),

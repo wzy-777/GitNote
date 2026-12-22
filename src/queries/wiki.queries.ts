@@ -1,13 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { wikiApi } from "@/api";
-import type { NoteWikiDto, UnlinkedMentionRef } from "@/api/types";
+import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
+import { isAppError, wikiApi } from "@/api";
+import type { NoteWikiDto, UnlinkedMentionRef, UnlinkedMentionsResult } from "@/api/types";
+
+interface WikiIndexOptions {
+  refetchOnMount?: UseQueryOptions<NoteWikiDto[]>["refetchOnMount"];
+}
 
 /** 标签/双链索引：全仓扫描一次，标签云 / 反链 / 出链目标均由前端纯函数聚合（P1-5） */
-export function useWikiIndexQuery(repoPath: string | null) {
+export function useWikiIndexQuery(repoPath: string | null, options: WikiIndexOptions = {}) {
   return useQuery({
     queryKey: ["wiki", repoPath],
-    queryFn: () => wikiApi.index(),
+    queryFn: () => (typeof wikiApi?.index === "function" ? wikiApi.index() : Promise.resolve([])),
     enabled: repoPath !== null,
+    ...(options.refetchOnMount !== undefined ? { refetchOnMount: options.refetchOnMount } : {}),
   });
 }
 
@@ -19,8 +24,10 @@ export const mentionKeys = {
 export function useUnlinkedMentionsQuery(repoPath: string | null, path: string | null, enabled: boolean) {
   return useQuery({
     queryKey: mentionKeys.list(repoPath, path),
-    queryFn: () => wikiApi.unlinkedMentions(path as string),
+    queryFn: () => wikiApi.unlinkedMentions(path as string) as Promise<UnlinkedMentionsResult>,
     enabled: enabled && repoPath !== null && path !== null,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 
@@ -37,6 +44,12 @@ export function useConvertMentionsMutation(repoPath: string | null, targetPath: 
         queryClient.invalidateQueries({ queryKey: ["note-content"], refetchType: "all" }),
         queryClient.invalidateQueries({ queryKey: mentionKeys.list(repoPath, targetPath) }),
       ]);
+    },
+    onError: (error) => {
+      if (isAppError(error) && error.code === "WIKI_10001") {
+        void queryClient.invalidateQueries({ queryKey: ["wiki"] });
+        void queryClient.invalidateQueries({ queryKey: mentionKeys.list(repoPath, targetPath) });
+      }
     },
   });
 }

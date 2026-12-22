@@ -55,3 +55,11 @@ pub struct UnlinkedMentionRef {
     pub term: String,
     pub occurrence: usize,
 }
+
+/// 未链接提及扫描结果：每篇来源最多 100 条，truncated 表示至少有一篇被截断。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnlinkedMentionsResult {
+    pub items: Vec<UnlinkedMention>,
+    pub truncated: bool,
+}

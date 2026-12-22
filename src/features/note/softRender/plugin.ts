@@ -15,6 +15,7 @@ import {
   CodeBlockWidget,
   CodeBlockEditHeaderWidget,
   CodeBlockEditScrollbarWidget,
+  FrontmatterWidget,
   HrWidget,
   ImageWidget,
   MathWidget,
@@ -134,6 +135,11 @@ const WIDGET_BUILDERS: Record<WidgetRange["kind"], (widget: WidgetRange, options
     }).range(widget.from, widget.to),
   mermaid: (widget) =>
     Decoration.replace({ widget: new MermaidWidget(widget.value ?? "", widget.from, widget.to), block: true }).range(widget.from, widget.to),
+  frontmatter: (widget) =>
+    Decoration.replace({
+      widget: new FrontmatterWidget(widget.from, widget.to, widget.value ?? ""),
+      block: true,
+    }).range(widget.from, widget.to),
 };
 
 function handleClick(event: MouseEvent, view: EditorView, options: SoftRenderOptions): boolean {

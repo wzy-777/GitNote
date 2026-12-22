@@ -9,12 +9,18 @@ interface SearchFilterBarProps {
   shown: number;
   onKindChange: (kind: SearchKindFilter) => void;
   onDirectoryChange: (directory: string) => void;
+  onTagChange?: (tag: string) => void;
 }
 
-/** 目录与命令面板共用的搜索筛选条：类型、目录范围与结果计数。 */
-export function SearchFilterBar({ filters, facets, total, shown, onKindChange, onDirectoryChange }: SearchFilterBarProps) {
+/** 目录与命令面板共用的搜索筛选条：类型、目录/标签范围与结果计数。 */
+export function SearchFilterBar({ filters, facets, total, shown, onKindChange, onDirectoryChange, onTagChange }: SearchFilterBarProps) {
   const { t } = useTranslation();
   const selectClass = "h-7 min-w-0 rounded-md border border-border bg-bg-primary px-1.5 text-xs text-text-secondary outline-none focus:border-accent";
+  const directories = filters.directory && !facets.directories.includes(filters.directory)
+    ? [filters.directory, ...facets.directories]
+    : facets.directories;
+  const selectedTag = filters.tag ?? "";
+  const tags = selectedTag && !facets.tags.includes(selectedTag) ? [selectedTag, ...facets.tags] : facets.tags;
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-2 py-1.5" data-testid="search-filter-bar">
       <select aria-label={t("search.filterKind")} value={filters.kind} onChange={(event) => onKindChange(event.target.value as SearchKindFilter)} className={selectClass}>
@@ -24,8 +30,14 @@ export function SearchFilterBar({ filters, facets, total, shown, onKindChange, o
       </select>
       <select aria-label={t("search.filterDirectory")} value={filters.directory} onChange={(event) => onDirectoryChange(event.target.value)} className={`${selectClass} min-w-24 flex-1`}>
         <option value="">{t("search.filterAllDirectories")}</option>
-        {facets.directories.map((directory) => <option key={directory} value={directory}>{directory}</option>)}
+        {directories.map((directory) => <option key={directory} value={directory}>{directory}</option>)}
       </select>
+      {tags.length > 0 ? (
+        <select aria-label={t("search.filterTag")} value={selectedTag} onChange={(event) => onTagChange?.(event.target.value)} className={`${selectClass} min-w-20`}>
+          <option value="">{t("search.filterAllTags")}</option>
+          {tags.map((tag) => <option key={tag} value={tag}>#{tag}</option>)}
+        </select>
+      ) : null}
       <span className="ml-auto shrink-0 text-[11px] text-text-tertiary" aria-live="polite">
         {shown === total ? t("search.resultCount", { count: total }) : t("search.filteredCount", { shown, total })}
       </span>

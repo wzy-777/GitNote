@@ -92,7 +92,7 @@ export function useEditorExtensions(input: EditorExtensionsInput = {}): { extens
     bracketMatching(),
     indentOnInput(),
     EditorView.lineWrapping,
-    autocompletion({ override: [(context) => completionSource(context, notes)] }),
+    autocompletion({ override: [(context) => completionSource(context, notes, resetKey)] }),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
     markdownInputKeymap,
     formatKeymap,
@@ -196,8 +196,8 @@ function softRenderExtension(repoPath: string | null, onOpenWiki: ((name: string
   return [softRender(options)];
 }
 
-function completionSource(context: CompletionContext, notes: Parameters<typeof buildCompletions>[0]) {
+function completionSource(context: CompletionContext, notes: Parameters<typeof buildCompletions>[0], currentPath: string | null) {
   const info = getCompletionContext(context.state, context.pos);
   if (!info) return null;
-  return { from: info.from, options: buildCompletions(notes, info), validFor: /^[\p{L}\p{N}_/-]*$/u };
+  return { from: info.from, options: buildCompletions(notes, info, currentPath), validFor: /^[\p{L}\p{N}_/-]*$/u };
 }

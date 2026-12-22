@@ -7,6 +7,7 @@ use crate::domain::rich_text;
 use crate::domain::wiki::{NoteWiki, WikiHeading};
 use crate::repositories::file_storage;
 use crate::services::note_content;
+use crate::services::wiki_mention_mask::mask_markdown;
 use crate::services::wiki_parser;
 
 pub use wiki_parser::{
@@ -46,16 +47,17 @@ pub fn wiki_index(repo_path: &Path) -> Result<Vec<NoteWiki>, AppError> {
                 headings: extract_markdown_headings(&content),
             },
             NoteKind::RichText => {
-                let text = rich_text::plain_text(&content);
+                let summary = rich_text::summarize(&content);
                 NoteWiki {
                     path: rel,
-                    title: rich_text::extract_title(&content).unwrap_or(fallback),
+                    title: summary.title.unwrap_or(fallback),
                     aliases: Vec::new(),
                     // 富文本只认标签窗口中写入的 tag mark；正文手打 #tag 不计入。
-                    tags: rich_text::extract_tags(&content),
-                    links: extract_links(&text),
-                    link_contexts: extract_link_contexts(&text),
-                    headings: rich_text::headings(&content)
+                    tags: summary.tags,
+                    links: extract_links(&summary.plain_text),
+                    link_contexts: extract_link_contexts(&summary.plain_text),
+                    headings: summary
+                        .headings
                         .into_iter()
                         .map(|(text, level, line)| WikiHeading { text, level, line })
                         .collect(),
@@ -66,38 +68,74 @@ pub fn wiki_index(repo_path: &Path) -> Result<Vec<NoteWiki>, AppError> {
     Ok(notes)
 }
 
-/// 旧版正文 `#标签` 提取（仅在没有任何 frontmatter tags 字段时回退使用），去重并小写归一化。
+const CJK_BOUNDARY: &str = "，。、；：！？（）【】《》“”‘’「」『』…—";
+const ASCII_BOUNDARY: &str = "([{>\"'";
+
+/// 旧版正文 `#标签` 提取（仅在没有任何 frontmatter `tags` 字段时回退使用）：
+/// 先屏蔽 frontmatter / 代码 / URL / 链接，再按 Unicode 字符扫描：
+/// 标签体只允许字母数字与 `_ - /`，前置必须是空白或常见分隔标点，且至少包含一个字母。
 pub fn extract_tags(content: &str) -> Vec<String> {
+    let masked = mask_markdown(content);
     let bytes = content.as_bytes();
     let mut tags = Vec::new();
     let mut seen = BTreeSet::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'#' && tag_prefix_ok(bytes, i) {
-            let mut end = i + 1;
-            while end < bytes.len() && is_tag_char(bytes[end]) {
-                end += 1;
-            }
-            if end > i + 1 {
-                let tag = String::from_utf8_lossy(&bytes[i + 1..end]).to_lowercase();
-                if seen.insert(tag.clone()) {
-                    tags.push(tag);
-                }
-                i = end;
-                continue;
-            }
+    let mut i = 0usize;
+    while i < content.len() {
+        let Some(ch) = content[i..].chars().next() else {
+            break;
+        };
+        let len = ch.len_utf8();
+        if ch != '#' || !is_visible(bytes, &masked, i, len) {
+            i += len;
+            continue;
         }
-        i += 1;
+        let prev = content[..i].chars().next_back();
+        if !is_tag_boundary(prev) {
+            i += len;
+            continue;
+        }
+        let mut j = i + len;
+        let mut body = String::new();
+        while j < content.len() {
+            let Some(c) = content[j..].chars().next() else {
+                break;
+            };
+            let clen = c.len_utf8();
+            if !is_visible(bytes, &masked, j, clen) || !is_tag_char(c) {
+                break;
+            }
+            body.push(c);
+            j += clen;
+        }
+        if !body.is_empty() && body.chars().any(|c| c.is_alphabetic()) {
+            let tag = body.to_lowercase();
+            if seen.insert(tag.clone()) {
+                tags.push(tag);
+            }
+            i = j;
+            continue;
+        }
+        i += len;
     }
     tags
 }
 
-fn tag_prefix_ok(bytes: &[u8], i: usize) -> bool {
-    i == 0 || bytes[i - 1].is_ascii_whitespace()
+fn is_visible(content: &[u8], masked: &[u8], start: usize, len: usize) -> bool {
+    content
+        .get(start..start + len)
+        .zip(masked.get(start..start + len))
+        .is_some_and(|(raw, hidden)| raw == hidden)
 }
 
-fn is_tag_char(b: u8) -> bool {
-    b >= 0x80 || b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'/'
+fn is_tag_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '/')
+}
+
+fn is_tag_boundary(prev: Option<char>) -> bool {
+    match prev {
+        None => true,
+        Some(c) => c.is_whitespace() || CJK_BOUNDARY.contains(c) || ASCII_BOUNDARY.contains(c),
+    }
 }
 
 #[cfg(test)]
@@ -109,23 +147,26 @@ mod tests {
     fn tags_match_inline_and_cjk() {
         assert_eq!(extract_tags("#项目 #bug"), vec!["项目", "bug"]);
         assert_eq!(extract_tags("# 一级标题\n正文 #foo #Foo"), vec!["foo"]);
+        assert_eq!(extract_tags("正文 #项目，灵感"), vec!["项目"]);
+        assert_eq!(extract_tags("正文。#标签"), vec!["标签"]);
+        assert_eq!(extract_tags("C++#x 正文，#好"), vec!["好"]);
+        assert_eq!(extract_tags("年份 #2024 颜色 #fff"), vec!["fff"]);
+        assert_eq!(extract_tags("正文 #a/b #c-d_e"), vec!["a/b", "c-d_e"]);
+    }
+
+    #[test]
+    fn legacy_tags_skip_frontmatter_code_and_urls() {
+        let content = "---\ntitle: x\n---\n正文 #real\n```\n#fenced\n```\n`#inline`\n    #indented\nhttps://example.com/#frag\n[#link](https://x)";
+        assert_eq!(extract_tags(content), vec!["real"]);
     }
 
     #[test]
     fn wiki_index_uses_frontmatter_tags_and_ignores_manual_inline_tags() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
-        fs::write(
-            root.join("canonical.md"),
-            "---\ntags: [工作]\n---\n\n正文 #手打",
-        )
-        .unwrap();
+        fs::write(root.join("canonical.md"), "---\ntags: [工作]\n---\n\n正文 #手打").unwrap();
         fs::write(root.join("legacy.md"), "正文 #旧标签").unwrap();
-        fs::write(
-            root.join("strict.md"),
-            "---\ntags: []\n---\n\n正文 #手打",
-        )
-        .unwrap();
+        fs::write(root.join("strict.md"), "---\ntags: []\n---\n\n正文 #手打").unwrap();
         fs::write(
             root.join("rich.gitnote"),
             r##"{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"手打 #正文标签"},{"type":"text","text":"#窗口标签","marks":[{"type":"tag","attrs":{"tag":"窗口标签"}}]}]}]}"##,
@@ -149,11 +190,7 @@ mod tests {
     fn wiki_index_scans_aliases_headings_and_rich_text() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
-        fs::write(
-            root.join("a.md"),
-            "---\naliases: [计划]\n---\n# 标题\n[[B#段落]]",
-        )
-        .unwrap();
+        fs::write(root.join("a.md"), "---\naliases: [计划]\n---\n# 标题\n[[B#段落]]").unwrap();
         fs::write(
             root.join("b.gitnote"),
             r#"{"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"富文本"}]},{"type":"paragraph","content":[{"type":"text","text":"[[A]]"}]}]}"#,

@@ -12,6 +12,7 @@ export { wikiApi } from "./wiki.api";
 export { captureApi } from "./capture.api";
 export { historyApi } from "./history.api";
 export { searchApi } from "./search.api";
+export type { SearchFilters } from "./search.api";
 export { updateApi } from "./update.api";
 export { releaseApi } from "./release.api";
 export type { ReleaseInfo } from "./release.api";
@@ -56,6 +57,7 @@ export type {
   SharedCapture,
   UnlinkedMention,
   UnlinkedMentionRef,
+  UnlinkedMentionsResult,
   WikiHeading,
   WikiLinkContext,
   WorkingDiff,

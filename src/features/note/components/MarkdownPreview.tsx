@@ -13,11 +13,11 @@ import { resolveLocalAssetPath } from "@/features/asset/utils/asset";
 import {
   decodeWikiHref,
   resolveWikiTarget,
-  transformWikiLinks,
   WIKI_PROTOCOL,
 } from "@/features/wiki/utils/wiki";
 import type { NoteWikiDto } from "@/api/types";
 import { parseMarkdownDocument, remarkCallouts, remarkRemoveFrontmatter, type CalloutKind } from "../utils/markdownPipeline";
+import { remarkWikiLinks } from "../utils/remarkWikiLinks";
 import { slugifyHeading, textContent } from "../utils/preview";
 import { useTranslation } from "@/i18n";
 import { MarkdownProperties } from "./MarkdownProperties";
@@ -121,7 +121,7 @@ function WikiLink({ href, children, onOpenWiki, resolved }: { href: string; chil
   const unresolved = resolved === false;
   return (
     <a
-      href="#"
+      href={href}
       className={`wiki-link${unresolved ? " wiki-link-unresolved" : ""}`}
       aria-label={unresolved ? `${name} · ${t("wiki.notCreated")}` : undefined}
       title={unresolved ? t("wiki.notCreated") : undefined}
@@ -179,12 +179,12 @@ export function MarkdownPreview({ content, repoPath, onOpenWiki, wikiNotes, onCh
     <article className="markdown-body max-w-3xl mx-auto">
       {document.frontmatter.length > 0 ? <MarkdownProperties fields={document.frontmatter} /> : null}
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkBreaks, [remarkFrontmatter, ["yaml", "toml"]], remarkCallouts, remarkRemoveFrontmatter]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkBreaks, [remarkFrontmatter, ["yaml", "toml"]], remarkCallouts, remarkRemoveFrontmatter, remarkWikiLinks]}
         rehypePlugins={[rehypeHighlight, rehypeKatex]}
         components={components}
         urlTransform={(url) => (url.startsWith(WIKI_PROTOCOL) ? url : defaultUrlTransform(url))}
       >
-        {transformWikiLinks(content)}
+        {content}
       </ReactMarkdown>
     </article>
   );

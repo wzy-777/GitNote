@@ -7,6 +7,7 @@ import { usePaletteShortcut } from "../hooks/usePaletteShortcut";
 import type { CommandPaletteActions } from "../types";
 import type { PaletteCommand } from "../utils/palette";
 import { HighlightedText, SearchFilterBar } from "./SearchFilterBar";
+import { hasActiveSearchFilters } from "../utils/filters";
 
 interface CommandPaletteProps {
   repoPath: string | null;
@@ -17,7 +18,7 @@ interface CommandPaletteProps {
 export function CommandPalette({ repoPath, actions }: CommandPaletteProps) {
   usePaletteShortcut();
   const { t } = useTranslation();
-  const { open, query, setQuery, commands, selected, isSearching, handleKeyDown, closePalette, searchFilters, searchFacets, filteredSearchCount, totalSearchCount, setSearchKind, setSearchDirectory } =
+  const { open, query, setQuery, commands, selected, isSearching, handleKeyDown, closePalette, searchFilters, searchFacets, filteredSearchCount, totalSearchCount, setSearchKind, setSearchDirectory, setSearchTag } =
     useCommandPalette(repoPath, actions);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -53,7 +54,7 @@ export function CommandPalette({ repoPath, actions }: CommandPaletteProps) {
           />
           <kbd className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-text-tertiary">ESC</kbd>
         </div>
-        {hasQuery && totalSearchCount > 0 ? <SearchFilterBar filters={searchFilters} facets={searchFacets} total={totalSearchCount} shown={filteredSearchCount} onKindChange={setSearchKind} onDirectoryChange={setSearchDirectory} /> : null}
+        {hasQuery && (totalSearchCount > 0 || hasActiveSearchFilters(searchFilters)) ? <SearchFilterBar filters={searchFilters} facets={searchFacets} total={totalSearchCount} shown={filteredSearchCount} onKindChange={setSearchKind} onDirectoryChange={setSearchDirectory} onTagChange={setSearchTag} /> : null}
         <PaletteList commands={commands} selected={selected} isSearching={isSearching} hasQuery={hasQuery} query={query} filteredSearch={totalSearchCount > 0 && filteredSearchCount === 0} />
         <PaletteFooter />
       </div>

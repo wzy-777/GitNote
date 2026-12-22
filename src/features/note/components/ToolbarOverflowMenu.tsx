@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Download, Ellipsis, FolderInput, Palette, Printer, Tags, Wand2 } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Download, Ellipsis, FolderInput, Palette, Printer, Tags, Wand2 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { useAiToolbarAction, type AiToolbarAction } from "@/features/ai/hooks/useAiToolbarAction";
 import { NoteThemeOptions } from "./NoteThemePicker";
@@ -16,6 +16,11 @@ interface ToolbarOverflowMenuProps {
   /** 富文本 → Markdown（可逆转换，无需确认对话框） */
   onConvertToMarkdown?: (() => void) | undefined;
   onMove: () => void;
+  /** 移动端把后退/前进收进菜单，给标题输入让出空间。 */
+  onGoBack?: (() => void) | undefined;
+  onGoForward?: (() => void) | undefined;
+  canGoBack?: boolean | undefined;
+  canGoForward?: boolean | undefined;
 }
 
 type Translator = ReturnType<typeof useTranslation>["t"];
@@ -24,6 +29,8 @@ type Translator = ReturnType<typeof useTranslation>["t"];
 function toolEntries(props: ToolbarOverflowMenuProps, ai: AiToolbarAction, t: Translator): ToolbarMenuEntry[] {
   const { onWiki, onAi } = props;
   const items: ToolbarMenuItem[] = [
+    ...(props.onGoBack && props.canGoBack ? [{ key: "goBack", icon: ChevronLeft, label: t("note.goBack"), onSelect: props.onGoBack }] : []),
+    ...(props.onGoForward && props.canGoForward ? [{ key: "goForward", icon: ChevronRight, label: t("note.goForward"), onSelect: props.onGoForward }] : []),
     { key: "theme", icon: Palette, label: t("note.theme"), submenu: (close) => <NoteThemeOptions onPicked={close} /> },
     { key: "wiki", icon: Tags, label: t("wiki.title"), onSelect: onWiki },
   ];

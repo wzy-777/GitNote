@@ -4,27 +4,35 @@ use std::path::{Path, PathBuf};
 use crate::domain::error::AppError;
 use crate::domain::note::{extract_title, NoteKind};
 use crate::domain::rich_text;
-use crate::domain::wiki::{UnlinkedMention, UnlinkedMentionRef};
+use crate::domain::wiki::{UnlinkedMention, UnlinkedMentionRef, UnlinkedMentionsResult};
 use crate::repositories::{file_storage, note_files};
 use crate::services::note_content;
-use crate::services::wiki_mention_parser::{self, MentionHit};
+use crate::services::wiki_mention_parser::{self, MentionHit, PER_SOURCE_LIMIT};
 use crate::services::wiki_parser;
 
-/// 当前笔记的未链接提及：按需扫描全仓，不扩大常规 wiki_index。
-pub fn unlinked_mentions(root: &Path, target: &str) -> Result<Vec<UnlinkedMention>, AppError> {
+/// 当前笔记的未链接提及：按需扫描全仓；每篇来源最多 100 条，不设全仓总上限。
+pub fn unlinked_mentions(root: &Path, target: &str) -> Result<UnlinkedMentionsResult, AppError> {
     let TargetInfo { terms, .. } = target_info(root, target)?;
-    let mut out = Vec::new();
+    let mut items = Vec::new();
+    let mut truncated = false;
     for file in file_storage::collect_note_files(root)? {
-        let rel = rel_path(root, &file)?;
+        let Ok(rel) = rel_path(root, &file) else {
+            continue;
+        };
         if rel == target {
             continue;
         }
-        let Some((content, kind, title)) = read_note(root, &file)? else {
+        let Ok(Some((content, kind, title))) = read_note(root, &file) else {
             continue;
         };
-        let hits = scan(&content, kind, &terms)?;
-        for hit in hits {
-            out.push(UnlinkedMention {
+        let Ok(hits) = scan(&content, kind, &terms, PER_SOURCE_LIMIT + 1) else {
+            continue;
+        };
+        if hits.len() > PER_SOURCE_LIMIT {
+            truncated = true;
+        }
+        for hit in hits.into_iter().take(PER_SOURCE_LIMIT) {
+            items.push(UnlinkedMention {
                 source_path: rel.clone(),
                 source_title: title.clone(),
                 term: hit.term,
@@ -32,15 +40,12 @@ pub fn unlinked_mentions(root: &Path, target: &str) -> Result<Vec<UnlinkedMentio
                 snippet: hit.snippet,
                 occurrence: hit.occurrence,
             });
-            if out.len() >= 100 {
-                return Ok(out);
-            }
         }
     }
-    Ok(out)
+    Ok(UnlinkedMentionsResult { items, truncated })
 }
 
-/// 批量转换：先验证全部来源，再逐文件降序替换；任一过期则整批不写。
+/// 批量转换：先验证全部来源，再逐文件替换；任一过期则整批不写。
 pub fn convert_mentions(
     root: &Path,
     target: &str,
@@ -53,14 +58,9 @@ pub fn convert_mentions(
     let mut grouped: BTreeMap<String, Vec<&UnlinkedMentionRef>> = BTreeMap::new();
     for item in refs {
         if !allowed.contains(&item.term.to_lowercase()) {
-            return Err(AppError::WikiConflict(
-                "提及目标已变化，请刷新后重试".into(),
-            ));
+            return Err(AppError::WikiConflict("提及目标已变化，请刷新后重试".into()));
         }
-        grouped
-            .entry(item.source_path.clone())
-            .or_default()
-            .push(item);
+        grouped.entry(item.source_path.clone()).or_default().push(item);
     }
     let mut prepared = Vec::new();
     let mut count = 0;
@@ -70,7 +70,7 @@ pub fn convert_mentions(
         let Some((content, kind, _)) = read_note(root, &file)? else {
             return Err(AppError::WikiConflict("来源笔记不可读或已加密".into()));
         };
-        let hits = scan(&content, kind, &terms)?;
+        let hits = scan(&content, kind, &terms, usize::MAX)?;
         let mut selected = Vec::new();
         let mut selected_keys = BTreeSet::new();
         for item in items {
@@ -86,9 +86,7 @@ pub fn convert_mentions(
         }
         count += selected.len();
         let next = match kind {
-            NoteKind::Markdown => {
-                wiki_mention_parser::replace_markdown(&content, &selected, &replacement)
-            }
+            NoteKind::Markdown => wiki_mention_parser::replace_markdown(&content, &selected, &replacement),
             NoteKind::RichText => {
                 wiki_mention_parser::replace_rich_text(&content, &selected, &replacement)?
             }
@@ -148,10 +146,10 @@ fn read_note(root: &Path, file: &Path) -> Result<Option<(String, NoteKind, Strin
     Ok(Some((content, kind, fallback)))
 }
 
-fn scan(content: &str, kind: NoteKind, terms: &[String]) -> Result<Vec<MentionHit>, AppError> {
+fn scan(content: &str, kind: NoteKind, terms: &[String], limit: usize) -> Result<Vec<MentionHit>, AppError> {
     match kind {
-        NoteKind::Markdown => Ok(wiki_mention_parser::scan_markdown(content, terms)),
-        NoteKind::RichText => wiki_mention_parser::scan_rich_text(content, terms),
+        NoteKind::Markdown => Ok(wiki_mention_parser::scan_markdown_with_limit(content, terms, limit)),
+        NoteKind::RichText => wiki_mention_parser::scan_rich_text_with_limit(content, terms, limit),
     }
 }
 
