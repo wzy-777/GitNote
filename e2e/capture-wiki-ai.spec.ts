@@ -102,6 +102,7 @@ for (const { name, viewport } of [
       await expect(dialog.getByText("工作", { exact: true })).toBeVisible();
       await expect(dialog.getByText("灵感", { exact: true })).toBeVisible();
       await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+      await page.getByRole("tab", { name: "源码" }).click();
       await expect(page.locator(".cm-content:visible").first()).toContainText("工作");
 
       await openTool(page, "双链与标签");
@@ -126,7 +127,7 @@ test.describe("双链 2.0", () => {
     await expect(dialog.getByText("未链接提及")).toBeVisible();
     await dialog.getByRole("button", { name: "转为双链" }).click();
     await expect(dialog.getByText("没有未链接提及")).toBeVisible();
-    await dialog.getByRole("button", { name: "取消" }).click();
+    await dialog.getByRole("button", { name: "关闭", exact: true }).click();
 
     await openNote(page, "source", "参考");
     await expect(page.locator('.cm-sr-wikilink[data-sr-target="项目计划"]').first()).toBeVisible();
@@ -144,7 +145,7 @@ test.describe("双链 2.0", () => {
     await dialog.getByRole("button", { name: "全部转换" }).click();
     await dialog.getByRole("button", { name: "确认全部转换" }).click();
     await expect(dialog.getByText("没有未链接提及")).toBeVisible();
-    await dialog.getByRole("button", { name: "取消" }).click();
+    await dialog.getByRole("button", { name: "关闭", exact: true }).click();
 
     await openNote(page, "source-a", "落地");
     await expect(page.locator('.cm-sr-wikilink[data-sr-target="项目计划"]').first()).toBeVisible();

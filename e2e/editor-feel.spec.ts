@@ -64,9 +64,9 @@ for (const { name, viewport } of [
       await openNote(page, "alpha", "alpha body");
       await openSecondNote(page, viewport.width);
 
-      await page.getByRole("button", { name: "后退到上一篇笔记" }).click();
+      await clickNav(page, viewport.width, "后退到上一篇笔记");
       await expect(page.locator(".cm-content:visible").first()).toContainText("alpha body", { timeout: 15_000 });
-      await page.getByRole("button", { name: "前进到下一篇笔记" }).click();
+      await clickNav(page, viewport.width, "前进到下一篇笔记");
       await expect(page.locator(".cm-content:visible").first()).toContainText("beta body", { timeout: 15_000 });
     });
 
@@ -79,13 +79,13 @@ for (const { name, viewport } of [
       await expect(dialog.getByText("3 条结果")).toBeVisible();
       await expect(dialog.locator("mark").first()).toBeVisible();
       await dialog.getByLabel("笔记类型").selectOption("richText");
-      await expect(dialog.getByText("1 / 3 条")).toBeVisible();
+      await expect(dialog.getByText("1 条结果")).toBeVisible();
       await expect(dialog.getByRole("listbox")).toContainText("docs/guide.gitnote");
       await expect(dialog.getByRole("listbox")).not.toContainText("docs/guide.md");
 
       await dialog.getByLabel("笔记类型").selectOption("all");
       await dialog.getByLabel("目录范围").selectOption("docs");
-      await expect(dialog.getByText("2 / 3 条")).toBeVisible();
+      await expect(dialog.getByText("2 条结果")).toBeVisible();
       await expect(dialog.getByRole("listbox")).toContainText("docs/guide.md");
       await expect(dialog.getByRole("listbox")).not.toContainText("notes/other.md");
     });
@@ -98,4 +98,13 @@ async function openSecondNote(page: Page, width: number): Promise<void> {
     await expect(page.getByRole("button", { name: "beta", exact: true })).toBeVisible();
   }
   await openNote(page, "beta", "beta body");
+}
+
+async function clickNav(page: Page, width: number, name: string): Promise<void> {
+  if (width < 768) {
+    await page.getByRole("button", { name: "更多" }).click();
+    await page.getByRole("menuitem", { name, exact: true }).click();
+    return;
+  }
+  await page.getByRole("button", { name }).click();
 }
