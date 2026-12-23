@@ -13,10 +13,10 @@
 5. 配置 Android 签名 Secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。Keystore 私钥只保存于密码管理器，不提交仓库。
 6. 准备**公开分发仓库**（只放签名资产与更新清单，不含源码，源码仓库可以保持私有）：
    - GitHub：`wzy-777/GitNote-Releases`（公开）
-   - Gitee：`gitee.com/Zhiyuan_WZY/GitNote-Releases`（公开，需初始化默认分支与 README）
+   - Gitee：`gitee.com/Zhiyuan_WZY/GitNote-Releases`（公开；首次发布时若仓库不存在，`publish-gitee-release.mjs` 会用 `GITEE_TOKEN` 自动创建并初始化 README）
 7. 配置公开分发仓库的发布凭证（仅存于源码仓库 Actions Secrets，不进入客户端）：
    - `DIST_GITHUB_TOKEN`：Fine-grained PAT / token，仅授予 `wzy-777/GitNote-Releases` 的 `Contents: Read and write` 权限。
-   - `GITEE_TOKEN`：Gitee 私人令牌，授予 `projects` 权限（用于创建发行版、上传附件和更新 `latest.json`）。
+   - `GITEE_TOKEN`：Gitee 私人令牌，授予 `projects` 权限（用于创建发行版、上传附件、更新 `latest.json` 与首次自动建仓）。
    - 两个分发仓库必须保持公开，客户端只匿名下载；令牌只用于 CI 同步。
 
 ## 发布步骤
@@ -26,7 +26,7 @@
 3. 创建并推送 SemVer 标签：`git tag vMAJOR.MINOR.PATCH && git push origin vMAJOR.MINOR.PATCH`。标签必须与三处版本完全一致。
 4. GitHub Actions 自动校验版本，创建/复用同标签 Draft Release，并执行 Apple Silicon macOS、Linux、Windows 与 Android `arm64-v8a` 构建。不要手动上传未签名或未校验的安装包。
 5. 检查所有矩阵任务成功，确认 Release 包含 `latest.json` 及各平台 `.app.tar.gz`、`.AppImage`、`.deb`、`.msi`/`.exe`、`.apk`、`.aab` 资产；再由 `publish-release` 自动公开源码仓库 Release。
-6. `publish-distribution` 自动把同一批资产同步到公开分发仓库：GitHub `GitNote-Releases` 创建/更新正式 Release，Gitee `Zhiyuan_WZY/GitNote-Releases` 创建发行版并上传附件，并分别生成指向对应镜像的 `latest.json`（Gitee 同时更新仓库根目录的 `latest.json` 供客户端 raw 接口读取）。任一同步失败视为发布失败。
+6. `publish-distribution` 自动把同一批资产同步到公开分发仓库：GitHub `GitNote-Releases` 创建/更新正式 Release，Gitee `Zhiyuan_WZY/GitNote-Releases`（不存在时自动创建公开仓库）创建发行版并上传附件，并分别生成指向对应镜像的 `latest.json`（Gitee 同时更新仓库根目录的 `latest.json` 供客户端 raw 接口读取）。任一同步失败视为发布失败。
 7. 在干净环境安装每个平台包，启动 GitNote，进入「设置 → 软件更新」，验证能发现新版本、下载、安装并自动重启；国内网络可分别验证 GitHub 不可达时自动回退 Gitee。
 
 ## 发布前故障恢复演练清单

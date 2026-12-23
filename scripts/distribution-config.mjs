@@ -50,6 +50,18 @@ export function attachmentDownloadUrl(attachment, owner = DIST_GITEE_OWNER, repo
   return Number.isInteger(id) && id > 0 ? giteeAttachmentFallbackUrl(owner, repo, id) : null;
 }
 
+/** Gitee 公开分发仓库不存在时由发布账号自动创建（公开 + README 初始化）。 */
+export function giteeCreateRepoPayload(repo) {
+  return {
+    name: repo,
+    description: "GitNote 公开分发仓库：仅存放签名安装包与更新清单，不含源码",
+    has_issues: false,
+    has_wiki: false,
+    auto_init: true,
+    private: false,
+  };
+}
+
 /** Gitee contents 接口可能返回单文件对象或文件数组，统一取出已有文件 sha。 */
 export function contentFileSha(payload, fileName) {
   if (Array.isArray(payload)) {

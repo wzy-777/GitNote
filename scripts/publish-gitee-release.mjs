@@ -8,10 +8,12 @@ import {
   DIST_GITEE_REPO,
   attachmentDownloadUrl,
   contentFileSha,
+  giteeCreateRepoPayload,
   parsePublishArgs,
   rewriteManifestUrls,
 } from "./distribution-config.mjs";
 
+const GITEE_API_ROOT = "https://gitee.com/api/v5";
 const RELEASES_PATH = "/releases";
 const PER_PAGE = 100;
 
@@ -21,8 +23,8 @@ function requireToken() {
   return token;
 }
 
-async function requestJson(token, apiPath, { method = "GET", body, allow404 = false } = {}) {
-  const url = new URL(`${DIST_GITEE_API_BASE}${apiPath}`);
+async function requestJson(token, apiPath, { method = "GET", body, allow404 = false, base = DIST_GITEE_API_BASE } = {}) {
+  const url = new URL(`${base}${apiPath}`);
   url.searchParams.set("access_token", token);
   const response = await fetch(url, {
     method,
@@ -51,6 +53,27 @@ async function fetchAllAttachments(token, releaseId) {
     if (batch.length < PER_PAGE) break;
   }
   return all;
+}
+
+async function ensureRepository(token, owner, repo) {
+  const existing = await requestJson(token, "", { allow404: true });
+  if (existing) {
+    if (existing.private === true) throw new Error(`Gitee 分发仓库 ${owner}/${repo} 必须为公开仓库`);
+    return;
+  }
+  if (existing === null && owner && repo) {
+    // 404：仓库不存在时自动创建公开仓库并初始化 README
+    const created = await requestJson(token, "/user/repos", {
+      base: GITEE_API_ROOT,
+      method: "POST",
+      body: giteeCreateRepoPayload(repo),
+    });
+    const fullName = created && typeof created === "object" ? created.full_name : null;
+    if (fullName !== `${owner}/${repo}`) {
+      throw new Error(`Gitee 自动创建仓库结果不符：期望 ${owner}/${repo}，实际 ${String(fullName)}`);
+    }
+    console.error(`Gitee 已自动创建公开分发仓库: ${owner}/${repo}`);
+  }
 }
 
 async function ensureRelease(token, tag, body) {
@@ -129,6 +152,7 @@ async function publish(args) {
   const { tag } = args;
   const assetsDir = path.resolve(args.assets);
   const body = fs.readFileSync(path.resolve(args.body), "utf8");
+  await ensureRepository(token, DIST_GITEE_OWNER, DIST_GITEE_REPO);
   const releaseId = await ensureRelease(token, tag, body);
 
   const existing = await fetchAllAttachments(token, releaseId);

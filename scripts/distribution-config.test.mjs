@@ -6,6 +6,7 @@ import {
   attachmentDownloadUrl,
   contentFileSha,
   giteeAttachmentFallbackUrl,
+  giteeCreateRepoPayload,
   parsePublishArgs,
   rewriteManifestUrls,
 } from "./distribution-config.mjs";
@@ -60,6 +61,16 @@ describe("distribution-config", () => {
     );
     expect(attachmentDownloadUrl({})).toBeNull();
     expect(() => giteeAttachmentFallbackUrl(DIST_GITEE_OWNER, DIST_GITEE_REPO, 0)).toThrow();
+  });
+
+  it("Gitee 自动建仓请求固定为公开仓库并初始化 README", () => {
+    expect(giteeCreateRepoPayload(DIST_GITEE_REPO)).toMatchObject({
+      name: DIST_GITEE_REPO,
+      private: false,
+      auto_init: true,
+      has_issues: false,
+      has_wiki: false,
+    });
   });
 
   it("兼容 Gitee contents 返回对象或数组并提取已有 sha", () => {
