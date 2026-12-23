@@ -72,6 +72,11 @@ async function ensureRepository(token, owner, repo) {
     if (fullName !== `${owner}/${repo}`) {
       throw new Error(`Gitee 自动创建仓库结果不符：期望 ${owner}/${repo}，实际 ${String(fullName)}`);
     }
+    if (created.private === true) {
+      // Gitee 个别账号创建接口会忽略 private=false，创建后再次显式设为公开并校验。
+      const updated = await requestJson(token, "", { method: "PATCH", body: { name: repo, private: false } });
+      if (updated?.private !== false) throw new Error(`Gitee 分发仓库 ${owner}/${repo} 设为公开失败`);
+    }
     console.error(`Gitee 已自动创建公开分发仓库: ${owner}/${repo}`);
   }
 }
