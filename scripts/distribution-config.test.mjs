@@ -1,9 +1,11 @@
+/* global Buffer */
 import { describe, expect, it } from "vitest";
 import {
   DIST_GITEE_OWNER,
   DIST_GITEE_REPO,
   assetNameFromUrl,
   attachmentDownloadUrl,
+  buildMultipartBody,
   contentFileSha,
   giteeAttachmentFallbackUrl,
   giteeCreateRepoPayload,
@@ -88,5 +90,14 @@ describe("distribution-config", () => {
     });
     expect(() => parsePublishArgs(["--tag", "v0.2.0"])).toThrow();
     expect(() => parsePublishArgs(["--tag", "--assets", "dist"])).toThrow();
+  });
+
+  it("拼接 multipart 上传体时保留文件字节并转义文件名", () => {
+    const bytes = Buffer.from([0, 1, 2, 255]);
+    const body = buildMultipartBody("bound", "file", 'a"b\r\n.exe', bytes);
+    const text = body.toString("latin1");
+    expect(text).toContain('--bound\r\nContent-Disposition: form-data; name="file"; filename="a_b__.exe"');
+    expect(text.endsWith("\r\n--bound--\r\n")).toBe(true);
+    expect(body.subarray(body.indexOf(bytes), body.indexOf(bytes) + bytes.length).equals(bytes)).toBe(true);
   });
 });

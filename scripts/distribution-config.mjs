@@ -1,4 +1,4 @@
-/* global URL */
+/* global URL, Buffer */
 /** 公开分发仓库配置与清单改写纯函数（发布流水线与测试共用）。 */
 export const DIST_GITHUB_REPO = "wzy-777/GitNote-Releases";
 export const DIST_GITEE_OWNER = "Zhiyuan_WZY";
@@ -60,6 +60,17 @@ export function giteeCreateRepoPayload(repo) {
     auto_init: true,
     private: false,
   };
+}
+
+/** 手动拼 multipart/form-data 请求体：显式 Content-Length，避免大附件上传在默认 5 分钟
+ *  headersTimeout 或 chunked 传输下被 Gitee 挂起（跨国上传耗时可能超过 5 分钟）。 */
+export function buildMultipartBody(boundary, fieldName, fileName, bytes) {
+  const safeName = String(fileName).replace(/["\r\n]/g, "_");
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="${fieldName}"; filename="${safeName}"\r\nContent-Type: application/octet-stream\r\n\r\n`,
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  return Buffer.concat([head, bytes, tail]);
 }
 
 /** Gitee contents 接口可能返回单文件对象或文件数组，统一取出已有文件 sha。 */

@@ -1,0 +1,48 @@
+name: Gitee Distribution Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "已发布版本标签，例如 v0.1.3"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sync-gitee:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      SOURCE_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download published source release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::标签必须是 vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          mkdir -p dist-assets
+          gh release download "$TAG" --repo "$SOURCE_REPO" --dir dist-assets --clobber
+          gh api "repos/$SOURCE_REPO/releases/tags/$TAG" --jq '.body // ""' > release-body.md
+          test -s dist-assets/latest.json
+      - name: Publish Gitee distribution release and manifest
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITEE_TOKEN:-}" ]; then
+            echo "::error::GITEE_TOKEN 未配置（需要 Gitee GitNote-Releases 仓库与发行版写权限）"
+            exit 1
+          fi
+          node scripts/publish-gitee-release.mjs --tag "$TAG" --assets dist-assets --body release-body.md

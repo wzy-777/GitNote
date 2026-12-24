@@ -1,5 +1,7 @@
-/* global fetch, FormData, Blob, console, process, URL, Buffer */
+/* global fetch, console, process, URL, Buffer */
+import crypto from "node:crypto";
 import fs from "node:fs";
+import https from "node:https";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -7,6 +9,7 @@ import {
   DIST_GITEE_OWNER,
   DIST_GITEE_REPO,
   attachmentDownloadUrl,
+  buildMultipartBody,
   contentFileSha,
   giteeCreateRepoPayload,
   parsePublishArgs,
@@ -105,16 +108,45 @@ async function uploadAttachment(token, releaseId, fileName, content) {
   const url = new URL(`${DIST_GITEE_API_BASE}${RELEASES_PATH}/${releaseId}/attach_files`);
   url.searchParams.set("access_token", token);
   const bytes = Buffer.isBuffer(content) ? content : fs.readFileSync(content);
-  const form = new FormData();
-  form.append("file", new Blob([bytes]), fileName);
-  const response = await fetch(url, { method: "POST", body: form });
-  if (!response.ok) {
-    const text = await response.text().catch(() => "");
-    throw new Error(`上传 Gitee 附件 ${fileName} 失败: ${response.status} ${text.slice(0, 300)}`);
+  const boundary = `----gitnote${crypto.randomBytes(12).toString("hex")}`;
+  const body = buildMultipartBody(boundary, "file", fileName, bytes);
+  const started = Date.now();
+  const { status, text } = await postMultipart(url, boundary, body, fileName);
+  if (status < 200 || status >= 300) {
+    throw new Error(`上传 Gitee 附件 ${fileName} 失败: ${status} ${text.slice(0, 300)}`);
   }
-  const payload = await response.json();
+  const payload = text ? JSON.parse(text) : null;
   if (!payload || typeof payload !== "object") throw new Error(`Gitee 附件 ${fileName} 响应无效`);
+  console.error(
+    `已上传 Gitee 附件: ${fileName}（${(bytes.length / 1024 / 1024).toFixed(1)} MB，${((Date.now() - started) / 1000).toFixed(1)}s）`,
+  );
   return payload;
+}
+
+/** 附件上传用原生 https 请求：不设默认 headersTimeout，避免大附件上传超过 5 分钟被 undici 掐断。 */
+function postMultipart(url, boundary, body, fileName) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      url,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          "Content-Length": body.length,
+        },
+      },
+      (res) => {
+        const chunks = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
+        res.on("error", reject);
+      },
+    );
+    // 只要持续有数据写入就继续等待，仅限制连接空闲时间。
+    req.setTimeout(30 * 60 * 1000, () => req.destroy(new Error(`上传 Gitee 附件 ${fileName} 超时`)));
+    req.on("error", reject);
+    req.end(body);
+  });
 }
 
 async function deleteAttachment(token, releaseId, attachmentId) {
@@ -176,7 +208,6 @@ async function publish(args) {
     const oldId = oldByName.get(name);
     if (oldId !== undefined) await deleteAttachment(token, releaseId, oldId);
     await uploadAttachment(token, releaseId, name, path.join(assetsDir, name));
-    console.error(`已上传 Gitee 附件: ${name}`);
   }
 
   const uploaded = await fetchAllAttachments(token, releaseId);
