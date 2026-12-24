@@ -75,10 +75,10 @@
   padding-top: var(--note-heading-margin);
 }
 
-/* 标题前的空行保留正常行高（可点击、光标可见），标题行只补差额，
+/* 标题前的空行按整行显示（与正文行同高），标题行不再补差额，
    总间距仍与预览折叠后的 24px 一致。 */
 .cm-soft-render .cm-line.cm-sr-blank-heading + .cm-line:has(.cm-sr-h1, .cm-sr-h2, .cm-sr-h3, .cm-sr-h4, .cm-sr-h5, .cm-sr-h6) {
-  padding-top: calc(var(--note-heading-margin) - var(--note-block-margin));
+  padding-top: 0;
 }
 
 /* 文档首个标题与预览一致：顶部不额外留白。 */
@@ -490,14 +490,14 @@
   .cm-sr-codeblock-widget .note-code-scroll-host { padding-bottom: 15px; }
 }
 
-/* 块级间距：softRender 保留源码空行，若以完整行高渲染会与预览（折叠空行 + 块 margin）
-   不一致而显得间距过大；这里把空行统一收窄到块边距高度。标题上方的额外间距由标题行
-   自身承担（见上方 .cm-line:has(.cm-sr-h*)），整体节奏接近预览并随 CM 行高测量正确滚动。 */
-.cm-sr-blank {
-  line-height: var(--note-block-margin);
-}
-/* 标题前的空行保持正常块间距；标题行会用差额补齐 24px（见上方相邻规则）。 */
+/* 空行：回车新建的空行必须占满一整行，不能比正文行矮，否则输入换行后
+   看起来像没有换满一行。标题后的空行仍收窄到块边距高度，保持预览里
+   标题下间距 16px 的折叠效果（见上方 .cm-line:has(.cm-sr-h*) 注释）。 */
+.cm-sr-blank,
 .cm-sr-blank-heading {
+  line-height: var(--note-line-height);
+}
+.cm-soft-render .cm-line:has(.cm-sr-h1, .cm-sr-h2, .cm-sr-h3, .cm-sr-h4, .cm-sr-h5, .cm-sr-h6) + .cm-line.cm-sr-blank {
   line-height: var(--note-block-margin);
 }
 

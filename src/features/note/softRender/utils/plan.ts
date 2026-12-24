@@ -95,9 +95,9 @@ function createEmptyPlan(): SoftRenderPlan {
 }
 
 /**
- * 折叠源码中的空行：Markdown 用空行分隔块，softRender 保留源码原样，
- * 若让空行以完整行高渲染，会与预览（折叠空行 + 块 margin）不一致，显得间距过大。
- * 这里把非代码块内的空行收窄到预览的块边距高度，避免间距被放大。
+ * 标记章节空行：空行保持完整行高（回车新建的空行要占满一整行），
+ * 仅在相邻行/标题处由 CSS 调整块间距，使软渲染与预览的标题节奏保持一致。
+ * 代码块内的空行由围栏卡片渲染，不打软渲染空行标记。
  */
 function planBlankLines(doc: string, plan: SoftRenderPlan, codeRanges: TextRange[]): void {
   const codeIndex = createRangeIndex(codeRanges);
