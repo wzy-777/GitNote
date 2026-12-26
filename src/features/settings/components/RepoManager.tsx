@@ -1,51 +1,37 @@
-import { useState, type ReactNode } from "react";
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import type { RepoInfo } from "@/api/types";
-import { Tooltip } from "@/components/atoms/Tooltip";
 import { useSessionStore } from "@/stores/session.store";
 import { useRepoManager } from "../hooks/useRepoManager";
 import { RemoveRepoDialog } from "./RemoveRepoDialog";
 import { RenameRepoDialog } from "./RenameRepoDialog";
-import { RepoSizeCard } from "./RepoSizeCard";
-import { RepoIntegrityCard } from "./RepoIntegrityCard";
-import { RepoResetHistoryCard } from "./RepoResetHistoryCard";
+import { ResetHistoryDialog } from "./ResetHistoryDialog";
+import { RepoIntegrityDialog } from "./RepoIntegrityDialog";
+import { RepoTable } from "./RepoTable";
 import { useTranslation } from "@/i18n";
 
-/** 平台展示名（品牌名不翻译）；未知 id 原样展示，后端新增平台时不会留空。 */
-const PROVIDER_LABELS: Record<string, string> = { github: "GitHub", gitee: "Gitee" };
-
-/** 设置页仓库管理内容区：列表 + 设为当前/重命名/移除（添加入口在工作台侧边栏「笔记空间」） */
+/** 设置页仓库管理内容区：列表 + 操作列（设为当前/检查/重置历史/重命名/移除） */
 export function RepoManager() {
   const { t } = useTranslation();
   const { repos, rename, remove, activate } = useRepoManager();
   const activePath = useSessionStore((s) => s.repoPath);
-  const activeRepo = repos.find((repo) => repo.path === activePath) ?? null;
+  const [checking, setChecking] = useState<RepoInfo | null>(null);
+  const [resetting, setResetting] = useState<RepoInfo | null>(null);
   const [renaming, setRenaming] = useState<RepoInfo | null>(null);
   const [removing, setRemoving] = useState<RepoInfo | null>(null);
-  return (<div className="flex flex-col gap-3">
+
+  return (
+    <div className="flex flex-col gap-3">
       <p className="text-xs text-text-tertiary">{t("repo.count", { count: repos.length })}</p>
-      {activePath && <RepoSizeCard key={activePath} />}
-      {activePath && <RepoIntegrityCard key={`${activePath}-integrity`} />}
-      {activePath && (
-        <RepoResetHistoryCard key={`${activePath}-reset`} repoName={activeRepo?.name ?? ""} />
-      )}
-      <ul className="space-y-2">
-        {repos.length === 0 ? (
-          <EmptyRepos />
-        ) : (
-          repos.map((repo) => (
-            <RepoRow
-              key={repo.id}
-              repo={repo}
-              isActive={repo.path === activePath}
-              activating={activate.isPending}
-              onActivate={() => activate.mutate(repo.id)}
-              onRename={() => setRenaming(repo)}
-              onRemove={() => setRemoving(repo)}
-            />
-          ))
-        )}
-      </ul>
+      <RepoTable
+        repos={repos}
+        activePath={activePath}
+        activating={activate.isPending}
+        onActivate={(id) => activate.mutate(id)}
+        onCheck={setChecking}
+        onResetHistory={setResetting}
+        onRename={setRenaming}
+        onRemove={setRemoving}
+      />
       <RepoDialogs
         renaming={renaming}
         removing={removing}
@@ -54,7 +40,20 @@ export function RepoManager() {
         onRename={async (id, name) => { await rename.mutateAsync({ id, name }); }}
         onRemove={async (id) => { await remove.mutateAsync(id); }}
       />
-    </div>);
+      <ResetHistoryDialog
+        key={`reset:${resetting?.id ?? "none"}`}
+        open={resetting !== null}
+        repoId={resetting?.id ?? ""}
+        repoName={resetting?.name ?? ""}
+        onClose={() => setResetting(null)}
+      />
+      <RepoIntegrityDialog
+        key={`integrity:${checking?.id ?? "none"}`}
+        repo={checking}
+        onClose={() => setChecking(null)}
+      />
+    </div>
+  );
 }
 
 function RepoDialogs(props: RepoDialogsProps) {
@@ -73,80 +72,4 @@ interface RepoDialogsProps {
   onCloseRemove: () => void;
   onRename: (id: string, name: string) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
-}
-
-interface RepoRowProps {
-  repo: RepoInfo;
-  isActive: boolean;
-  activating: boolean;
-  onActivate: () => void;
-  onRename: () => void;
-  onRemove: () => void;
-}
-
-function RepoRow({ repo, isActive, activating, onActivate, onRename, onRemove }: RepoRowProps) {
-  const { t } = useTranslation();
-  return (
-    <li className="rounded-md border border-border p-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium">{repo.name}</span>
-            {repo.providerId && (
-              <span className="shrink-0 rounded bg-bg-secondary px-1.5 py-0.5 text-[11px] text-text-tertiary">
-                {PROVIDER_LABELS[repo.providerId] ?? repo.providerId}
-              </span>
-            )}
-            {isActive && (
-              <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[11px] text-accent">{t("repo.current")}</span>
-            )}
-          </div>
-          <p className="mt-0.5 truncate text-xs text-text-tertiary" title={repo.path}>{repo.path}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {!isActive && (
-            <IconButton label={t("repo.setCurrent", { name: repo.name })} disabled={activating} onClick={onActivate}>
-              <Check size={15} />
-            </IconButton>
-          )}
-          <IconButton label={t("repo.rename", { name: repo.name })} onClick={onRename}>
-            <Pencil size={15} />
-          </IconButton>
-          <IconButton label={t("repo.remove", { name: repo.name })} danger onClick={onRemove}>
-            <Trash2 size={15} />
-          </IconButton>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-interface IconButtonProps {
-  label: string;
-  danger?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}
-
-function IconButton({ label, danger, disabled, onClick, children }: IconButtonProps) {
-  const tone = danger ? "hover:text-danger" : "hover:text-text-primary";
-  return (
-    <Tooltip content={label}>
-      <button
-        type="button"
-        aria-label={label}
-        onClick={onClick}
-        disabled={disabled}
-        className={`grid h-7 w-7 place-items-center rounded-md text-text-tertiary transition-colors hover:bg-bg-tertiary disabled:opacity-50 ${tone}`}
-      >
-        {children}
-      </button>
-    </Tooltip>
-  );
-}
-
-function EmptyRepos() {
-  const { t } = useTranslation();
-  return <li className="py-3 text-center text-xs text-text-tertiary">{t("repo.none")}</li>;
 }

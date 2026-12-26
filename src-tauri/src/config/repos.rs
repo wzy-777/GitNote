@@ -59,6 +59,26 @@ pub(crate) fn switch_to(app: &AppHandle, id: &str) -> Result<String, AppError> {
     Ok(path)
 }
 
+/// 解析操作目标仓库：指定 id 时取对应绑定仓库，否则取当前活动仓库。
+pub(crate) fn resolve_repo(app: &AppHandle, repo_id: Option<&str>) -> Result<RepoConfig, AppError> {
+    pick_cfg(&load_config(app)?, repo_id)
+}
+
+/// 纯函数：按 id 选仓库；id 为空回退活动仓库；不存在或未绑定均返回仓库错误。
+pub(crate) fn pick_cfg(cfg: &AppConfig, repo_id: Option<&str>) -> Result<RepoConfig, AppError> {
+    match repo_id {
+        Some(id) => cfg
+            .repos
+            .iter()
+            .find(|r| r.id == id)
+            .cloned()
+            .ok_or_else(|| AppError::Repo("未找到该笔记仓库".into())),
+        None => active_cfg(cfg)
+            .cloned()
+            .ok_or_else(|| AppError::Repo("尚未绑定笔记仓库".into())),
+    }
+}
+
 // ---- 纯逻辑（可单测）----
 
 pub(crate) fn active_cfg(cfg: &AppConfig) -> Option<&RepoConfig> {
@@ -198,5 +218,13 @@ mod tests {
     #[test]
     fn remove_unknown_repo_errors() {
         assert!(remove_cfg(&mut cfg(), "/nope").is_err());
+    }
+    #[test]
+    fn pick_cfg_defaults_to_active_and_accepts_explicit_id() {
+        let cfg = cfg();
+        assert_eq!(pick_cfg(&cfg, None).unwrap().id, "/a/work");
+        assert_eq!(pick_cfg(&cfg, Some("/b/life")).unwrap().id, "/b/life");
+        assert!(pick_cfg(&cfg, Some("/nope")).is_err());
+        assert!(pick_cfg(&AppConfig::default(), None).is_err());
     }
 }

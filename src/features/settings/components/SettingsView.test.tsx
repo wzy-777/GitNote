@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUiStore } from "@/stores/ui.store";
 import { markModalOpen } from "@/hooks/floatingLayer";
@@ -7,7 +8,7 @@ import { SettingsView } from "./SettingsView";
 
 const repoApiMock = vi.hoisted(() => ({ list: vi.fn(), rename: vi.fn(), remove: vi.fn(), switchRepo: vi.fn() }));
 const aiApiMock = vi.hoisted(() => ({ getConfig: vi.fn(), saveConfig: vi.fn(), fetchModels: vi.fn() }));
-const authApiMock = vi.hoisted(() => ({ logout: vi.fn() }));
+const authApiMock = vi.hoisted(() => ({ status: vi.fn(), logout: vi.fn() }));
 const updateApiMock = vi.hoisted(() => ({ getCurrentVersion: vi.fn(), checkForUpdate: vi.fn(), installUpdate: vi.fn() }));
 
 vi.mock("@/api", () => ({
@@ -22,7 +23,9 @@ function renderSettings() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <SettingsView />
+      <MemoryRouter>
+        <SettingsView />
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -62,11 +65,12 @@ async function expectRemoteModelSuggestionsWithoutDuplicateControl() {
 
 async function expectSettingsNavigation() {
   renderSettings();
-  expect(screen.getByText("仓库")).toBeTruthy();
+  expect(screen.getByText("账户与仓库")).toBeTruthy();
   expect(screen.getAllByText("外观").length).toBeGreaterThan(0);
   expect(screen.getByText("AI")).toBeTruthy();
   expect(screen.getByText("软件更新")).toBeTruthy();
-  expect(screen.getByText("账户")).toBeTruthy();
+  expect(screen.queryByText("账户")).toBeNull();
+  expect(screen.queryByText("仓库")).toBeNull();
   expect(screen.getByText("返回工作区")).toBeTruthy();
   expect(document.querySelector('[data-tauri-drag-region]')).toBeTruthy();
   // 头部只留一个退出入口：返回工作区；关闭动作不再重复渲染第二个按钮
@@ -86,6 +90,8 @@ describe("SettingsView 全屏设置视图", () => {
       defaultModelId: null,
     });
     updateApiMock.getCurrentVersion.mockResolvedValue("0.14.2");
+    authApiMock.status.mockResolvedValue({ hasToken: true, repoPath: null, providers: [] });
+    repoApiMock.list.mockResolvedValue([]);
   });
 
   it("渲染全部分类导航与当前分类内容", () => {
@@ -97,6 +103,15 @@ describe("SettingsView 全屏设置视图", () => {
     fireEvent.click(screen.getByText("AI"));
     expect(useUiStore.getState().settingsTab).toBe("ai");
     expect(await screen.findByText("AI 能力")).toBeTruthy();
+  });
+
+  it("账户与仓库合并页同时呈现账号与仓库区块", async () => {
+    renderSettings();
+    fireEvent.click(screen.getByText("账户与仓库"));
+    expect(useUiStore.getState().settingsTab).toBe("repositories");
+    expect(await screen.findByRole("heading", { name: "账户" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "仓库" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "账户与仓库" })).toBeTruthy();
   });
 
   it("在 AI 弹窗中添加模型时不提交外层设置表单", async () => {

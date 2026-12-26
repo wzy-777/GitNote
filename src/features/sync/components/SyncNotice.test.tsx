@@ -65,7 +65,7 @@ describe("SyncNotice", () => {
     );
     expect(screen.getByRole("button", { name: "重新登录" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "重试同步" })).toBeNull();
-    expect(screen.getByText("登录凭证已失效，请在「设置 → 账户」重新登录")).toBeTruthy();
+    expect(screen.getByText("登录凭证已失效，请在「设置 → 账户与仓库」重新登录")).toBeTruthy();
   });
 
   it("自动重试中显示进度与取消入口", () => {

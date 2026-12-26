@@ -11,6 +11,9 @@ export const DEFAULT_RESET_MESSAGE = "note: reset history";
 
 interface ResetHistoryDialogProps {
   open: boolean;
+  /** 被重置仓库的 id（对应列表行） */
+  repoId: string;
+  /** 仓库展示名：确认框要求逐字输入它 */
   repoName: string;
   onClose: () => void;
 }
@@ -19,11 +22,11 @@ interface ResetHistoryDialogProps {
  * 历史重置确认：必须逐字输入仓库名称才可提交。
  * 这是全应用唯一的不可撤销破坏性操作，因此确认门槛比删除笔记更高。
  */
-export function ResetHistoryDialog({ open, repoName, onClose }: ResetHistoryDialogProps) {
+export function ResetHistoryDialog({ open, repoId, repoName, onClose }: ResetHistoryDialogProps) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState("");
   const [message, setMessage] = useState(DEFAULT_RESET_MESSAGE);
-  const reset = useRepoResetHistory();
+  const reset = useRepoResetHistory(repoId);
   const matched = typed === repoName && repoName !== "";
   const done = reset.isSuccess;
 

@@ -1,6 +1,8 @@
-import { CircleAlert, Info, RefreshCw, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
-import type { IntegrityIssue, IntegrityReport, IntegritySeverity } from "@/api";
+import { useEffect } from "react";
+import { CircleAlert, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import type { IntegrityIssue, IntegrityReport, IntegritySeverity, RepoInfo } from "@/api/types";
 import { Button } from "@/components/atoms/Button";
+import { Modal } from "@/components/molecules/Modal";
 import { useTranslation } from "@/i18n";
 import type { TranslationKey } from "@/i18n/messages";
 import { useRepoIntegrity } from "../hooks/useRepoIntegrity";
@@ -11,41 +13,40 @@ const SEVERITY_META: Record<IntegritySeverity, { icon: LucideIcon; labelKey: Tra
   info: { icon: Info, labelKey: "repo.integritySeverityInfo", tone: "border-border bg-bg-tertiary" },
 };
 
-/** 设置页仓库管理：只读检查 Git 对象、索引、远端与磁盘权限。 */
-export function RepoIntegrityCard() {
+interface RepoIntegrityDialogProps {
+  /** 要检查的仓库；null 时弹窗关闭 */
+  repo: RepoInfo | null;
+  onClose: () => void;
+}
+
+/** 仓库完整性检查弹窗：打开即只读检查所选仓库的 Git 对象、索引、远端与磁盘权限。 */
+export function RepoIntegrityDialog({ repo, onClose }: RepoIntegrityDialogProps) {
   const { t } = useTranslation();
-  const check = useRepoIntegrity();
+  const check = useRepoIntegrity(repo?.id);
+  const { mutate } = check;
+  useEffect(() => {
+    if (repo) mutate();
+  }, [repo, mutate]);
 
   return (
-    <section className="rounded-md border border-border p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs text-text-tertiary">
-            <ShieldCheck size={13} />
-            {t("repo.integrity")}
-          </p>
-          <p className="mt-0.5 text-xs text-text-secondary">{t("repo.integrityDescription")}</p>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          className="inline-flex shrink-0 items-center gap-1.5 border border-border text-xs"
-          disabled={check.isPending}
-          onClick={() => check.mutate()}
-        >
-          <RefreshCw size={13} className={check.isPending ? "animate-spin" : ""} />
-          {check.isPending ? t("repo.integrityChecking") : t("repo.integrityCheck")}
-        </Button>
-      </div>
-      <div className="mt-3" role="status" aria-live="polite">
+    <Modal
+      open={repo !== null}
+      title={`${t("repo.integrity")}${repo ? ` · ${repo.name}` : ""}`}
+      onClose={onClose}
+    >
+      <p className="mb-3 text-xs text-text-secondary">{t("repo.integrityDescription")}</p>
+      <div role="status" aria-live="polite">
         <IntegrityResult
           report={check.data}
           pending={check.isPending}
           failed={check.isError}
-          onRetry={() => check.mutate()}
+          onRetry={() => mutate()}
         />
       </div>
-    </section>
+      <div className="mt-4 flex justify-end">
+        <Button variant="ghost" onClick={onClose}>{t("common.close")}</Button>
+      </div>
+    </Modal>
   );
 }
 

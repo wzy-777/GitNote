@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use tauri::AppHandle;
 
 use crate::commands::blocking;
@@ -8,7 +10,7 @@ use crate::repositories::git2_rewrite::Git2Rewrite;
 use crate::services::repo_lock::RepoWriteGuard;
 use crate::services::{auth_service, history_reset_service};
 
-/// Controller：把当前活动仓库重置为「工作区现状 = 唯一一次提交」。
+/// Controller：把指定绑定仓库（缺省为当前活动仓库）重置为「工作区现状 = 唯一一次提交」。
 ///
 /// 破坏性操作：本地旧 `.git` 会被物理删除，远端历史靠强制推送覆盖。
 /// 凭证读取失败（未登录）时不在这里报错：本地仓库不需要凭证，
@@ -17,13 +19,13 @@ use crate::services::{auth_service, history_reset_service};
 pub async fn reset_repo_history(
     app: AppHandle,
     message: String,
+    repo_id: Option<String>,
 ) -> Result<HistoryResetReport, AppErrorDto> {
-    let root = config::require_repo_path(&app)?;
-    let remote = config::active_remote_url(&app)?;
-    let cred = auth_service::credential_for_url(&app, remote.as_deref()).ok();
+    let repo = config::repos::resolve_repo(&app, repo_id.as_deref()).map_err(AppErrorDto::from)?;
+    let root = PathBuf::from(&repo.path);
+    let cred = auth_service::credential_for_url(&app, repo.remote_url.as_deref()).ok();
     // 与一键同步及其它写命令共用仓库写锁：有写操作进行中直接拒绝（SYNC_4005）
-    let _guard = RepoWriteGuard::acquire(&app, root.to_string_lossy().into_owned())
-        .map_err(AppErrorDto::from)?;
+    let _guard = RepoWriteGuard::acquire(&app, repo.path.clone()).map_err(AppErrorDto::from)?;
     let result = blocking::run(move || {
         history_reset_service::reset(&Git2Rewrite, &root, cred.as_ref(), &message)
     })

@@ -39,4 +39,13 @@ describe("useRepoSize", () => {
     await waitFor(() => expect(result.current.data).toEqual({ bytes: 200 }));
     expect(repoApiMock.size).toHaveBeenCalledTimes(2);
   });
+
+  it("指定 repoId 时按该仓库查询并独立缓存", async () => {
+    repoApiMock.size.mockResolvedValue({ bytes: 300 });
+    const { wrapper } = createHarness();
+    const { result } = renderHook(() => useRepoSize("/b/life"), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual({ bytes: 300 }));
+    expect(repoApiMock.size).toHaveBeenCalledWith("/b/life");
+  });
 });

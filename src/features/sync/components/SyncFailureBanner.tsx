@@ -72,7 +72,7 @@ function SyncFailureActions({ failure, retrying, onRetry }: SyncFailureBannerPro
         <Button
           variant="primary"
           className="px-3 text-xs"
-          onClick={() => useUiStore.getState().openSettings("account")}
+          onClick={() => useUiStore.getState().openSettings("repositories")}
         >
           {t("sync.failedRelogin")}
         </Button>

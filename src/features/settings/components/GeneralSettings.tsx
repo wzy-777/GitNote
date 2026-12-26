@@ -1,10 +1,11 @@
 import { useTranslation } from "@/i18n";
 import { isDesktopApp } from "@/platform/runtime";
+import { AutomationSettings } from "./AutomationSettings";
 import { CaptureSettings } from "./CaptureSettings";
 import { LanguageSettings } from "./LanguageSettings";
 import { StartupSettings } from "./StartupSettings";
 
-/** 设置 → 通用：快速捕捉、界面语言；桌面端额外包含开机自启动。 */
+/** 设置 → 通用：快速捕捉、界面语言、自动化；桌面端额外包含开机自启动。 */
 export function GeneralSettings() {
   const { t } = useTranslation();
   return (
@@ -18,6 +19,7 @@ export function GeneralSettings() {
         <LanguageSettings />
       </section>
       {isDesktopApp() ? <StartupSettings /> : null}
+      <AutomationSettings />
     </div>
   );
 }

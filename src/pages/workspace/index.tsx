@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
+import { useAutoMaintenance } from "@/features/settings/hooks/useAutoMaintenance";
 import { useStartupSync } from "@/features/sync/hooks/useStartupSync";
 import { useAuthStatusQuery } from "@/queries/auth.queries";
 import { useSessionStore } from "@/stores/session.store";
@@ -14,6 +15,7 @@ import { useTranslation } from "@/i18n";
 export function WorkspacePage() {
   const { ready, repoPath } = useWorkspaceGate();
   const startupSyncing = useStartupSync(repoPath);
+  useAutoMaintenance(repoPath);
   const currentNotePath = useSessionStore((s) => s.currentNotePath);
   const openNote = useSessionStore((s) => s.openNote);
   const recordRecentNote = useUiStore((state) => state.recordRecentNote);

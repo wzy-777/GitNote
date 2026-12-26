@@ -7,11 +7,12 @@ use crate::domain::error::AppErrorDto;
 use crate::repositories::git2_backend::Git2Backend;
 use crate::services::repo_service;
 
-/// Controller：统计当前活动仓库的本地磁盘占用。
+/// Controller：统计指定绑定仓库（缺省为当前活动仓库）的本地磁盘占用。
 #[tauri::command]
-pub async fn get_repo_size(app: AppHandle) -> Result<RepoSizeDto, AppErrorDto> {
-    let root = config::require_repo_path(&app)?;
-    let root = root.to_string_lossy().into_owned();
+pub async fn get_repo_size(app: AppHandle, repo_id: Option<String>) -> Result<RepoSizeDto, AppErrorDto> {
+    let root = config::repos::resolve_repo(&app, repo_id.as_deref())
+        .map_err(AppErrorDto::from)?
+        .path;
     let backend = Git2Backend;
     let bytes = blocking::run(move || repo_service::repo_size(&backend, &root))
         .await

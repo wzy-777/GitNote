@@ -23,4 +23,15 @@ describe("visibleSettingsSections", () => {
       expect(ids).not.toContain("support");
     }
   });
+
+  it("merges account into repositories on both shells", () => {
+    for (const desktop of [true, false]) {
+      const sections = visibleSettingsSections(desktop);
+      const ids = sections.map((section) => section.id);
+      expect(ids).toContain("repositories");
+      expect(ids).not.toContain("account");
+      const merged = sections.find((section) => section.id === "repositories");
+      expect(merged?.labelKey).toBe("settings.sectionAccountRepositories");
+    }
+  });
 });

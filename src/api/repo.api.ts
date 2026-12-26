@@ -18,12 +18,14 @@ export const repoApi = {
     call<RepoPathDto>("create_repo", { provider, name, isPrivate }),
   /** 当前 config 中的活动 repoPath（未绑定为 null） */
   path: () => call<string | null>("get_repo_path"),
-  /** 当前活动仓库的本地磁盘占用（字节） */
-  size: () => call<RepoSizeDto>("get_repo_size"),
-  /** 只读检查当前活动仓库的完整性 */
-  integrity: () => call<IntegrityReport>("check_repo_integrity"),
-  /** 破坏性：把当前活动仓库重置为「工作区现状 = 唯一一次提交」，并强制推送覆盖远端历史 */
-  resetHistory: (message: string) => call<HistoryResetReport>("reset_repo_history", { message }),
+  /** 仓库本地磁盘占用（字节）；缺省为当前活动仓库 */
+  size: (repoId?: string) => call<RepoSizeDto>("get_repo_size", repoId ? { repoId } : undefined),
+  /** 只读检查仓库完整性；缺省为当前活动仓库 */
+  integrity: (repoId?: string) =>
+    call<IntegrityReport>("check_repo_integrity", repoId ? { repoId } : undefined),
+  /** 破坏性：把仓库重置为「工作区现状 = 唯一一次提交」，并强制推送覆盖远端历史；缺省为当前活动仓库 */
+  resetHistory: (message: string, repoId?: string) =>
+    call<HistoryResetReport>("reset_repo_history", repoId ? { message, repoId } : { message }),
   /** 列出全部已绑定笔记仓库 */
   list: () => call<RepoInfo[]>("list_repos"),
   /** 重命名仓库展示名 */
