@@ -1,5 +1,17 @@
 # 更新日志
 
+## v0.1.6 — 2026-12-28
+
+### 修复
+
+- **软渲染 frontmatter 摘要标签显示**：编辑器写作模式顶部折叠条改为先解析 YAML 映射再生成摘要，标签窗口写入的块状列表 `tags`（以及 `aliases`）正确显示为 `tags: [a, b]`，不再在有标签时显示成 `…`；空列表显示 `[]`，仅空值显示省略号，非法 YAML 仍回退逐行摘要。
+
+### 跨端影响
+
+- **Desktop Impact**：桌面端写作模式 frontmatter 折叠摘要正确显示标签值与别名；折叠 / 展开与源码编辑交互不变。
+- **Mobile Impact**：移动端复用同一 softRender 摘要逻辑，frontmatter 折叠条展示同步修正；单栏布局与 safe-area 行为不变。
+- **验证门禁**：`tsc --noEmit`、ESLint 通过；`vitest run`（241 个测试文件通过 / 1 skipped，1547 passed / 1 skipped）；本机 `pnpm` 因包管理器 store 路径异常无法执行脚本，已用 `node_modules/.bin` 下等价命令完成。
+
 ## v0.1.5 — 2026-12-28
 
 ### 变更
