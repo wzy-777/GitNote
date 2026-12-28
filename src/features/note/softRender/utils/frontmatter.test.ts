@@ -36,6 +36,25 @@ describe("软渲染 frontmatter 折叠", () => {
     expect(plan.marks.some((mark) => mark.cls === "cm-sr-h2")).toBe(false);
   });
 
+  it("块状列表 tags 也能在摘要中展示真实标签值", () => {
+    const block = "---\ntitle: Demo\ntags:\n  - work\n  - 读书\naliases:\n  - 别名\n---\n\n正文";
+    const summary = detectFrontmatter(block)?.summary ?? "";
+    expect(summary).toContain("title: Demo");
+    expect(summary).toContain("tags: [work, 读书]");
+    expect(summary).toContain("aliases: [别名]");
+    expect(summary).not.toContain("…");
+  });
+
+  it("空 tags 显示 []，没有值时才显示省略号", () => {
+    expect(detectFrontmatter("---\ntags: []\n---\n正文")?.summary).toBe("tags: []");
+    expect(detectFrontmatter("---\ntitle:\n---\n正文")?.summary).toBe("title: …");
+  });
+
+  it("非法 YAML 回退逐行摘要", () => {
+    const summary = detectFrontmatter("---\ntitle: [未闭合\ntags: [工作]\n---\n正文")?.summary ?? "";
+    expect(summary).toContain("tags: [工作]");
+  });
+
   it("没有 frontmatter 的普通文档不受影响", () => {
     const plain = "# 标题\n\n正文";
     expect(detectFrontmatter(plain)).toBeNull();
