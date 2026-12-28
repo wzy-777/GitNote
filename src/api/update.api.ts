@@ -3,6 +3,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { DIST_GITHUB_API_TAG_BASE, DIST_GITEE_API_BASE } from "./releaseSources";
+import type { RequestedUpdateSource, UpdateSource } from "./releaseSources";
 
 export interface UpdateInfo {
   version: string;
@@ -20,9 +21,6 @@ export interface UpdateProgress {
 export type UpdateInstallEvent =
   | { phase: "downloading"; progress: UpdateProgress }
   | { phase: "preparingInstall" };
-
-type UpdateSource = "github" | "gitee";
-type RequestedSource = UpdateSource | "auto";
 
 interface PendingUpdate {
   update: Update;
@@ -70,11 +68,14 @@ async function fetchReleaseNotesFrom(url: string, headers?: HeadersInit): Promis
   return typeof body === "string" && body.trim() ? body : null;
 }
 
-async function fetchReleaseNotes(version: string): Promise<string | null> {
-  const sources: (() => Promise<string | null>)[] = [
-    () => fetchReleaseNotesFrom(`${DIST_GITHUB_API_TAG_BASE}/v${version}`, { Accept: "application/vnd.github+json" }),
-    () => fetchReleaseNotesFrom(`${DIST_GITEE_API_BASE}/releases/tags/v${version}`),
-  ];
+async function fetchReleaseNotes(version: string, preferred: UpdateSource): Promise<string | null> {
+  const loaders: Record<UpdateSource, () => Promise<string | null>> = {
+    github: () => fetchReleaseNotesFrom(`${DIST_GITHUB_API_TAG_BASE}/v${version}`, { Accept: "application/vnd.github+json" }),
+    gitee: () => fetchReleaseNotesFrom(`${DIST_GITEE_API_BASE}/releases/tags/v${version}`),
+  };
+  const sources = preferred === "gitee"
+    ? [loaders.gitee, loaders.github]
+    : [loaders.github, loaders.gitee];
   for (const load of sources) {
     try {
       return await load();
@@ -92,9 +93,9 @@ async function closePendingUpdate(): Promise<void> {
 }
 
 /** 兜底读取发布说明：仅当 updater 清单没带 notes 时才走这条路，失败不影响「发现新版本」。 */
-async function loadReleaseNotes(version: string): Promise<string | null> {
+async function loadReleaseNotes(version: string, preferred: UpdateSource): Promise<string | null> {
   try {
-    return await fetchReleaseNotes(version);
+    return await fetchReleaseNotes(version, preferred);
   } catch {
     return null;
   }
@@ -105,7 +106,7 @@ async function getCurrentVersion(): Promise<string> {
   return getVersion();
 }
 
-async function checkFromSource(source: RequestedSource): Promise<PendingUpdate | null> {
+async function checkFromSource(source: RequestedUpdateSource): Promise<PendingUpdate | null> {
   const metadata = await invoke<DesktopUpdateMetadata | null>("check_desktop_update", { source });
   if (!metadata) return null;
   const update = new Update({
@@ -122,14 +123,17 @@ async function checkFromSource(source: RequestedSource): Promise<PendingUpdate |
   };
 }
 
-/** 检查公开分发仓库是否有已签名的新版本（GitHub 优先，超时/失败回退 Gitee）。 */
-async function checkForUpdate(): Promise<UpdateInfo | null> {
-  const next = await checkFromSource("auto");
+/**
+ * 检查公开分发仓库是否有已签名的新版本。
+ * 默认 `auto` 并发探测 GitHub / Gitee 并采用最快镜像；也可由设置显式固定为某一镜像。
+ */
+async function checkForUpdate(source: RequestedUpdateSource = "auto"): Promise<UpdateInfo | null> {
+  const next = await checkFromSource(source);
   if (pendingUpdate && pendingUpdate.update !== next?.update) await closePendingUpdate();
   pendingUpdate = next;
   if (!next) return null;
   const { update } = next;
-  const body = update.body || await loadReleaseNotes(update.version);
+  const body = update.body || await loadReleaseNotes(update.version, next.source);
   return {
     version: update.version,
     body,

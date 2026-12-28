@@ -124,7 +124,8 @@ flowchart LR
 ## 下载安装
 
 <p align="center">
-  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/badge/Download-GitNote-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="下载最新版本" /></a>
+  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/badge/Download-GitNote-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="下载最新版本（GitHub）" /></a>
+  <a href="https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases"><img src="https://img.shields.io/badge/Gitee-镜像下载-C71D23?style=for-the-badge&logo=gitee&logoColor=white" alt="Gitee 镜像下载" /></a>
 </p>
 
 | 平台 | 推荐安装包 |
@@ -134,7 +135,12 @@ flowchart LR
 | Linux | `.AppImage`、`.deb` 或 `.rpm` |
 | Android | `arm64-v8a` `.apk` |
 
-中国大陆网络可优先使用 [Gitee 镜像下载](https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases)；应用内更新在 GitHub 不可达时会自动回退到该镜像。
+| 网络环境 | 推荐下载入口 |
+|---|---|
+| 中国大陆 | [Gitee 镜像 Releases](https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases) |
+| 海外 / 其他 | [GitHub Releases](https://github.com/wzy-777/GitNote-Releases/releases/latest) |
+
+中国大陆网络推荐使用 Gitee 镜像，海外网络推荐使用 GitHub Releases。应用内更新（桌面端与 Android）会自动并发探测两个镜像并优先使用响应更快的源，下载失败时自动切换另一个镜像；也可以在 **设置 → 软件更新 → 更新源** 手动固定为 GitHub 或 Gitee。
 
 桌面安装包目前尚未完成 Apple 公证和 Windows 代码签名，首次打开可能需要手动放行。应用内置签名校验的自动更新器，也可以在 **设置 → 软件更新** 中手动检查。
 

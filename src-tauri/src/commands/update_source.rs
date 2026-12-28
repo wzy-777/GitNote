@@ -1,4 +1,4 @@
-//! 桌面端更新源选择：从公开分发仓库（GitHub / Gitee）按可达性检查更新。
+//! 桌面端更新源选择：从公开分发仓库（GitHub / Gitee）按可达性与响应速度检查更新。
 //! 源码仓库可以保持私有，客户端只匿名访问公开分发仓库的 manifest。
 
 use serde::Serialize;
@@ -13,6 +13,8 @@ pub const GITEE_ENDPOINT: &str =
 
 #[cfg(desktop)]
 use std::time::Duration;
+#[cfg(desktop)]
+use futures_util::future::{select, Either};
 #[cfg(desktop)]
 use tauri::Manager;
 #[cfg(desktop)]
@@ -43,12 +45,18 @@ impl UpdateSource {
     }
 }
 
-/// 返回按顺序尝试的更新源：auto 为 GitHub 优先、失败/超时回退 Gitee。
-fn update_sources(source: Option<&str>) -> Result<Vec<UpdateSource>, AppError> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RequestedSource {
+    /// 并发请求两个镜像，采用最先响应且成功的那个；失败时回退另一个。
+    Auto,
+    Only(UpdateSource),
+}
+
+fn parse_requested_source(source: Option<&str>) -> Result<RequestedSource, AppError> {
     match source {
-        None | Some("auto") => Ok(vec![UpdateSource::Github, UpdateSource::Gitee]),
-        Some("github") => Ok(vec![UpdateSource::Github]),
-        Some("gitee") => Ok(vec![UpdateSource::Gitee]),
+        None | Some("auto") => Ok(RequestedSource::Auto),
+        Some("github") => Ok(RequestedSource::Only(UpdateSource::Github)),
+        Some("gitee") => Ok(RequestedSource::Only(UpdateSource::Gitee)),
         Some(other) => Err(AppError::UpdateDownload(format!("未知更新源: {other}"))),
     }
 }
@@ -112,31 +120,42 @@ async fn check_one_source(
     Ok(Some(DesktopUpdateMetadata { rid, ..metadata }))
 }
 
-/// Controller：按指定更新源检查桌面端更新；`auto` 先 GitHub 后 Gitee。
+/// 并发检查 GitHub 与 Gitee，最先成功返回的镜像胜出（国内通常命中 Gitee、海外命中 GitHub）；
+/// 先完成的镜像失败时继续等待另一个镜像的结果。
+#[cfg(desktop)]
+async fn check_auto_source(webview: &Webview) -> Result<Option<DesktopUpdateMetadata>, AppError> {
+    let mut github = std::pin::pin!(check_one_source(webview, UpdateSource::Github));
+    let mut gitee = std::pin::pin!(check_one_source(webview, UpdateSource::Gitee));
+    let (result, pending) = match select(github.as_mut(), gitee.as_mut()).await {
+        Either::Left((result, pending)) => (result, pending),
+        Either::Right((result, pending)) => (result, pending),
+    };
+    match result {
+        Ok(update) => Ok(update),
+        Err(first_error) => pending.await.map_err(|_| first_error),
+    }
+}
+
+/// Controller：按指定更新源检查桌面端更新；`auto` 并发探测 GitHub / Gitee 并用最快响应者。
 #[tauri::command]
 pub async fn check_desktop_update(
     webview: Webview,
     source: Option<String>,
 ) -> Result<Option<DesktopUpdateMetadata>, AppErrorDto> {
-    let sources = update_sources(source.as_deref()).map_err(AppErrorDto::from)?;
+    let requested = parse_requested_source(source.as_deref()).map_err(AppErrorDto::from)?;
 
     #[cfg(desktop)]
     {
-        let mut last_error = None;
-        for candidate in sources {
-            match check_one_source(&webview, candidate).await {
-                Ok(result) => return Ok(result),
-                Err(err) => last_error = Some(err),
-            }
-        }
-        Err(AppErrorDto::from(last_error.unwrap_or_else(|| {
-            AppError::UpdateDownload("没有可用的更新源".into())
-        })))
+        let result = match requested {
+            RequestedSource::Auto => check_auto_source(&webview).await,
+            RequestedSource::Only(only) => check_one_source(&webview, only).await,
+        };
+        result.map_err(AppErrorDto::from)
     }
 
     #[cfg(not(desktop))]
     {
-        let _ = (&webview, sources);
+        let _ = (&webview, requested);
         Err(AppErrorDto::from(AppError::UpdateInstall(
             "桌面端更新仅在桌面平台可用".into(),
         )))
@@ -148,29 +167,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn auto_tries_github_before_gitee() {
+    fn auto_requests_concurrent_probe() {
+        assert_eq!(parse_requested_source(None).unwrap(), RequestedSource::Auto);
         assert_eq!(
-            update_sources(None).unwrap(),
-            vec![UpdateSource::Github, UpdateSource::Gitee]
-        );
-        assert_eq!(
-            update_sources(Some("auto")).unwrap(),
-            vec![UpdateSource::Github, UpdateSource::Gitee]
+            parse_requested_source(Some("auto")).unwrap(),
+            RequestedSource::Auto
         );
     }
 
     #[test]
     fn explicit_source_only_uses_that_mirror() {
         assert_eq!(
-            update_sources(Some("github")).unwrap(),
-            vec![UpdateSource::Github]
+            parse_requested_source(Some("github")).unwrap(),
+            RequestedSource::Only(UpdateSource::Github)
         );
         assert_eq!(
-            update_sources(Some("gitee")).unwrap(),
-            vec![UpdateSource::Gitee]
+            parse_requested_source(Some("gitee")).unwrap(),
+            RequestedSource::Only(UpdateSource::Gitee)
         );
         assert!(matches!(
-            update_sources(Some("unknown")),
+            parse_requested_source(Some("unknown")),
             Err(AppError::UpdateDownload(_))
         ));
     }

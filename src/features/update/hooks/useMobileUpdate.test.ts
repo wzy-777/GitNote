@@ -16,25 +16,33 @@ const api = vi.hoisted(() => ({
   downloadUpdate: vi.fn(),
   cancelUpdateDownload: vi.fn(),
   installApk: vi.fn(),
+  fetchLatestRelease: vi.fn(),
 }));
 
 vi.mock("@/platform/runtime", () => ({ isAndroidApp: () => state.android }));
 vi.mock("@/api", () => ({
-  mobileUpdateApi: api,
-  releaseApi: {
-    fetchLatestRelease: () =>
-      state.offline
-        ? Promise.reject(new Error("offline"))
-        : Promise.resolve({
-            version: state.version,
-            htmlUrl: `https://github.com/wzy-777/GitNote-Releases/releases/tag/v${state.version}`,
-            body: null,
-            currentVersion: state.current,
-            apkUrl: "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk",
-            apkSha256Url: "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk.sha256",
-          }),
+  mobileUpdateApi: {
+    downloadUpdate: api.downloadUpdate,
+    cancelUpdateDownload: api.cancelUpdateDownload,
+    installApk: api.installApk,
   },
+  releaseApi: { fetchLatestRelease: api.fetchLatestRelease },
 }));
+
+const GITHUB_APK_URL = "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/GitNote-v0.25.0-android-arm64.apk";
+
+function releaseInfo(source: "github" | "gitee") {
+  const apkUrl = GITHUB_APK_URL;
+  return {
+    version: state.version,
+    htmlUrl: `https://github.com/wzy-777/GitNote-Releases/releases/tag/v${state.version}`,
+    body: null,
+    currentVersion: state.current,
+    source,
+    apkUrl,
+    apkSha256Url: `${apkUrl}.sha256`,
+  };
+}
 
 import { useMobileUpdate } from "./useMobileUpdate";
 import { useMobileUpdateStore } from "../stores/mobile-update.store";
@@ -69,6 +77,10 @@ beforeEach(() => {
   api.installApk.mockReset().mockImplementation(async () => {
     if (state.installFails) throw new Error("bridge");
     return { needsPermission: state.installNeedsPermission };
+  });
+  api.fetchLatestRelease.mockReset().mockImplementation((source?: string) => {
+    if (state.offline) return Promise.reject(new Error("offline"));
+    return Promise.resolve(releaseInfo(source === "gitee" ? "gitee" : "github"));
   });
   resetStore();
 });

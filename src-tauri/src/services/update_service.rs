@@ -18,6 +18,9 @@ const GITEE_API_PREFIX: &str =
     "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/releases/";
 const CHUNK_SIZE: usize = 64 * 1024;
 const DOWNLOAD_TIMEOUT_SECS: u64 = 600;
+/// 连接与响应头超时：镜像不可达时尽快失败，前端才能切换到另一镜像重试。
+const CONNECT_TIMEOUT_SECS: u64 = 15;
+const RESPONSE_TIMEOUT_SECS: u64 = 30;
 
 /// 下载任务序号：临时文件名带上它，取消后用户马上重下时新旧任务各写各的临时文件，
 /// 旧任务收尾清理不会删掉新任务正在写的分片。
@@ -119,6 +122,8 @@ fn to_hex(bytes: &[u8]) -> String {
 fn agent() -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(DOWNLOAD_TIMEOUT_SECS)))
+        .timeout_connect(Some(std::time::Duration::from_secs(CONNECT_TIMEOUT_SECS)))
+        .timeout_recv_response(Some(std::time::Duration::from_secs(RESPONSE_TIMEOUT_SECS)))
         .build();
     ureq::Agent::new_with_config(config)
 }

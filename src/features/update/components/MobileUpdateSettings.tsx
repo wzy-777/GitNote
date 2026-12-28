@@ -8,6 +8,7 @@ import type { TranslationKey } from "@/i18n/messages";
 import { useMobileUpdate } from "../hooks/useMobileUpdate";
 import type { MobileUpdatePhase } from "../stores/mobile-update.store";
 import { UpdateProgressBar } from "./UpdateProgressBar";
+import { UpdateSourceSelect } from "./UpdateSourceSelect";
 
 const STATUS_COPY: Record<MobileUpdatePhase, { key: TranslationKey; icon: LucideIcon }> = {
   idle: { key: "update.mobileIdle", icon: RefreshCw },
@@ -73,6 +74,7 @@ export function MobileUpdateSettings() {
           </span>
         </div>
       </section>
+      <UpdateSourceSelect />
       <p className="text-xs leading-5 text-text-tertiary">{t("update.mobileManualHint")}</p>
     </div>
   );

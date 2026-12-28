@@ -6,6 +6,7 @@ import {
   DIST_GITEE_REPOSITORY_URL,
   DIST_GITEE_TAG_BASE,
 } from "./releaseSources";
+import type { RequestedUpdateSource, UpdateSource } from "./releaseSources";
 
 /** 公开分发仓库最新版本信息（移动端分发用；不经过 updater 插件）。 */
 export interface ReleaseInfo {
@@ -13,6 +14,8 @@ export interface ReleaseInfo {
   htmlUrl: string;
   body: string | null;
   currentVersion: string;
+  /** 本次结果实际来自哪个镜像；下载失败时据此切换到另一镜像 */
+  source: UpdateSource;
   /** Android APK 资产下载地址；缺失（旧版本 Release）时降级为浏览器下载 */
   apkUrl: string | null;
   /** APK 对应的 .sha256 资产地址；与 apkUrl 同时存在才支持应用内更新 */
@@ -25,15 +28,21 @@ const APK_ASSET_SUFFIX = "-android-arm64.apk";
 async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const external = init?.signal;
+  const onAbort = () => controller.abort();
+  if (external?.aborted) controller.abort();
+  else external?.addEventListener("abort", onAbort);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } finally {
     clearTimeout(timer);
+    external?.removeEventListener("abort", onAbort);
   }
 }
 
-async function fetchJson(url: string, headers?: HeadersInit): Promise<unknown> {
-  const response = await fetchWithTimeout(url, headers ? { headers } : undefined);
+async function fetchJson(url: string, headers?: HeadersInit, signal?: AbortSignal): Promise<unknown> {
+  const init: RequestInit = { ...(headers ? { headers } : {}), ...(signal ? { signal } : {}) };
+  const response = await fetchWithTimeout(url, init);
   if (!response.ok) throw new Error("RELEASE_FETCH_FAILED");
   return response.json();
 }
@@ -77,8 +86,8 @@ function assetsField(payload: unknown): unknown {
     : undefined;
 }
 
-async function fetchGithubRelease(currentVersion: string): Promise<ReleaseInfo> {
-  const payload = await fetchJson(DIST_GITHUB_API_LATEST, { Accept: "application/vnd.github+json" });
+async function fetchGithubRelease(currentVersion: string, signal?: AbortSignal): Promise<ReleaseInfo> {
+  const payload = await fetchJson(DIST_GITHUB_API_LATEST, { Accept: "application/vnd.github+json" }, signal);
   const tag = stringField(payload, "tag_name");
   if (!tag) throw new Error("RELEASE_PAYLOAD_INVALID");
   const version = normalizeVersion(tag);
@@ -89,19 +98,22 @@ async function fetchGithubRelease(currentVersion: string): Promise<ReleaseInfo> 
     htmlUrl: stringField(payload, "html_url") ?? `${DIST_GITHUB_TAG_BASE}/v${version}`,
     body: releaseBody(payload),
     currentVersion,
+    source: "github",
     ...assets,
   };
 }
 
 /** Gitee 发行版附件单独接口返回，和 GitHub 的 assets 字段结构不同。 */
-async function fetchGiteeRelease(currentVersion: string): Promise<ReleaseInfo> {
-  const payload = await fetchJson(`${DIST_GITEE_API_BASE}/releases/latest`);
+async function fetchGiteeRelease(currentVersion: string, signal?: AbortSignal): Promise<ReleaseInfo> {
+  const payload = await fetchJson(`${DIST_GITEE_API_BASE}/releases/latest`, undefined, signal);
   const tag = stringField(payload, "tag_name");
   const releaseId = numberField(payload, "id");
   if (!tag || releaseId === null) throw new Error("RELEASE_PAYLOAD_INVALID");
 
   const attachments = await fetchJson(
     `${DIST_GITEE_API_BASE}/releases/${releaseId}/attach_files?per_page=100`,
+    undefined,
+    signal,
   );
   const version = normalizeVersion(tag);
   return {
@@ -109,22 +121,56 @@ async function fetchGiteeRelease(currentVersion: string): Promise<ReleaseInfo> {
     htmlUrl: `${DIST_GITEE_TAG_BASE}/v${version}`,
     body: releaseBody(payload),
     currentVersion,
+    source: "gitee",
     ...assetUrls(attachments, true),
   };
 }
 
-/** 查询公开分发仓库最新正式版：GitHub 失败（不可达/超时）时回退 Gitee。 */
-async function fetchLatestRelease(): Promise<ReleaseInfo> {
-  const currentVersion = await getVersion();
-  try {
-    return await fetchGithubRelease(currentVersion);
-  } catch (githubError) {
-    try {
-      return await fetchGiteeRelease(currentVersion);
-    } catch {
-      throw githubError;
+function fetchFromSource(source: UpdateSource, currentVersion: string, signal?: AbortSignal): Promise<ReleaseInfo> {
+  return source === "github"
+    ? fetchGithubRelease(currentVersion, signal)
+    : fetchGiteeRelease(currentVersion, signal);
+}
+
+/**
+ * 并发请求 GitHub 与 Gitee，采用最先成功返回的镜像并中止另一个请求。
+ * 国内网络通常命中 Gitee、海外网络通常命中 GitHub，无需依赖 IP 归属判断。
+ */
+function fetchFastestRelease(currentVersion: string): Promise<ReleaseInfo> {
+  const controllers: Record<UpdateSource, AbortController> = {
+    github: new AbortController(),
+    gitee: new AbortController(),
+  };
+  const sources: UpdateSource[] = ["github", "gitee"];
+  return new Promise((resolve, reject) => {
+    let failures = 0;
+    let lastError: unknown = new Error("RELEASE_FETCH_FAILED");
+    for (const source of sources) {
+      fetchFromSource(source, currentVersion, controllers[source].signal).then(
+        (release) => {
+          for (const other of sources) {
+            if (other !== source) controllers[other].abort();
+          }
+          resolve(release);
+        },
+        (error) => {
+          failures += 1;
+          lastError = error;
+          if (failures === sources.length) reject(lastError);
+        },
+      );
     }
-  }
+  });
+}
+
+/**
+ * 查询公开分发仓库最新正式版。
+ * `auto`（默认）并发探测两个镜像并优先使用最快响应者；显式传入时只使用指定镜像。
+ */
+async function fetchLatestRelease(source: RequestedUpdateSource = "auto"): Promise<ReleaseInfo> {
+  const currentVersion = await getVersion();
+  if (source === "auto") return fetchFastestRelease(currentVersion);
+  return fetchFromSource(source, currentVersion);
 }
 
 /** 读取对象的字符串字段；缺失或类型不符时返回 null（不信任接口结构）。 */

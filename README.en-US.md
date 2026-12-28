@@ -123,7 +123,8 @@ The same notes and the same file format. The mobile shell uses single-column nav
 ## Download
 
 <p align="center">
-  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/badge/Download-GitNote-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest release" /></a>
+  <a href="https://github.com/wzy-777/GitNote-Releases/releases/latest"><img src="https://img.shields.io/badge/Download-GitNote-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest release (GitHub)" /></a>
+  <a href="https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases"><img src="https://img.shields.io/badge/Gitee-mirror-C71D23?style=for-the-badge&logo=gitee&logoColor=white" alt="Download from the Gitee mirror" /></a>
 </p>
 
 | Platform | Recommended package |
@@ -133,7 +134,12 @@ The same notes and the same file format. The mobile shell uses single-column nav
 | Linux | `.AppImage`, `.deb`, or `.rpm` |
 | Android | `arm64-v8a` `.apk` |
 
-If GitHub is unreachable, use the [Gitee mirror](https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases); in-app updates fall back to it automatically.
+| Network | Recommended download |
+|---|---|
+| Mainland China | [Gitee mirror Releases](https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases) |
+| Rest of world | [GitHub Releases](https://github.com/wzy-777/GitNote-Releases/releases/latest) |
+
+Use the Gitee mirror in mainland China and GitHub Releases elsewhere. In-app updates (desktop and Android) probe both mirrors concurrently and use whichever responds first, then automatically switch to the other mirror if the download fails; you can also pin GitHub or Gitee under **Settings → Software Updates → Update source**.
 
 Desktop packages are not yet Apple-notarized or Windows code-signed, so the first launch may require manual approval. The app includes a signature-checked auto-updater; you can also check manually from **Settings → Software Updates**.
 

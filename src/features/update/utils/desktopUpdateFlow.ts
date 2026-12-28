@@ -2,6 +2,7 @@ import { updateApi } from "@/api";
 import type { UpdateInfo, UpdateInstallEvent } from "@/api/update.api";
 import { translate } from "@/i18n";
 import { useUiStore } from "@/stores/ui.store";
+import { useUpdateSourceStore } from "@/stores/update-source.store";
 import { useDesktopUpdateStore } from "../stores/desktop-update.store";
 
 /** 检查更新并写入共享 store；返回远端版本信息（无新版本时为 null）。 */
@@ -10,7 +11,7 @@ export async function checkForDesktopUpdate(): Promise<UpdateInfo | null> {
   store.report({ phase: "checking", error: null, installError: null });
 
   try {
-    const info = await updateApi.checkForUpdate();
+    const info = await updateApi.checkForUpdate(useUpdateSourceStore.getState().source);
     const currentVersion = info?.currentVersion ?? store.currentVersion;
     if (info) {
       store.report({

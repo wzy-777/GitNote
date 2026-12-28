@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { E2eState } from "../src/e2e/types";
 import { calls, openWorkspace } from "./helpers";
 
@@ -9,6 +9,31 @@ const GITEE_API = "https://gitee.com/**";
 const RELEASE_URL = "https://github.com/wzy-777/GitNote-Releases/releases/tag/v0.25.0";
 const APK_NAME = "GitNote-v0.25.0-android-arm64.apk";
 const APK_URL = `https://github.com/wzy-777/GitNote-Releases/releases/download/v0.25.0/${APK_NAME}`;
+const GITEE_APK_URL = `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/download/v0.25.0/${APK_NAME}`;
+const GITEE_RELEASE_ID = 42;
+
+/** 模拟 Gitee 发行版与附件接口（与 release.api.ts 的 Gitee 解析结构对齐）。 */
+async function routeGiteeMirror(page: Page, version: string) {
+  await page.route(GITEE_API, (route) => {
+    const url = route.request().url();
+    if (url.includes("/attach_files")) {
+      const assets = [
+        { id: 7, name: APK_NAME, browser_download_url: GITEE_APK_URL },
+        { id: 8, name: `${APK_NAME}.sha256`, browser_download_url: `${GITEE_APK_URL}.sha256` },
+      ];
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(assets),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ id: GITEE_RELEASE_ID, tag_name: version, body: "## 更新内容" }),
+    });
+  });
+}
 
 function baseState(): E2eState {
   return {
@@ -35,6 +60,11 @@ function fulfillRelease(version: string, withAssets = true) {
 
 test.describe("Android 应用内更新弹窗（E1-T5）", () => {
   test.use({ viewport: { width: 430, height: 900 }, userAgent: ANDROID_UA });
+
+  // 默认隔离 Gitee 请求；需要验证 Gitee 镜像的用例会在测试内覆盖为 fulfill。
+  test.beforeEach(async ({ page }) => {
+    await page.route(GITEE_API, (route) => route.abort());
+  });
 
   test("发现新版本时应用内下载并调起安装器", async ({ page }) => {
     await page.route(RELEASE_API, (route) => route.fulfill(fulfillRelease("v0.25.0")));
@@ -127,7 +157,6 @@ test.describe("Android 应用内更新弹窗（E1-T5）", () => {
 
   test("接口不可用时静默降级，不打断使用", async ({ page }) => {
     await page.route(RELEASE_API, (route) => route.abort());
-    await page.route(GITEE_API, (route) => route.abort());
     await openWorkspace(page, baseState());
 
     await expect(page.getByRole("navigation", { name: "笔记目录树" })).toBeVisible();
@@ -136,6 +165,39 @@ test.describe("Android 应用内更新弹窗（E1-T5）", () => {
     await page.getByRole("button", { name: "设置" }).click();
     await page.getByRole("button", { name: "软件更新" }).click();
     await expect(page.getByText("无法检查更新，请检查网络后重试")).toBeVisible();
+  });
+
+  test("GitHub 不可达时自动使用 Gitee 镜像检查并下载", async ({ page }) => {
+    await page.route(RELEASE_API, (route) => route.abort());
+    await routeGiteeMirror(page, "v0.25.0");
+    await openWorkspace(page, baseState());
+
+    const dialog = page.getByRole("dialog", { name: "发现新版本 0.25.0" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "立即更新" }).click();
+
+    await expect
+      .poll(async () => (await calls(page)).filter((call) => call.cmd === "install_update").length)
+      .toBe(1);
+    const downloads = (await calls(page)).filter((call) => call.cmd === "download_update");
+    expect(downloads[0]?.args.url).toBe(GITEE_APK_URL);
+  });
+
+  test("主镜像下载失败时自动换另一镜像重试同版本", async ({ page }) => {
+    await routeGiteeMirror(page, "v0.25.0");
+    await page.route(RELEASE_API, (route) => route.fulfill(fulfillRelease("v0.25.0")));
+    await openWorkspace(page, { ...baseState(), updateDownloadFailures: 1 });
+
+    const dialog = page.getByRole("dialog", { name: "发现新版本 0.25.0" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "立即更新" }).click();
+
+    await expect
+      .poll(async () => (await calls(page)).filter((call) => call.cmd === "download_update").length)
+      .toBe(2);
+    await expect(dialog.getByText(/安装器已打开/)).toBeVisible();
+    const downloads = (await calls(page)).filter((call) => call.cmd === "download_update");
+    expect(new Set(downloads.map((call) => call.args.url))).toEqual(new Set([APK_URL, GITEE_APK_URL]));
   });
 });
 

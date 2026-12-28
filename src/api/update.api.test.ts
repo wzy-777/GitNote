@@ -119,6 +119,29 @@ describe("updateApi 检查更新", () => {
   });
 });
 
+describe("updateApi 更新源偏好", () => {
+  beforeEach(resetMocks);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("显式指定的更新源透传给后端命令", async () => {
+    invokeMock.mockResolvedValue(updateMetadata({ source: "gitee", body: "说明" }));
+    await updateApi.checkForUpdate("gitee");
+    expect(invokeMock).toHaveBeenCalledWith("check_desktop_update", { source: "gitee" });
+  });
+
+  it("命中 Gitee 镜像时优先从 Gitee 读取发布说明", async () => {
+    invokeMock.mockResolvedValue(updateMetadata({ body: "", source: "gitee" }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ body: "Gitee 说明" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(updateApi.checkForUpdate()).resolves.toMatchObject({ body: "Gitee 说明" });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/releases/tags/v0.23.2",
+      expect.anything(),
+    );
+  });
+});
+
 describe("updateApi 发布说明兜底失败", () => {
   beforeEach(resetMocks);
   afterEach(() => vi.unstubAllGlobals());

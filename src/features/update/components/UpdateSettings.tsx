@@ -4,6 +4,7 @@ import { useUpdate } from "../hooks/useUpdate";
 import { MobileUpdateSettings } from "./MobileUpdateSettings";
 import { UpdateProgressBar } from "./UpdateProgressBar";
 import { UpdateReleaseCard } from "./UpdateReleaseCard";
+import { UpdateSourceSelect } from "./UpdateSourceSelect";
 import { UpdateStatusCard } from "./UpdateStatusCard";
 
 /** 设置页更新内容区：按平台分流——桌面走签名更新通道，Android 应用内下载 APK，iOS 走 App Store。 */
@@ -45,6 +46,8 @@ function DesktopUpdateSettings() {
       )}
 
       {update.info && <UpdateReleaseCard info={update.info} />}
+
+      <UpdateSourceSelect />
     </div>
   );
 }

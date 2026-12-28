@@ -223,6 +223,11 @@ const commandHandlers: Record<string, CommandHandler> = {
   open_external: () => null,
   download_update: (args, ctx) => {
     if (ctx.state.updateDownloadFails) throw appError("update download failed");
+    const remainingFailures = ctx.state.updateDownloadFailures ?? 0;
+    if (remainingFailures > 0) {
+      ctx.state.updateDownloadFailures = remainingFailures - 1;
+      throw appError("update download failed");
+    }
     const channel = args.onEvent as { onmessage?: (message: unknown) => void } | undefined;
     // 连接卡住的后端：命令可能长时间不返回，取消必须不依赖它返回
     if (ctx.state.updateDownloadStalls) {

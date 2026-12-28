@@ -49,6 +49,8 @@ export interface E2eState {
   conflicts?: E2eConflictSeed[];
   /** 注入一次更新包下载失败（download_update 抛错，验证失败态与重试） */
   updateDownloadFails?: boolean;
+  /** 前 N 次 download_update 抛错（验证主镜像失败后自动切换备用镜像重试） */
+  updateDownloadFailures?: number;
   /** 注入「下载挂住不返回」的后端（弱网 / CDN 不通，验证取消不被阻塞的后端拖住） */
   updateDownloadStalls?: boolean;
   /** move_note 落盘后延迟返回（验证改名期间旧路径自动保存竞态） */

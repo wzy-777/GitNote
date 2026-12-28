@@ -29,6 +29,7 @@ const RELEASE = {
   htmlUrl: "https://github.com/wzy-777/GitNote-Releases/releases/tag/v0.25.0",
   body: null,
   currentVersion: "0.24.12",
+  source: "github",
   apkUrl: APK_URL,
   apkSha256Url: `${APK_URL}.sha256`,
 };
@@ -141,6 +142,9 @@ describe("MobileUpdateDialog 下载与安装", () => {
   });
 
   it("下载失败时提示并可重试", async () => {
+    api.fetchLatestRelease.mockImplementation((source?: string) =>
+      source === "gitee" ? Promise.reject(new Error("offline")) : Promise.resolve(RELEASE),
+    );
     api.downloadUpdate.mockRejectedValueOnce(new Error("network"));
     render(<MobileUpdateDialog />);
     fireEvent.click(await screen.findByRole("button", { name: "立即更新" }));

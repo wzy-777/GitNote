@@ -1,6 +1,9 @@
 import { useCallback, useEffect } from "react";
 import { mobileUpdateApi, releaseApi } from "@/api";
+import type { ApkDownloadProgress } from "@/api/mobile-update.api";
+import type { ReleaseInfo } from "@/api/release.api";
 import { isAndroidApp } from "@/platform/runtime";
+import { useUpdateSourceStore } from "@/stores/update-source.store";
 import { useMobileUpdateStore } from "../stores/mobile-update.store";
 import { isNewerVersion } from "../utils/version";
 
@@ -19,7 +22,7 @@ async function checkLatestRelease(): Promise<void> {
   store.report({ phase: "checking", currentVersion: store.currentVersion, release: null });
 
   try {
-    const release = await releaseApi.fetchLatestRelease();
+    const release = await releaseApi.fetchLatestRelease(useUpdateSourceStore.getState().source);
     const available = isNewerVersion(release.version, release.currentVersion);
     useMobileUpdateStore.getState().report({
       phase: available ? "available" : "upToDate",
@@ -50,6 +53,45 @@ async function installApk(path: string): Promise<void> {
   useMobileUpdateStore.getState().reportInstallInvoked(needsPermission);
 }
 
+async function downloadFromRelease(
+  release: ReleaseInfo,
+  onProgress: (progress: ApkDownloadProgress) => void,
+): Promise<Awaited<ReturnType<typeof mobileUpdateApi.downloadUpdate>>> {
+  if (!release.apkUrl || !release.apkSha256Url) return null;
+  return mobileUpdateApi.downloadUpdate(
+    { url: release.apkUrl, sha256Url: release.apkSha256Url, version: release.version },
+    onProgress,
+  );
+}
+
+/**
+ * 主镜像下载失败时，以另一镜像重新查询同版本并重试一次；版本不一致或缺少资产则不切换。
+ * 取消（代际变化）后不再发起备用下载。
+ */
+async function downloadWithMirrorFallback(
+  release: ReleaseInfo,
+  generation: number,
+  onProgress: (progress: ApkDownloadProgress) => void,
+): Promise<Awaited<ReturnType<typeof mobileUpdateApi.downloadUpdate>>> {
+  try {
+    return await downloadFromRelease(release, onProgress);
+  } catch (primaryError) {
+    if (generation !== downloadGeneration) return null;
+    const alternateSource = release.source === "gitee" ? "github" : "gitee";
+    const alternate = await releaseApi.fetchLatestRelease(alternateSource).catch(() => null);
+    if (generation !== downloadGeneration) return null;
+    if (
+      !alternate
+      || alternate.version !== release.version
+      || !alternate.apkUrl
+      || !alternate.apkSha256Url
+    ) {
+      throw primaryError;
+    }
+    return downloadFromRelease(alternate, onProgress);
+  }
+}
+
 /** 应用内下载 APK 并校验，成功后自动调起系统安装器；取消时回到「有新版本」。 */
 async function downloadAndInstall(): Promise<void> {
   const store = useMobileUpdateStore.getState();
@@ -60,9 +102,8 @@ async function downloadAndInstall(): Promise<void> {
   store.beginDownload();
   let result: Awaited<ReturnType<typeof mobileUpdateApi.downloadUpdate>>;
   try {
-    result = await mobileUpdateApi.downloadUpdate(
-      { url: release.apkUrl, sha256Url: release.apkSha256Url, version: release.version },
-      (progress) => useMobileUpdateStore.getState().reportProgress(progress),
+    result = await downloadWithMirrorFallback(release, generation, (progress) =>
+      useMobileUpdateStore.getState().reportProgress(progress),
     );
   } catch {
     // 用户已取消：这次下载的失败不再打扰（后端稍后才察觉取消属于正常现象）
