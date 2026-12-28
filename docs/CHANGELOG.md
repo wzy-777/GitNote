@@ -1,5 +1,20 @@
 # 更新日志
 
+## v0.1.5 — 2026-12-28
+
+### 变更
+
+- **更新源国内 / 海外自适应**：桌面端与 Android 端在「自动」更新源下并发探测 GitHub 与 Gitee 两个公开分发镜像并优先采用最先成功响应者（国内通常命中 Gitee、海外通常命中 GitHub）；设置 → 软件更新新增「更新源」选项（自动 / GitHub / Gitee），偏好持久化到本机。
+- **Android 下载阶段镜像回退**：主镜像 APK 下载失败时自动以另一镜像重新查询同版本并重试一次（版本不一致或缺少 APK / 校验文件则不切换）；ureq 增加连接 15 秒与响应头 30 秒超时，镜像不可达时尽快进入回退。
+- **修复 WebView 内 Gitee 请求被 CSP 拦截**：`tauri.conf.json` 的 `connect-src` 同时放行 `https://api.github.com` 与 `https://gitee.com`，使移动端更新检查与桌面端发布说明的 Gitee 回退真正可用。
+- **下载入口说明**：中英文 README 下载区新增「中国大陆 → Gitee 镜像 / 海外 → GitHub Releases」对照入口，并说明应用内更新的自动选源与手动固定方式。
+
+### 跨端影响
+
+- **Desktop Impact**：桌面端 `check_desktop_update` 的 `auto` 改为并发检查两个更新源、最先成功响应者胜出（先完成者失败时继续等待另一个）；显式 `github` / `gitee` 只检查指定镜像；下载失败切换另一镜像重试同版本的既有行为不变；设置页更新区新增更新源下拉；发布说明兜底读取优先走命中镜像。
+- **Mobile Impact**：Android 端 `releaseApi.fetchLatestRelease` 的 `auto` 并发请求两个镜像并中止较慢请求，支持显式指定镜像；`useMobileUpdate` 在主镜像下载失败时自动切换另一镜像重试同版本，取消后不再发起备用下载；设置页移动更新区新增同一更新源下拉；弹窗、安装与取消交互保持不变。
+- **验证门禁**：`tsc --noEmit && vite build`、`vitest run`（241 个测试文件 / 1544 通过，1 skipped）、`eslint .`（通过）；WSL 下 `cargo test`（lib 457 passed + auth_store 4 passed，8 ignored）；Playwright `e2e/mobile-update.spec.ts`（11 passed，覆盖 Gitee 镜像选源与下载失败跨镜像重试）。本机 `pnpm` 因包管理器 store 路径异常无法执行脚本，已用 `node_modules/.bin` 下等价命令完成；未执行 Android release 构建检查。
+
 ## v0.1.4 — 2026-12-26
 
 ### 变更
