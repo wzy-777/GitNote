@@ -10,8 +10,11 @@ import {
   DIST_GITEE_REPO,
   attachmentDownloadUrl,
   buildMultipartBody,
+  canReuseAttachment,
   contentFileSha,
   giteeCreateRepoPayload,
+  mapWithConcurrency,
+  parsePositiveInt,
   parsePublishArgs,
   rewriteManifestUrls,
 } from "./distribution-config.mjs";
@@ -19,6 +22,10 @@ import {
 const GITEE_API_ROOT = "https://gitee.com/api/v5";
 const RELEASES_PATH = "/releases";
 const PER_PAGE = 100;
+// GitHub runner 到 Gitee 的跨国单连接上传约 20KB/s；多文件并发可显著缩短总耗时。
+const UPLOAD_CONCURRENCY = parsePositiveInt(process.env.GITEE_UPLOAD_CONCURRENCY, 4);
+const UPLOAD_ATTEMPTS = parsePositiveInt(process.env.GITEE_UPLOAD_ATTEMPTS, 3);
+const UPLOAD_IDLE_TIMEOUT_MS = parsePositiveInt(process.env.GITEE_UPLOAD_IDLE_TIMEOUT_MINUTES, 60) * 60 * 1000;
 
 function requireToken() {
   const token = process.env.GITEE_TOKEN?.trim();
@@ -143,7 +150,7 @@ function postMultipart(url, boundary, body, fileName) {
       },
     );
     // 只要持续有数据写入就继续等待，仅限制连接空闲时间。
-    req.setTimeout(30 * 60 * 1000, () => req.destroy(new Error(`上传 Gitee 附件 ${fileName} 超时`)));
+    req.setTimeout(UPLOAD_IDLE_TIMEOUT_MS, () => req.destroy(new Error(`上传 Gitee 附件 ${fileName} 超时`)));
     req.on("error", reject);
     req.end(body);
   });
@@ -151,6 +158,42 @@ function postMultipart(url, boundary, body, fileName) {
 
 async function deleteAttachment(token, releaseId, attachmentId) {
   await requestJson(token, `${RELEASES_PATH}/${releaseId}/attach_files/${attachmentId}`, { method: "DELETE" });
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function deleteAttachmentsByName(token, releaseId, fileName) {
+  try {
+    const attachments = await fetchAllAttachments(token, releaseId);
+    for (const attachment of attachments) {
+      if (attachment?.name === fileName && Number.isInteger(attachment.id)) {
+        await deleteAttachment(token, releaseId, attachment.id);
+      }
+    }
+  } catch (error) {
+    console.error(`清理失败附件 ${fileName} 时出错: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/** 单文件失败（超时/断连）时清理残留并重试，避免整批资产从头重传。 */
+async function uploadWithRetry(token, releaseId, fileName, content) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt += 1) {
+    try {
+      return await uploadAttachment(token, releaseId, fileName, content);
+    } catch (error) {
+      lastError = error;
+      console.error(
+        `Gitee 附件 ${fileName} 上传失败（第 ${attempt}/${UPLOAD_ATTEMPTS} 次）: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      if (attempt >= UPLOAD_ATTEMPTS) break;
+      await sleep(Math.min(30_000, attempt * 5_000));
+      await deleteAttachmentsByName(token, releaseId, fileName);
+    }
+  }
+  throw lastError;
 }
 
 async function updateLatestJsonFile(token, tag, manifestText) {
@@ -196,19 +239,27 @@ async function publish(args) {
   const oldByName = new Map();
   for (const attachment of existing) {
     if (Number.isInteger(attachment?.id) && typeof attachment.name === "string") {
-      oldByName.set(attachment.name, attachment.id);
+      oldByName.set(attachment.name, attachment);
     }
   }
 
-  const assetNames = fs.readdirSync(assetsDir, { withFileTypes: true })
+  const assetFiles = fs.readdirSync(assetsDir, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name !== "latest.json")
-    .map((entry) => entry.name)
-    .sort();
-  for (const name of assetNames) {
-    const oldId = oldByName.get(name);
-    if (oldId !== undefined) await deleteAttachment(token, releaseId, oldId);
-    await uploadAttachment(token, releaseId, name, path.join(assetsDir, name));
-  }
+    .map((entry) => {
+      const filePath = path.join(assetsDir, entry.name);
+      return { name: entry.name, path: filePath, size: fs.statSync(filePath).size };
+    })
+    // 大文件（如 AppImage）先开始，与其余附件并发上传，避免末尾再串行等 1 小时以上。
+    .sort((left, right) => right.size - left.size || left.name.localeCompare(right.name));
+  await mapWithConcurrency(assetFiles, UPLOAD_CONCURRENCY, async (asset) => {
+    const old = oldByName.get(asset.name);
+    if (canReuseAttachment(old, asset.size)) {
+      console.error(`跳过已上传的 Gitee 附件: ${asset.name}`);
+      return;
+    }
+    if (old) await deleteAttachment(token, releaseId, old.id);
+    await uploadWithRetry(token, releaseId, asset.name, asset.path);
+  });
 
   const uploaded = await fetchAllAttachments(token, releaseId);
   const urlByName = attachmentUrlMap(uploaded);
@@ -216,11 +267,11 @@ async function publish(args) {
   const giteeManifest = rewriteManifestUrls(sourceManifest, (name) => urlByName.get(name) ?? null);
   const manifestText = `${JSON.stringify(giteeManifest, null, 2)}\n`;
 
-  const oldManifestId = oldByName.get("latest.json");
-  if (oldManifestId !== undefined) await deleteAttachment(token, releaseId, oldManifestId);
-  await uploadAttachment(token, releaseId, "latest.json", Buffer.from(manifestText, "utf8"));
+  const oldManifest = oldByName.get("latest.json");
+  if (oldManifest) await deleteAttachment(token, releaseId, oldManifest.id);
+  await uploadWithRetry(token, releaseId, "latest.json", Buffer.from(manifestText, "utf8"));
   await updateLatestJsonFile(token, tag, manifestText);
-  console.error(`Gitee 分发发布完成: ${tag}，资产 ${assetNames.length} 个`);
+  console.error(`Gitee 分发发布完成: ${tag}，资产 ${assetFiles.length} 个`);
 }
 
 async function main() {

@@ -6,9 +6,12 @@ import {
   assetNameFromUrl,
   attachmentDownloadUrl,
   buildMultipartBody,
+  canReuseAttachment,
   contentFileSha,
   giteeAttachmentFallbackUrl,
   giteeCreateRepoPayload,
+  mapWithConcurrency,
+  parsePositiveInt,
   parsePublishArgs,
   rewriteManifestUrls,
 } from "./distribution-config.mjs";
@@ -99,5 +102,42 @@ describe("distribution-config", () => {
     expect(text).toContain('--bound\r\nContent-Disposition: form-data; name="file"; filename="a_b__.exe"');
     expect(text.endsWith("\r\n--bound--\r\n")).toBe(true);
     expect(body.subarray(body.indexOf(bytes), body.indexOf(bytes) + bytes.length).equals(bytes)).toBe(true);
+  });
+
+  it("解析正整数配置项，非法值回退默认值", () => {
+    expect(parsePositiveInt(" 5 ", 3)).toBe(5);
+    expect(parsePositiveInt(4, 3)).toBe(4);
+    expect(parsePositiveInt("0", 3)).toBe(3);
+    expect(parsePositiveInt("-2", 3)).toBe(3);
+    expect(parsePositiveInt("abc", 3)).toBe(3);
+    expect(parsePositiveInt(undefined, 3)).toBe(3);
+  });
+
+  it("Gitee 同名且大小一致的附件可复用，缺失或大小不同需重传", () => {
+    expect(canReuseAttachment({ size: 123 }, 123)).toBe(true);
+    expect(canReuseAttachment({ size: 122 }, 123)).toBe(false);
+    expect(canReuseAttachment({}, 123)).toBe(false);
+    expect(canReuseAttachment(undefined, 123)).toBe(false);
+  });
+
+  it("并发映射限制并发数并保持结果顺序", async () => {
+    let active = 0;
+    let maxActive = 0;
+    const results = await mapWithConcurrency([1, 2, 3, 4, 5], 2, async (item) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active -= 1;
+      return item * 2;
+    });
+    expect(results).toEqual([2, 4, 6, 8, 10]);
+    expect(maxActive).toBe(2);
+  });
+
+  it("并发映射任一任务失败时抛出错误", async () => {
+    await expect(mapWithConcurrency([1, 2, 3], 2, async (item) => {
+      if (item === 2) throw new Error("boom");
+      return item;
+    })).rejects.toThrow("boom");
   });
 });

@@ -82,6 +82,42 @@ export function contentFileSha(payload, fileName) {
   return typeof payload?.sha === "string" && payload.sha ? payload.sha : null;
 }
 
+/** 解析正整数环境变量/配置项，缺失或非法时回退默认值。 */
+export function parsePositiveInt(value, fallback) {
+  const text = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
+  const parsed = Number.parseInt(text, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** 已有同名 Gitee 附件且大小一致时可直接复用，避免重试时从头重传全部资产。 */
+export function canReuseAttachment(existing, localSize) {
+  return Boolean(existing && Number.isFinite(existing.size) && existing.size === localSize);
+}
+
+/** 按并发上限执行异步任务并保持结果顺序；任一任务失败后停止调度新任务并抛出该错误。 */
+export async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  let aborted = false;
+  const concurrency = Math.max(1, Math.min(parsePositiveInt(limit, 1), items.length || 1));
+  const run = async () => {
+    while (!aborted) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      try {
+        results[index] = await worker(items[index], index);
+      } catch (error) {
+        aborted = true;
+        throw error;
+      }
+    }
+  };
+  const settled = await Promise.allSettled(Array.from({ length: concurrency }, run));
+  const rejected = settled.find((item) => item.status === "rejected");
+  if (rejected) throw rejected.reason;
+  return results;
+}
+
 /** 解析发布脚本命令行参数：--tag / --assets / --body。 */
 export function parsePublishArgs(argv) {
   const args = {};
