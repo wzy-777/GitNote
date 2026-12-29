@@ -14,7 +14,8 @@ permissions:
 jobs:
   sync-gitee:
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    # 跨国单连接上传约 20KB/s，95MB AppImage 单个就可能超过 1 小时；留足重试余量。
+    timeout-minutes: 240
     env:
       SOURCE_REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag }}
