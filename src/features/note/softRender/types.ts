@@ -28,7 +28,7 @@ export interface WidgetRange {
   checked?: boolean;
   /** 图片 alt 文本 */
   alt?: string;
-  /** 点击 widget 进入编辑时首选的光标落点（代码块落到正文首行） */
+  /** 点击 / 键盘进入编辑时首选的光标落点（代码块、Mermaid 落到正文首行） */
   caret?: number;
   /** 编辑态顶栏收起代码块时应落到源码区间末尾之后。 */
   blockTo?: number;
@@ -73,4 +73,15 @@ export interface SoftRenderPlan {
   gaps: GapRange[];
   wikiRanges: TextRange[];
   mathRanges: TextRange[];
+}
+
+export interface SoftRenderOptions {
+  /** 活动仓库绝对路径，用于解析图片等仓库相对路径 */
+  repoPath: string | null;
+  /** 点击 [[双链]] 时回调目标名 */
+  onOpenWiki?: (name: string) => void;
+  /** 普通点击外链时交给上层显示统一动作浮层。 */
+  onLinkAction?: (href: string, point: { x: number; y: number }) => void;
+  /** 开发诊断：输出点击坐标与 selection 映射日志。 */
+  debugClick?: boolean;
 }

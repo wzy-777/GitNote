@@ -1,54 +1,32 @@
-import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
-import { EditorSelection, StateField, type EditorState, type Extension, type Line, type Range } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, keymap, type MouseSelectionStyle } from "@codemirror/view";
+import { syntaxTree } from "@codemirror/language";
+import { EditorSelection, StateField, type Extension, type Line } from "@codemirror/state";
+import { EditorView, keymap, type MouseSelectionStyle } from "@codemirror/view";
 import { openExternal } from "@/api";
-import type { HideRange, WidgetRange } from "./types";
+import type { SoftRenderOptions } from "./types";
 import { clickedLinePosition, debugClick, debugMouseDown, debugViewUpdate } from "./clickDebug";
-import { planSoftRender } from "./utils/plan";
-import { footnoteNumbering } from "./utils/footnotes";
-import {
-  BulletWidget,
-  CheckboxWidget,
-  FootnoteDefWidget,
-  FootnoteRefWidget,
-  CodeBlockWidget,
-  CodeBlockEditHeaderWidget,
-  CodeBlockEditScrollbarWidget,
-  FrontmatterWidget,
-  HrWidget,
-  ImageWidget,
-  MathWidget,
-  MermaidWidget,
-  NumberWidget,
-  TableWidget,
-} from "./widgets";
-import { resolveImageSrc } from "./utils/image";
+import { buildSoftRenderState, type SoftRenderState } from "./decorations";
+import { softMeasureEffect } from "./remeasure";
+import { createSoftBlockKeymap } from "./softBlockKeymap";
 import { codeBlockPointer, isHiddenCodeFenceTarget } from "./utils/codeBlockPointer";
 
-export interface SoftRenderOptions {
-  /** 活动仓库绝对路径，用于解析图片等仓库相对路径 */
-  repoPath: string | null;
-  /** 点击 [[双链]] 时回调目标名 */
-  onOpenWiki?: (name: string) => void;
-  /** 普通点击外链时交给上层显示统一动作浮层。 */
-  onLinkAction?: (href: string, point: { x: number; y: number }) => void;
-  /** 开发诊断：输出点击坐标与 selection 映射日志。 */
-  debugClick?: boolean;
-}
+export type { SoftRenderOptions } from "./types";
 
 /** Markdown 软渲染扩展：源码保持不变，仅用 decoration/widget 覆盖显示（Typora 式 WYSIWYG）。 */
 export function softRender(options: SoftRenderOptions): Extension {
-  const field = StateField.define<DecorationSet>({
-    create: (state) => computeDecorations(state, options),
+  const field = StateField.define<SoftRenderState>({
+    create: (state) => buildSoftRenderState(state, options),
     update: (value, tr) => {
-      if (!tr.docChanged && !tr.selection) return value;
-      return computeDecorations(tr.state, options);
+      let tick = value.tick;
+      for (const effect of tr.effects) if (effect.is(softMeasureEffect)) tick += 1;
+      if (!tr.docChanged && !tr.selection && tick === value.tick) return value;
+      return buildSoftRenderState(tr.state, options, tick);
     },
-    provide: (f) => EditorView.decorations.from(f),
+    provide: (f) => EditorView.decorations.from(f, (value) => value.decorations),
   });
   return [
     field,
+    createSoftBlockKeymap(field),
     codeBlockPointer,
     keymap.of([{ key: "Space", run: toggleTaskAtCursor }]),
     EditorView.mouseSelectionStyle.of((view, event) => createLineSelectionStyle(view, event, options)),
@@ -56,91 +34,6 @@ export function softRender(options: SoftRenderOptions): Extension {
     EditorView.updateListener.of((update) => debugViewUpdate(update, options)),
   ];
 }
-
-function computeDecorations(state: EditorState, options: SoftRenderOptions): DecorationSet {
-  const doc = state.doc.toString();
-  const selection = state.selection.main;
-  const cursor = selection.head;
-  const selectionTo = selection.empty ? undefined : selection.anchor;
-  const tree = ensureSyntaxTree(state, doc.length, 100) ?? syntaxTree(state);
-  const plan = planSoftRender(tree, doc, cursor, selectionTo);
-  const footnotes = footnoteNumbering(doc, plan.widgets);
-  const ranges: Range<Decoration>[] = [
-    ...plan.marks.map((mark) => Decoration.mark({ class: mark.cls, ...(mark.attrs ? { attributes: mark.attrs } : {}) }).range(mark.from, mark.to)),
-    ...plan.gaps.map((gap) => Decoration.line({ class: gap.cls }).range(gap.pos, gap.pos)),
-    ...plan.hides.map((hide) => toHideDecoration(hide).range(hide.from, hide.to)),
-    ...plan.blocks.map((block) => Decoration.mark({ class: block.cls, block: true }).range(block.from, block.to)),
-    ...plan.widgets.map((widget) => toWidgetDecoration(widget, options, footnotes)),
-  ];
-  return Decoration.set(ranges, true);
-}
-
-function toWidgetDecoration(widget: WidgetRange, options: SoftRenderOptions, footnotes: Map<string, string>): Range<Decoration> {
-  return WIDGET_BUILDERS[widget.kind](widget, options, footnotes);
-}
-
-function toHideDecoration(hide: HideRange): Decoration {
-  if (hide.reveal) return Decoration.mark({ class: "cm-sr-marker" });
-  // 隐藏标记用装饰替换：DOM 里不占位，浏览器与 CodeMirror 的光标几何都取自相邻可见正文，
-  // 不会出现「1px 隐形字符」把光标压成小点、也无法落点的问题。
-  return Decoration.replace({});
-}
-
-const WIDGET_BUILDERS: Record<WidgetRange["kind"], (widget: WidgetRange, options: SoftRenderOptions, footnotes: Map<string, string>) => Range<Decoration>> = {
-  checkbox: (widget) => Decoration.replace({ widget: new CheckboxWidget(widget.from, widget.checked ?? false) }).range(widget.from, widget.to),
-  image: (widget, options) =>
-    Decoration.replace({
-      widget: new ImageWidget(resolveImageSrc(options.repoPath, widget.value ?? ""), widget.alt ?? "", widget.from, widget.to),
-    }).range(widget.from, widget.to),
-  hr: (widget) => Decoration.replace({ widget: new HrWidget(widget.from, widget.to), block: true }).range(widget.from, widget.to),
-  table: (widget, _options, footnotes) =>
-    Decoration.replace({ widget: new TableWidget(widget.value ?? "", widget.from, widget.to, footnotes), block: true }).range(widget.from, widget.to),
-  bullet: (widget) => Decoration.replace({ widget: new BulletWidget(widget.from, widget.to, widget.glyph ?? "•") }).range(widget.from, widget.to),
-  "footnote-ref": (widget) =>
-    Decoration.replace({ widget: new FootnoteRefWidget(widget.from, widget.to, Number(widget.value ?? 1)) }).range(widget.from, widget.to),
-  "footnote-def": (widget) =>
-    Decoration.replace({ widget: new FootnoteDefWidget(widget.from, widget.to, widget.value ?? "") }).range(widget.from, widget.to),
-  number: (widget) => Decoration.replace({ widget: new NumberWidget(widget.from, widget.to, widget.index ?? 1, widget.listFormat ?? "decimal") }).range(widget.from, widget.to),
-  codeblock: (widget) =>
-    Decoration.replace({
-      widget: new CodeBlockWidget(
-        widget.value ?? "", widget.alt ?? "", widget.from, widget.to, widget.caret,
-        widget.languageFrom, widget.languageTo, widget.languageInsertAt,
-      ),
-      block: true,
-    }).range(widget.from, widget.to),
-  "codeblock-edit-header": (widget) =>
-    Decoration.widget({
-      widget: new CodeBlockEditHeaderWidget({
-        source: widget.value ?? "",
-        language: widget.alt ?? "",
-        blockTo: widget.blockTo ?? widget.to,
-        languageFrom: widget.languageFrom,
-        languageTo: widget.languageTo,
-        languageInsertAt: widget.languageInsertAt,
-      }),
-      block: true,
-      side: -1,
-    }).range(widget.from),
-  "codeblock-edit-scrollbar": (widget) =>
-    Decoration.widget({
-      widget: new CodeBlockEditScrollbarWidget(widget.from, widget.to),
-      block: true,
-      side: 1,
-    }).range(widget.to),
-  math: (widget) =>
-    Decoration.replace({
-      widget: new MathWidget(widget.value ?? "", widget.mode ?? "inline", widget.from, widget.to),
-      block: widget.mode === "block",
-    }).range(widget.from, widget.to),
-  mermaid: (widget) =>
-    Decoration.replace({ widget: new MermaidWidget(widget.value ?? "", widget.from, widget.to), block: true }).range(widget.from, widget.to),
-  frontmatter: (widget) =>
-    Decoration.replace({
-      widget: new FrontmatterWidget(widget.from, widget.to, widget.value ?? ""),
-      block: true,
-    }).range(widget.from, widget.to),
-};
 
 function handleClick(event: MouseEvent, view: EditorView, options: SoftRenderOptions): boolean {
   const target = event.target;

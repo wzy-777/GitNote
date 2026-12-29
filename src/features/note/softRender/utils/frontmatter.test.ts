@@ -16,9 +16,24 @@ describe("软渲染 frontmatter 折叠", () => {
     const block = detectFrontmatter(note);
     expect(block).not.toBeNull();
     expect(block?.from).toBe(0);
-    expect(note.slice(0, block?.to)).toBe("---\ntags: [工作]\ntitle: Demo\n---\n");
+    expect(note.slice(0, block?.to)).toBe("---\ntags: [工作]\ntitle: Demo\n---");
     expect(block?.summary).toContain("title: Demo");
     expect(block?.summary).toContain("tags: [工作]");
+  });
+
+  it("范围不含闭合行换行：紧随的源码空行保持独立并且仍标记为空行", () => {
+    const block = detectFrontmatter(note);
+    expect(note[block?.to ?? 0]).toBe("\n");
+    const blankLineStart = (block?.to ?? 0) + 1;
+    const plan = planFor(note, note.length);
+    expect(plan.gaps.some((gap) => gap.pos === blankLineStart && gap.cls.startsWith("cm-sr-blank"))).toBe(true);
+  });
+
+  it("光标停在闭合行行尾仍保持展开，越过换行进入下一行后折叠", () => {
+    const block = detectFrontmatter(note);
+    const closingEnd = block?.to ?? 0;
+    expect(planFor(note, closingEnd).widgets.some((widget) => widget.kind === "frontmatter")).toBe(false);
+    expect(planFor(note, closingEnd + 1).widgets.some((widget) => widget.kind === "frontmatter")).toBe(true);
   });
 
   it("光标在外部时折叠为 frontmatter widget，不渲染 YAML 为标题/分割线", () => {

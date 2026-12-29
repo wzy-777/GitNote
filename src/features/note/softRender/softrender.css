@@ -267,11 +267,15 @@
   max-width: 100%;
 }
 
-/* 与预览/GitHub 一致：1px 边框色细线。 */
+/* 与预览/GitHub 一致：1px 边框色细线。间距用 padding 放进 widget 盒内，
+   这样 CodeMirror 用 getBoundingClientRect 测量时会计入上下留白。 */
 .cm-sr-hr {
+  margin: 0;
+  padding: var(--note-heading-margin) 0;
+  background: transparent;
+}
+.cm-sr-hr-line {
   height: 1px;
-  margin: var(--note-heading-margin) 0;
-  border: none;
   background: var(--note-border);
 }
 
@@ -537,12 +541,24 @@
 .cm-sr-callout-caution { border-left-color: var(--note-warning); }
 .cm-sr-callout-danger { border-left-color: var(--note-danger); }
 
-/* 前置 frontmatter 折叠条：默认只显示属性摘要，点击进入源码编辑。 */
+/* 前置 frontmatter 折叠条：默认只显示属性摘要，点击进入源码编辑。
+   上下留白放在根节点 padding（margin 不计入 CodeMirror 高度测量），卡片视觉由内层承载。
+   紧随的源码空行保留为独立行，把下留白交给它，方向键才能先停在该空行。 */
 .cm-sr-frontmatter-widget {
+  margin: 0;
+  padding: 0.25rem 0 0.75rem;
+  cursor: pointer;
+}
+.cm-soft-render .cm-sr-frontmatter-widget:has(+ .cm-line:is(.cm-sr-blank, .cm-sr-blank-heading)) {
+  padding-bottom: 0;
+}
+.cm-soft-render .cm-sr-frontmatter-widget + .cm-line:is(.cm-sr-blank, .cm-sr-blank-heading) {
+  line-height: 0.75rem;
+}
+.cm-sr-frontmatter-card {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0.25rem 0 0.75rem;
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--note-border);
   border-radius: 0.45rem;
@@ -550,7 +566,6 @@
   color: var(--note-secondary);
   font-size: 0.78rem;
   line-height: 1.4;
-  cursor: pointer;
   overflow: hidden;
 }
 .cm-sr-frontmatter-label {
@@ -654,12 +669,14 @@ html[lang="zh-CN"] .cm-sr-callout-title.cm-sr-callout-danger::before { content: 
 
 .cm-sr-math-block {
   display: block;
-  margin: var(--note-block-margin) 0;
+  margin: 0;
+  padding: var(--note-block-margin) 0;
   overflow-x: auto;
 }
 
 .cm-sr-mermaid {
-  margin: var(--note-block-margin) 0;
+  margin: 0;
+  padding: var(--note-block-margin) 0;
   overflow-x: auto;
   text-align: center;
 }
@@ -683,6 +700,8 @@ html[lang="zh-CN"] .cm-sr-callout-title.cm-sr-callout-danger::before { content: 
 .cm-sr-table-shell {
   position: relative;
   display: inline-block;
+  /* inline-block 默认基线对齐会在底部留下未测量的匿名行盒高度，使高度映射偏移。 */
+  vertical-align: top;
   max-width: 100%;
   overflow-x: auto;
 }

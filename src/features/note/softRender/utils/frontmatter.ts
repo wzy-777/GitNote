@@ -5,7 +5,7 @@ import { parse } from "yaml";
 export interface FrontmatterBlock {
   /** 起始偏移（含可选的 BOM 之后） */
   from: number;
-  /** 结束偏移（闭合行连同换行） */
+  /** 结束偏移（闭合行末尾，不含换行，避免吞掉紧随的源码空行） */
   to: number;
   summary: string;
 }
@@ -23,7 +23,7 @@ export function detectFrontmatter(doc: string): FrontmatterBlock | null {
     const lineEnd = newline < 0 ? doc.length : newline;
     const raw = doc.slice(pos, lineEnd).replace(/\r$/, "");
     if (raw.trim() === "---") {
-      const to = newline < 0 ? doc.length : newline + 1;
+      const to = newline < 0 ? doc.length : newline;
       return { from, to, summary: summarizeFrontmatter(lines) };
     }
     lines.push(raw);

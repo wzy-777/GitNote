@@ -23,13 +23,18 @@ export class FrontmatterWidget extends WidgetType {
     el.dataset.srFrom = String(this.from);
     el.dataset.srTo = String(this.to);
     el.dataset.srCaret = String(this.from + 1);
+    // 上下留白放在根节点的 padding 上（margin 不会被 CodeMirror 高度测量计入），
+    // 卡片边框/背景由内层承载，保证高度映射与真实 DOM 一致。
+    const card = document.createElement("div");
+    card.className = "cm-sr-frontmatter-card";
     const label = document.createElement("span");
     label.className = "cm-sr-frontmatter-label";
     label.textContent = "frontmatter";
     const summary = document.createElement("span");
     summary.className = "cm-sr-frontmatter-summary";
     summary.textContent = this.summary;
-    el.append(label, summary);
+    card.append(label, summary);
+    el.appendChild(card);
     return el;
   }
 }

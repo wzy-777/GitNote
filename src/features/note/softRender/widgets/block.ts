@@ -2,6 +2,7 @@ import { EditorView, WidgetType } from "@codemirror/view";
 import { highlightCode } from "../utils/highlight";
 import { renderMath } from "../utils/math";
 import { renderMermaid } from "../../utils/mermaidRender";
+import { requestSoftRenderMeasure } from "../remeasure";
 import { mountSoftCodeBlock } from "./softCodeBlock";
 
 // CodeMirror 可复用相等 Widget 的 DOM，但替换 Widget 实例；资源跟随 DOM 而非实例。
@@ -27,6 +28,10 @@ export class HrWidget extends WidgetType {
   toDOM(): HTMLElement {
     const el = document.createElement("div");
     el.className = "cm-sr-hr";
+    // 间距用 padding 放进 widget 盒内，CodeMirror 高度测量才会计入。
+    const line = document.createElement("div");
+    line.className = "cm-sr-hr-line";
+    el.appendChild(line);
     markRange(el, this.from, this.to);
     return el;
   }
@@ -79,7 +84,10 @@ export class CodeBlockWidget extends WidgetType {
         view.focus();
         view.dispatch({ selection: { anchor: this.caret ?? this.from + 1 } });
       },
-      onLayoutChange: () => view.requestMeasure(),
+      onLayoutChange: () => {
+        view.requestMeasure();
+        requestSoftRenderMeasure(view);
+      },
     });
     const wrapper = mounted.shell;
     mountedBlocks.set(wrapper, mounted);
@@ -115,8 +123,8 @@ export class MathWidget extends WidgetType {
     return false;
   }
 
-  toDOM(): HTMLElement {
-    const el = renderMath(this.source, this.mode);
+  toDOM(view: EditorView): HTMLElement {
+    const el = renderMath(this.source, this.mode, () => requestSoftRenderMeasure(view));
     markRange(el, this.from, this.to);
     return el;
   }
@@ -124,7 +132,7 @@ export class MathWidget extends WidgetType {
 
 /** Mermaid 图表 widget：异步渲染。 */
 export class MermaidWidget extends WidgetType {
-  constructor(readonly source: string, readonly from: number, readonly to: number) {
+  constructor(readonly source: string, readonly from: number, readonly to: number, readonly caret?: number) {
     super();
   }
 
@@ -133,7 +141,8 @@ export class MermaidWidget extends WidgetType {
       other instanceof MermaidWidget &&
       other.source === this.source &&
       other.from === this.from &&
-      other.to === this.to
+      other.to === this.to &&
+      other.caret === this.caret
     );
   }
 
@@ -141,12 +150,15 @@ export class MermaidWidget extends WidgetType {
     return false;
   }
 
-  toDOM(): HTMLElement {
+  toDOM(view: EditorView): HTMLElement {
     const container = document.createElement("div");
     container.className = "cm-sr-mermaid";
     container.textContent = this.source;
     markRange(container, this.from, this.to);
-    mermaidCleanups.set(container, renderMermaid(container, this.source));
+    if (this.caret !== undefined) container.dataset.srCaret = String(this.caret);
+    mermaidCleanups.set(container, renderMermaid(container, this.source, {
+      onRendered: () => requestSoftRenderMeasure(view),
+    }));
     return container;
   }
 

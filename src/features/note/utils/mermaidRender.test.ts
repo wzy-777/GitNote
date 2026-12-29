@@ -10,6 +10,7 @@ vi.mock("mermaid", () => ({
 }));
 
 import { renderMermaid } from "./mermaidRender";
+import { mermaidConfig } from "./mermaidTheme";
 
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -94,6 +95,60 @@ describe("renderMermaid 跟随阅读主题", () => {
     await flush();
     expect(onError).toHaveBeenCalledTimes(1);
     expect(container.textContent).toBe("");
+    cancel();
+  });
+});
+
+describe("renderMermaid onRendered 回调", () => {
+  it("渲染成功与失败回退都会调用 onRendered", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const onRendered = vi.fn();
+
+    const cancelSuccess = renderMermaid(container, "graph TD; A-->B;", { onRendered });
+    await flush();
+    expect(onRendered).toHaveBeenCalledTimes(1);
+    cancelSuccess();
+
+    renderMock.mockRejectedValueOnce(new Error("boom"));
+    const cancelError = renderMermaid(container, "broken diagram", { onRendered });
+    await flush();
+    expect(onRendered).toHaveBeenCalledTimes(2);
+    cancelError();
+  });
+});
+
+describe("renderMermaid 在途渲染失效", () => {
+  it("A→B→A 快速切换时，B 的在途结果不会覆盖已显示的 A", async () => {
+    const surface = document.createElement("div");
+    surface.className = "note-theme-surface";
+    surface.style.setProperty("--note-bg", "#ffffff");
+    const container = document.createElement("div");
+    surface.append(container);
+    document.body.append(surface);
+    const signatureA = JSON.stringify(mermaidConfig(container));
+    let resolveB: (result: { svg: string; signature: string }) => void = () => undefined;
+    renderMock.mockResolvedValueOnce({ svg: '<svg data-test="A" />', signature: signatureA });
+    renderMock.mockImplementationOnce(() => new Promise((resolve) => { resolveB = resolve; }));
+    const onRendered = vi.fn();
+
+    const cancel = renderMermaid(container, "graph A", { onRendered });
+    await flush();
+    expect(container.innerHTML).toContain('data-test="A"');
+
+    surface.style.setProperty("--note-bg", "#111827");
+    document.documentElement.dataset.theme = "dark";
+    await flush();
+    expect(renderMock).toHaveBeenCalledTimes(2);
+
+    surface.style.setProperty("--note-bg", "#ffffff");
+    document.documentElement.dataset.theme = "light";
+    await flush();
+    resolveB({ svg: '<svg data-test="B" />', signature: "stale" });
+    await flush();
+    expect(container.innerHTML).toContain('data-test="A"');
+    expect(container.innerHTML).not.toContain('data-test="B"');
+    expect(onRendered).toHaveBeenCalledTimes(1);
     cancel();
   });
 });

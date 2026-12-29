@@ -47,7 +47,7 @@ function loadKatex(): Promise<typeof import("katex")["default"]> {
 }
 
 /** 把数学源码渲染为 KaTeX DOM（先回退显示源码，异步完成后再渲染）。 */
-export function renderMath(source: string, mode: MathMode): HTMLElement {
+export function renderMath(source: string, mode: MathMode, onRendered?: () => void): HTMLElement {
   const el = document.createElement(mode === "block" ? "div" : "span");
   el.className = `cm-sr-math cm-sr-math-${mode}`;
   el.textContent = source;
@@ -59,6 +59,7 @@ export function renderMath(source: string, mode: MathMode): HTMLElement {
         el.textContent = source;
       }
     })
-    .catch(() => undefined);
+    .catch(() => undefined)
+    .finally(() => onRendered?.());
   return el;
 }

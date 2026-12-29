@@ -1,5 +1,5 @@
-import { useId, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import { useId, useLayoutEffect, useRef } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { CodeBlockToolbar } from "@/features/code-block/components/CodeBlockToolbar";
 import { CodeScrollbar } from "@/features/code-block/components/CodeScrollbar";
@@ -49,8 +49,10 @@ export function mountSoftCodeBlock(options: MountOptions) {
   scrollHost.addEventListener("mousedown", enterOnBackground, true);
   const root = createRoot(header);
   let destroyed = false;
+  // 同步提交首帧：滚动条留白在 12px / 30px 间切换会改变卡片高度，必须在 CodeMirror
+  // 首次 rAF 测量前定稿，否则高度映射会停留在初始 30px，短文档下后续行整体错位 18px。
   queueMicrotask(() => {
-    if (!destroyed) root.render(<SoftCodeBlockHeader {...options} scrollHost={scrollHost} />);
+    if (!destroyed) flushSync(() => root.render(<SoftCodeBlockHeader {...options} scrollHost={scrollHost} />));
   });
   return {
     shell,
@@ -69,12 +71,18 @@ function SoftCodeBlockHeader({ pre, scrollHost, source, language, onLanguageChan
   const presentation = useCodeBlockPresentation(pre, onLayoutChange);
   const showScrollbar = presentation.visible && !presentation.wrapped;
   const scrollbarId = pre.id || id;
+  const emptyRef = useRef<boolean | null>(null);
   useLayoutEffect(() => {
     if (!pre.id) pre.setAttribute("id", id);
   }, [pre, id]);
   useLayoutEffect(() => {
-    scrollHost.classList.toggle("is-empty", !showScrollbar);
-  }, [scrollHost, showScrollbar]);
+    const empty = !showScrollbar;
+    const previous = emptyRef.current;
+    emptyRef.current = empty;
+    scrollHost.classList.toggle("is-empty", empty);
+    // 挂载后滚动条显隐切换会改变底部留白（12px ↔ 30px），需通知编辑器重测高度映射。
+    if (previous !== null && previous !== empty) onLayoutChange?.();
+  }, [scrollHost, showScrollbar, onLayoutChange]);
   return (
     <>
       <CodeBlockToolbar language={language} source={source} toggleKind="expand"

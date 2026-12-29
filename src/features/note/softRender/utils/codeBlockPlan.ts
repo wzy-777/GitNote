@@ -161,7 +161,7 @@ function codeBlockLineClass(index: number, count: number): string {
 function planInactiveCodeBlock(node: SyntaxNode, doc: string, plan: SoftRenderPlan): void {
   const { code, language } = describeCodeBlock(node, doc);
   if (language.toLocaleLowerCase() === "mermaid") {
-    plan.widgets.push({ kind: "mermaid", from: node.from, to: node.to, value: code });
+    plan.widgets.push({ kind: "mermaid", from: node.from, to: node.to, value: code, caret: firstCodeLineStart(node, doc) });
   } else {
     const target = languageTarget(node, doc, node.getChildren("CodeMark"));
     // 点击 widget 时直接落到正文首行，不把光标放进围栏（否则围栏会被淡显出来）。

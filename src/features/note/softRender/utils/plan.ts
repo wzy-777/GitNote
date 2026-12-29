@@ -53,8 +53,9 @@ const NODE_HANDLERS: Record<string, NodeHandler> = {
 export function planSoftRender(tree: Tree, doc: string, cursor: number, selectionTo?: number): SoftRenderPlan {
   const plan = createEmptyPlan();
   const frontmatter = detectFrontmatter(doc);
+  // to 指向闭合行末尾（不含换行）；激活区间放宽到换行之后，光标停在闭合行行尾时仍保持展开。
   const frontmatterExpanded = frontmatter
-    ? isActiveRange(frontmatter.from, frontmatter.to, cursor, selectionTo)
+    ? isActiveRange(frontmatter.from, frontmatter.to + 1, cursor, selectionTo)
     : false;
   const hiddenRanges: TextRange[] = [
     ...collectNodeRanges(tree, ["FencedCode", "CodeBlock", "InlineCode"]),

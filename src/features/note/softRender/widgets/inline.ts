@@ -1,4 +1,5 @@
-import { WidgetType } from "@codemirror/view";
+import { WidgetType, type EditorView } from "@codemirror/view";
+import { requestSoftRenderMeasure } from "../remeasure";
 import { markRange } from "./block";
 
 /** 圆点字形 → 嵌套层级（与 blocks.ts 的 • / ◦ / ▪ 对应）。 */
@@ -181,14 +182,18 @@ export class ImageWidget extends WidgetType {
     return false;
   }
 
-  toDOM(): HTMLElement {
+  toDOM(view: EditorView): HTMLElement {
     const wrapper = document.createElement("span");
     wrapper.className = "cm-sr-image";
     const img = document.createElement("img");
     img.src = this.src;
     img.alt = this.alt;
     img.loading = "lazy";
-    img.addEventListener("error", () => showImageFallback(wrapper, this.alt, this.src));
+    img.addEventListener("load", () => requestSoftRenderMeasure(view));
+    img.addEventListener("error", () => {
+      showImageFallback(wrapper, this.alt, this.src);
+      requestSoftRenderMeasure(view);
+    });
     wrapper.appendChild(img);
     markRange(wrapper, this.from, this.to);
     return wrapper;
