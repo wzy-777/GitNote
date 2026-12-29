@@ -70,8 +70,9 @@ async function openSeededNote(page: Page, fileName: string, marker: string, wait
   const content = page.locator(".cm-content:visible").first();
   await expect(content).toContainText(marker, { timeout: 15_000 });
   if (waitFor) await expect(page.locator(waitFor).first()).toBeVisible({ timeout: 15_000 });
-  // 所有块级 widget 的高度映射都必须与真实 DOM 对齐（margin 误用或异步撑高都会让误差变大）。
-  await expect.poll(() => heightMappingError(page), { timeout: 15_000 }).toBeLessThanOrEqual(3);
+  // 所有块级 widget 的高度映射都必须与真实 DOM 对齐（margin 误用或异步撑高时误差为几十到数百 px；
+  // 不同平台字体行盒度量本身有 1–5px 的舍入差异，阈值留出余量）。
+  await expect.poll(() => heightMappingError(page), { timeout: 15_000 }).toBeLessThanOrEqual(8);
   await content.click();
 }
 
