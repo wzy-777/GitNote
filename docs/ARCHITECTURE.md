@@ -142,8 +142,7 @@ GitNote/
 │   │   └── providers.tsx         # QueryClient/Theme 等 Provider 组装
 │   ├── i18n/                     # 翻译字典与 useTranslation（纯前端显示语言）
 │   ├── pages/                    # 页面级组件, 只做组装
-│   │   ├── workspace/            # 桌面三栏壳：index.tsx + WorkspaceLayout / Sidebar / NavRail / Columns + useSidebarResizer / useWorkspaceActions
-│   │   └── setup/index.tsx
+│   │   └── workspace/            # 桌面三栏壳：index.tsx + WorkspaceLayout / Sidebar / NavRail / Columns + useSidebarResizer / useWorkspaceActions
 │   ├── features/                 # 按领域垂直切分 (核心防腐化手段)
 │   │   ├── note/
 │   │   ├── richtext/            # 真富文本编辑器（TipTap），读写 `.gitnote` JSON

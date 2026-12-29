@@ -56,28 +56,57 @@ function MobileFocusHeader({ title, onBack, onExit }: { title: string; onBack: (
   );
 }
 
-function MobileHeader({ showEditor, title, online, label, tone, isSyncing, conflicted, hasUncommitted, onBack, onSync, onOpenCommit, onOpenDiscard, onOpenConflict }: { repoPath: string | null; showEditor: boolean; title: string; online: boolean; label: string; tone: string; isSyncing: boolean; conflicted: boolean; hasUncommitted: boolean; onBack: () => void; onSync: () => void; onOpenCommit: () => void; onOpenDiscard: () => void; onOpenConflict: () => void }) {
+function MobileHeader({ repoPath, showEditor, title, online, label, tone, isSyncing, conflicted, hasUncommitted, onBack, onSync, onOpenCommit, onOpenDiscard, onOpenConflict }: { repoPath: string | null; showEditor: boolean; title: string; online: boolean; label: string; tone: string; isSyncing: boolean; conflicted: boolean; hasUncommitted: boolean; onBack: () => void; onSync: () => void; onOpenCommit: () => void; onOpenDiscard: () => void; onOpenConflict: () => void }) {
   const { t } = useTranslation();
+  const hasRepo = repoPath !== null;
   return (
     <header className="mobile-workspace-header flex min-h-14 shrink-0 items-center gap-2 border-b border-border bg-bg-primary px-3 pt-[env(safe-area-inset-top)]">
       {showEditor ? <MobileIconButton label={t("mobile.backToList")} icon={ArrowLeft} onClick={onBack} /> : null}
       <h1 className={`min-w-0 flex-1 truncate font-semibold ${showEditor ? "text-sm font-medium text-text-secondary" : "text-lg"}`}>{title}</h1>
-      {conflicted ? (
-        <button type="button" className={`mobile-sync-pill is-${tone}`} title={label} onClick={onOpenConflict}>
-          <span className={`mobile-status-dot ${online ? "is-online" : ""}`} aria-hidden="true" />
-          {label}
-        </button>
-      ) : (
-        <span className={`mobile-sync-pill is-${tone}`} title={label}>
-          <span className={`mobile-status-dot ${online ? "is-online" : ""}`} aria-hidden="true" />
-          {label}
-        </span>
-      )}
+      <SyncStatusPill
+        hasRepo={hasRepo}
+        online={online}
+        conflicted={conflicted}
+        label={label}
+        tone={tone}
+        onOpenConflict={onOpenConflict}
+      />
       {hasUncommitted ? <MobileIconButton label={t("commit.title")} icon={GitCommitHorizontal} onClick={onOpenCommit} /> : null}
       {hasUncommitted ? <MobileIconButton label={t("discard.title")} icon={RotateCcw} onClick={onOpenDiscard} /> : null}
-      <MobileIconButton label={t("sync.now")} icon={RefreshCw} onClick={onSync} disabled={!online || isSyncing} spinning={isSyncing} />
+      <MobileIconButton label={t("sync.now")} icon={RefreshCw} onClick={onSync} disabled={!online || isSyncing || !hasRepo} spinning={isSyncing} />
       {!showEditor ? <MobileSearchButton /> : null}
     </header>
+  );
+}
+
+interface SyncStatusPillProps {
+  hasRepo: boolean;
+  online: boolean;
+  conflicted: boolean;
+  label: string;
+  tone: string;
+  onOpenConflict: () => void;
+}
+
+/** 移动端顶栏同步状态胶囊：未绑定仓库时固定显示「尚未绑定知识库」，冲突时点击进入解决面板。 */
+function SyncStatusPill({ hasRepo, online, conflicted, label, tone, onOpenConflict }: SyncStatusPillProps) {
+  const { t } = useTranslation();
+  const text = hasRepo ? label : t("sync.noLibrary");
+  const displayTone = hasRepo ? tone : "offline";
+  const dot = <span className={`mobile-status-dot ${online ? "is-online" : ""}`} aria-hidden="true" />;
+  if (conflicted && hasRepo) {
+    return (
+      <button type="button" className={`mobile-sync-pill is-${displayTone}`} title={text} onClick={onOpenConflict}>
+        {dot}
+        {text}
+      </button>
+    );
+  }
+  return (
+    <span className={`mobile-sync-pill is-${displayTone}`} title={text}>
+      {dot}
+      {text}
+    </span>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { repoApi } from "@/api";
-import type { RepoInfo } from "@/api/types";
+import type { AuthStatusDto, RepoInfo } from "@/api/types";
 import { flushPendingDrafts } from "@/features/note/utils/draftRegistry";
 import { repoKeys, useRepoListQuery, useSwitchRepoMutation } from "@/queries/repo.queries";
 import { useSessionStore } from "@/stores/session.store";
@@ -15,7 +15,6 @@ interface RenameInput {
 export function useRepoManager() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const reset = useSessionStore((s) => s.reset);
   const list = useRepoListQuery();
   const activate = useSwitchRepoMutation();
   const switchRepo = useSessionStore((s) => s.switchRepo);
@@ -33,10 +32,15 @@ export function useRepoManager() {
     },
     onSuccess: (newActive) => {
       void queryClient.invalidateQueries({ queryKey: repoKeys.list });
+      // 同步启动缓存中的活动仓库，避免工作区重挂载时回填已移除的旧路径。
+      queryClient.setQueryData<AuthStatusDto>(["auth-status"], (prev) =>
+        prev ? { ...prev, repoPath: newActive } : prev
+      );
       const current = useSessionStore.getState().repoPath;
       if (newActive === null) {
-        reset();
-        navigate("/setup", { replace: true });
+        // 不跳引导页：清空会话后留在工作区空态，用户可从侧边栏重新添加仓库。
+        switchRepo(null);
+        navigate("/workspace", { replace: true });
       } else if (newActive !== current) {
         switchRepo(newActive);
       }

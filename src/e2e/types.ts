@@ -30,7 +30,8 @@ export interface E2eConflictSeed {
 }
 
 export interface E2eState {
-  repoPath: string;
+  /** 活动仓库路径；null 表示尚未绑定仓库（启动空态用）。 */
+  repoPath: string | null;
   /** 覆盖已绑定仓库列表（默认 fixtures 的两个仓库）；单项用于验证单仓库不渲染仓库标识行 */
   repos?: RepoInfo[];
   /** 覆盖「从账号添加仓库」弹窗读取到的远端仓库列表（默认 fixtures） */

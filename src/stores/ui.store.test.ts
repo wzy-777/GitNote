@@ -184,3 +184,12 @@ describe("ui.store 跟随系统解析", () => {
     expect(resolveTheme("system", false)).toBe("light");
   });
 });
+
+describe("ui.store 添加笔记空间弹窗", () => {
+  it("可从任意入口打开并关闭全局弹窗", () => {
+    useUiStore.getState().openAddRepoDialog();
+    expect(useUiStore.getState().addRepoDialogOpen).toBe(true);
+    useUiStore.getState().closeAddRepoDialog();
+    expect(useUiStore.getState().addRepoDialogOpen).toBe(false);
+  });
+});

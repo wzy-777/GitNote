@@ -130,4 +130,15 @@ describe("WorkspaceNavRail 冲突与失败入口", () => {
     const button = screen.getByRole("button", { name: "工作台" });
     expect(dotToneOf(button)).toBe("offline");
   });
+
+  it("未绑定仓库时显示「尚未绑定知识库」灰点，点击工作台不触发同步", () => {
+    const mutate = vi.fn();
+    render(<WorkspaceNavRail repoPath={null} startupSyncing={false} sync={makeSync({ mutate, status: { ahead: 1 } })} />);
+
+    const button = screen.getByRole("button", { name: "尚未绑定知识库" });
+    expect(dotToneOf(button)).toBe("offline");
+    fireEvent.click(button);
+    expect(useUiStore.getState().sidebarTab).toBe("tree");
+    expect(mutate).not.toHaveBeenCalled();
+  });
 });

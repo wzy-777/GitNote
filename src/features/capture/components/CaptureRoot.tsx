@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { useSessionStore } from "@/stores/session.store";
+import { useUiStore } from "@/stores/ui.store";
 import { useCaptureController } from "../hooks/useCaptureController";
 import { CaptureDialog } from "./CaptureDialog";
 
@@ -11,6 +12,15 @@ export function CaptureRoot() {
     useSessionStore.getState().navigateTo({ path: note.path });
     navigate("/workspace");
   });
+  function openBindRepo() {
+    controller.close();
+    useUiStore.getState().closeSettings();
+    useUiStore.getState().setFocusMode(false);
+    useUiStore.getState().setSidebarTab("tree");
+    useUiStore.getState().closeSpaceBrowser();
+    useUiStore.getState().openAddRepoDialog();
+    navigate("/workspace");
+  }
   return (
     <CaptureDialog
       open={controller.open}
@@ -24,7 +34,7 @@ export function CaptureRoot() {
       onChangeLink={controller.setLink}
       onSave={() => void controller.save()}
       onClose={controller.close}
-      onBindRepo={() => { controller.close(); navigate("/setup"); }}
+      onBindRepo={openBindRepo}
     />
   );
 }

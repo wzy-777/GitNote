@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
 import type { NoteEditorHandle } from "@/features/note/components/NoteEditor";
 import { useAutoMaintenance } from "@/features/settings/hooks/useAutoMaintenance";
 import { useStartupSync } from "@/features/sync/hooks/useStartupSync";
@@ -52,20 +51,19 @@ export function WorkspacePage() {
   );
 }
 
-/** 启动守卫：未绑定仓库跳转 /setup，并同步会话中的 repoPath */
+/** 启动守卫：启动不检查登录或仓库绑定，直接进入工作区；已绑定仓库时回填会话 repoPath。 */
 function useWorkspaceGate() {
-  const navigate = useNavigate();
   const repoPath = useSessionStore((s) => s.repoPath);
   const setRepoPath = useSessionStore((s) => s.setRepoPath);
   const { data, isLoading } = useAuthStatusQuery();
 
   useEffect(() => {
-    if (isLoading) return;
-    if (!data?.repoPath) navigate("/setup", { replace: true });
-    else if (!repoPath) setRepoPath(data.repoPath);
-  }, [isLoading, data, navigate, repoPath, setRepoPath]);
+    if (!isLoading && data?.repoPath && !repoPath) setRepoPath(data.repoPath);
+  }, [data, isLoading, repoPath, setRepoPath]);
 
-  return { ready: !isLoading && repoPath !== null, repoPath };
+  // 已绑定仓库时等回填完成再渲染，避免首帧短暂闪现无仓库空态；未绑定直接进入空工作区。
+  const hydratePending = Boolean(data?.repoPath) && repoPath === null;
+  return { ready: !isLoading && !hydratePending, repoPath };
 }
 
 function LoadingScreen() {

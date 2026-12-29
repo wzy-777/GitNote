@@ -1,4 +1,4 @@
-/* global Buffer */
+/* global Buffer, setTimeout */
 import { describe, expect, it } from "vitest";
 import {
   DIST_GITEE_OWNER,

@@ -97,13 +97,14 @@ describe("useRepoManager 移除仓库", () => {
     expect(state.workspaceEpoch).toBe(1);
   });
 
-  it("移除最后一个仓库后清空会话并回到 /setup", async () => {
+  it("移除最后一个仓库后清空会话并留在工作区空态", async () => {
     repoApiMock.list.mockResolvedValue(REPOS);
     repoApiMock.remove.mockResolvedValue(null);
     const getApi = renderManager();
     await waitFor(() => expect(getApi().repos).toEqual(REPOS));
     await getApi().remove.mutateAsync("/a/work");
-    await screen.findByText("setup-page");
+    await screen.findByText("workspace-page");
     expect(useSessionStore.getState().repoPath).toBeNull();
+    expect(useSessionStore.getState().workspaceEpoch).toBe(1);
   });
 });

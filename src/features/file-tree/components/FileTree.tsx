@@ -1,12 +1,15 @@
 import type { ComponentProps } from "react";
 import { useState } from "react";
+import { FolderGit2 } from "lucide-react";
 import type { SearchResult, TreeNode } from "@/api/types";
 import type { NoteKind } from "@/api/types";
 import { messageOf } from "@/api";
+import { Button } from "@/components/atoms/Button";
 import { useDeleteNoteMutation } from "@/queries/note.queries";
 import { useDeleteFolderMutation } from "@/queries/tree.queries";
 import { useFavoriteNotesQuery, useToggleFavoriteMutation } from "@/queries/favorite.queries";
 import { useSessionStore } from "@/stores/session.store";
+import { useUiStore } from "@/stores/ui.store";
 import { useFileTree } from "../hooks/useFileTree";
 import { useTreeSearch } from "../hooks/useTreeSearch";
 import { useTreeContextMenu } from "../hooks/useTreeContextMenu";
@@ -41,6 +44,7 @@ export function FileTree({ repoPath, onSelect, onRequestNew, onRequestFolder, on
   const { results, isSearching, error } = useTreeSearch(repoPath, query);
   const rootLabel = useRepoDisplayName(repoPath) ?? t("tree.allNotes");
 
+  if (repoPath === null) return <NoRepoState />;
   if (isLoading || !tree) {
     return <div className="p-4 text-sm text-text-secondary">{t("common.loading")}</div>;
   }
@@ -68,6 +72,25 @@ export function FileTree({ repoPath, onSelect, onRequestNew, onRequestFolder, on
       favoritePaths={favoritePathsOf(favorites)}
       onToggleFavorite={toggleFavorite.mutate}
     />
+  );
+}
+
+/** 未绑定仓库时的空态：直接给出入口打开「添加笔记空间」弹窗。 */
+function NoRepoState() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-full flex-1 flex-col items-center justify-center px-6 py-8 text-center">
+      <FolderGit2 size={28} className="text-text-tertiary" aria-hidden="true" />
+      <p className="mt-3 text-sm font-medium text-text-primary">{t("tree.noRepoTitle")}</p>
+      <p className="mt-1 text-xs leading-5 text-text-secondary">{t("tree.noRepoHint")}</p>
+      <Button
+        variant="primary"
+        className="mt-4"
+        onClick={() => useUiStore.getState().openAddRepoDialog()}
+      >
+        {t("spaces.addNotebook")}
+      </Button>
+    </div>
   );
 }
 

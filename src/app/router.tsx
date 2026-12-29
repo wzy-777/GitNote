@@ -5,7 +5,6 @@ import { useSessionStore } from "@/stores/session.store";
 import { useTranslation } from "@/i18n";
 import { CaptureRoot } from "@/features/capture/components/CaptureRoot";
 
-const LazySetupPage = lazy(() => import("@/pages/setup").then(({ SetupPage }) => ({ default: SetupPage })));
 const LazyWorkspacePage = lazy(() => import("@/pages/workspace").then(({ WorkspacePage }) => ({ default: WorkspacePage })));
 
 /** 工作区路由：仓库切换（workspaceEpoch 变化）时整页重挂载以加载新仓库 */
@@ -31,7 +30,6 @@ export const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
-      { path: "/setup", element: <Suspense fallback={<RouteLoading />}><LazySetupPage /></Suspense> },
       { path: "/workspace", element: <Suspense fallback={<RouteLoading />}><WorkspaceRoute /></Suspense> },
       { path: "*", element: <Navigate to="/workspace" replace /> },
     ],

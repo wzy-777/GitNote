@@ -11,7 +11,7 @@ export interface NoteNavigationTarget {
 export const NOTE_HISTORY_LIMIT = 50;
 
 interface SessionState {
-  /** 活动仓库的本地路径；null 表示未绑定（应跳转 /setup） */
+  /** 活动仓库的本地路径；null 表示未绑定（工作区显示无仓库空态） */
   repoPath: string | null;
   currentNotePath: string | null;
   /** GitHub 登录名（仅用于 UI 展示，Token 永不到前端） */

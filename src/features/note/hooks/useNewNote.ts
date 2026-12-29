@@ -20,11 +20,12 @@ export function useNewNote(repoPath: string | null, onOpen: (path: string) => vo
   );
 
   const requestNew = useCallback<CreateNote>(async (dir, kind = "markdown") => {
+    if (!repoPath) return;
     const path = uniqueUntitledNotePath(dir, kind, existingPaths);
     const note = await create.mutateAsync({ path, kind, content: kind === "markdown" ? EMPTY_MARKDOWN_TAGS : "" });
     setCreatedPath(note.path);
     onOpen(note.path);
-  }, [create, existingPaths, onOpen]);
+  }, [create, existingPaths, onOpen, repoPath]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

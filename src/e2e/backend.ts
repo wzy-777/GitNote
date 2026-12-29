@@ -108,6 +108,7 @@ const commandHandlers: Record<string, CommandHandler> = {
     return { repoPath };
   },
   space_list: (_args, ctx) => {
+    if (ctx.state.repoPath === null) return [];
     const repo = (ctx.state.repos ?? E2E_REPOS).find((item) => item.path === ctx.state.repoPath);
     const name = repo?.name ?? ctx.state.repoPath.split(/[\\/]/).filter(Boolean).pop() ?? "repo";
     return [{ id: `repo:${ctx.state.repoPath}`, spaceId: null, kind: "notebook", name, remoteUrl: null, identity: "valid", active: true }];

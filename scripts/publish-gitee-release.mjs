@@ -1,4 +1,4 @@
-/* global fetch, console, process, URL, Buffer */
+/* global fetch, console, process, URL, Buffer, setTimeout */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import https from "node:https";

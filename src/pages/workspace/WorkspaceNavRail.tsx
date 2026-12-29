@@ -7,6 +7,7 @@ import {
   deriveWorkbenchSyncView,
   type SyncOperation,
   type SyncTone,
+  type WorkbenchSyncView,
 } from "@/features/sync/utils/status";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
@@ -49,14 +50,24 @@ export function WorkspaceNavRail({ repoPath, startupSyncing, sync }: WorkspaceNa
 }
 
 function WorkbenchNavButton({ repoPath, startupSyncing, sync }: WorkspaceNavRailProps) {
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
   const sidebarTab = useUiStore((state) => state.sidebarTab);
   const setSidebarTab = useUiStore((state) => state.setSidebarTab);
   const conflictOpen = useUiStore((state) => state.conflictDialogOpen);
   const closeConflictDialog = useUiStore((state) => state.closeConflictDialog);
   const { online, syncNow, isSyncing, status, resolving } = sync;
   const failure = deriveSyncFailure(syncNow.error, locale);
-  const view = deriveWorkbenchSyncView(status, online, resolveSyncOperation(startupSyncing, isSyncing, resolving), failure, locale);
+  const noRepoView: WorkbenchSyncView = {
+    label: t("sync.noLibrary"),
+    tip: t("sync.noLibrary"),
+    dotTone: "offline",
+    busy: false,
+    syncOnClick: false,
+    conflict: false,
+  };
+  const view = repoPath === null
+    ? noRepoView
+    : deriveWorkbenchSyncView(status, online, resolveSyncOperation(startupSyncing, isSyncing, resolving), failure, locale);
   const active = sidebarTab === "tree";
 
   function activate() {

@@ -174,8 +174,10 @@ interface UiStateData {
   focusMode: boolean;
   /** 打字时把光标行保持在视口垂直居中。 */
   typewriterMode: boolean;
-  /** 工作台主区域正在只读浏览的同步文件夹（Space 句柄）；null 时显示笔记编辑器。 */
+  /** 正在只读浏览的同步文件夹（Space 句柄）；null 时显示笔记编辑器。 */
   browsingSpaceId: string | null;
+  /** 全局「添加笔记空间」弹窗（侧栏入口、无仓库空态与快速捕捉共用）。 */
+  addRepoDialogOpen: boolean;
 }
 
 interface UiActions {
@@ -203,6 +205,8 @@ interface UiActions {
   setTypewriterMode: (enabled: boolean) => void;
   openSpaceBrowser: (spaceId: string) => void;
   closeSpaceBrowser: () => void;
+  openAddRepoDialog: () => void;
+  closeAddRepoDialog: () => void;
 }
 
 interface UiState extends UiStateData, UiActions {}
@@ -245,6 +249,7 @@ const UI_DEFAULTS: UiStateData = {
   focusMode: readStoredBoolean(FOCUS_MODE_STORAGE_KEY),
   typewriterMode: readStoredBoolean(TYPEWRITER_MODE_STORAGE_KEY),
   browsingSpaceId: null,
+  addRepoDialogOpen: false,
 };
 
 function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
@@ -298,6 +303,8 @@ function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
   },
   openSpaceBrowser: (browsingSpaceId) => set({ browsingSpaceId }),
   closeSpaceBrowser: () => set({ browsingSpaceId: null }),
+  openAddRepoDialog: () => set({ addRepoDialogOpen: true }),
+  closeAddRepoDialog: () => set({ addRepoDialogOpen: false }),
   };
 }
 

@@ -33,11 +33,11 @@ useSyncMock.mockReturnValue({
 const flush = vi.fn().mockResolvedValue(undefined);
 const editorRef = { current: { flush, setMode: vi.fn(), insertCallout: vi.fn() } } as unknown as RefObject<NoteEditorHandle>;
 
-  function renderShell({ currentNotePath = null, openEditorSignal = 0, onBackToList = () => undefined }: { currentNotePath?: string | null; openEditorSignal?: number; onBackToList?: () => void } = {}) {
+  function renderShell({ repoPath = "/mock-repo", currentNotePath = null, openEditorSignal = 0, onBackToList = () => undefined }: { repoPath?: string | null; currentNotePath?: string | null; openEditorSignal?: number; onBackToList?: () => void } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MobileWorkspaceShell
-        repoPath="/mock-repo"
+        repoPath={repoPath}
         currentNotePath={currentNotePath}
         editorRef={editorRef}
         openEditorSignal={openEditorSignal}
@@ -116,6 +116,21 @@ describe("MobileWorkspaceShell", () => {
     renderShell();
     screen.getByRole("button", { name: "存在冲突" }).click();
     await waitFor(() => expect(screen.getByText("mobile-conflict-dialog")).toBeTruthy());
+  });
+});
+
+describe("MobileWorkspaceShell / 未绑定仓库", () => {
+  it("顶栏显示尚未绑定知识库并禁用同步", () => {
+    useSyncMock.mockReturnValue({
+      online: true,
+      status: { conflicted: false, hasUncommitted: false },
+      label: { text: "已同步", tone: "synced" },
+      syncNow: { mutate: vi.fn() },
+      isSyncing: false,
+    });
+    renderShell({ repoPath: null });
+    expect(screen.getByText("尚未绑定知识库")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "立即同步" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
