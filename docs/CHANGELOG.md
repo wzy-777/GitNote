@@ -1,5 +1,23 @@
 # 更新日志
 
+## v0.1.7 — 2026-12-29
+
+### 变更
+
+- **设置 → 账户与仓库：仓库区支持从账号多选添加**：仓库标题旁新增「+」，弹窗读取已登录平台账号下的仓库（GitHub / Gitee，分页读取），支持搜索、已绑定仓库置灰标记「已添加」与多选后逐个克隆注册；新增 `list_remote_repos` 命令（Token 只在 Rust 侧使用），`bind_repo` 支持 `activate=false`，批量添加不抢占当前活动仓库（原无仓库时首个自动激活），部分失败保留失败项可重试。
+- **账户区移除整页退出登录按钮**：设置「账户与仓库」只保留按平台登录 / 断开，断开仅清除该平台凭证并保留仓库绑定；后端完整登出命令保留。
+
+### 修复
+
+- **写作模式方向键跨块异常跳 / 选多行**：软渲染块级元素（代码块、Mermaid、表格、frontmatter、分割线、块级公式）此前会被 CodeMirror 纵向移动整块跳过。方向键与 `Shift+↑/↓` 跨块时改为按源码行进入（代码块 / Mermaid 落到首末行正文，`Shift` 保留原 anchor），不再一次选中整块源码；单行分割线与空围栏边界不再同线重展开；`PageUp/PageDown` 保持整页语义。
+- **软渲染块高度映射对齐**：frontmatter、分割线、块级公式、Mermaid 的垂直间距由 widget 外边距改为内边距，表格 inline-block 基线校正；frontmatter 范围不再吞掉闭合行换行，紧随的源码空行恢复为独立停靠行且闭合行行尾保持展开；代码块底部滚动条留白切换、Mermaid / KaTeX / 图片异步渲染完成后触发 CodeMirror 高度重测，修复块后行点击 / 方向键错位；Mermaid 点击进入正文首行，并修复快速切换阅读主题时在途渲染覆盖当前主题。
+
+### 跨端影响
+
+- **Desktop Impact**：桌面端设置页仓库区新增从账号多选添加弹窗并移除退出登录按钮，批量添加保留当前活动仓库；写作模式方向键与 `Shift` 选区按源码行移动，frontmatter 折叠条与块间高度对齐，代码块 / 表格 / Mermaid / 公式点击与编辑落点准确。
+- **Mobile Impact**：移动端复用同一设置页与多选添加弹窗，窄屏弹窗与批量添加流程通过 E2E；写作模式复用同一 softRender 导航与布局修复，单栏布局与 safe-area 行为不变。
+- **验证门禁**：`tsc --noEmit && vite build`、`eslint .` 通过；`vitest run`（246 个测试文件通过 / 1 skipped，1588 passed / 1 skipped）；Playwright 全量 E2E（170 passed，覆盖桌面与移动视口，新增 `soft-render-vertical-nav.spec.ts`）；Rust 侧申报改动在 `97237df` 已执行 `cargo test`（461 + 4 passed）。本机 `pnpm` 因包管理器 store 路径异常无法执行脚本，已用 `node_modules/.bin` 下等价命令完成；未执行 Android release 构建检查。
+
 ## v0.1.6 — 2026-12-28
 
 ### 修复
