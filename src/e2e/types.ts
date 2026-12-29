@@ -1,6 +1,6 @@
 /** E2E 种子与记录类型（src/e2e/ipcMock.ts 与 e2e/ 测试共享）。 */
 
-import type { RepoInfo, SharedCapture } from "@/api/types";
+import type { RemoteRepo, RepoInfo, SharedCapture } from "@/api/types";
 
 export interface E2eNoteSeed {
   path: string;
@@ -33,6 +33,8 @@ export interface E2eState {
   repoPath: string;
   /** 覆盖已绑定仓库列表（默认 fixtures 的两个仓库）；单项用于验证单仓库不渲染仓库标识行 */
   repos?: RepoInfo[];
+  /** 覆盖「从账号添加仓库」弹窗读取到的远端仓库列表（默认 fixtures） */
+  remoteRepos?: RemoteRepo[];
   /** 当前安装版本（`plugin:app|version`，移动端更新检查用） */
   appVersion?: string;
   notes: E2eNoteSeed[];

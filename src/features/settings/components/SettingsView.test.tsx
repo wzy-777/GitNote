@@ -16,7 +16,10 @@ vi.mock("@/api", () => ({
   aiApi: aiApiMock,
   authApi: authApiMock,
   updateApi: updateApiMock,
+  spaceApi: { list: vi.fn() },
+  isAppError: () => false,
   messageOf: (err: unknown) => (err instanceof Error ? err.message : String(err)),
+  loginProviderOf: () => null,
 }));
 
 function renderSettings() {
@@ -112,6 +115,10 @@ describe("SettingsView 全屏设置视图", () => {
     expect(await screen.findByRole("heading", { name: "账户" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "仓库" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "账户与仓库" })).toBeTruthy();
+    // 已移除整页退出登录按钮；仓库标题右侧提供「+」打开从账号添加仓库弹窗
+    expect(screen.queryByRole("button", { name: /退出登录/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "添加仓库" }));
+    expect(await screen.findByRole("dialog", { name: "从账号添加仓库" })).toBeTruthy();
   });
 
   it("在 AI 弹窗中添加模型时不提交外层设置表单", async () => {

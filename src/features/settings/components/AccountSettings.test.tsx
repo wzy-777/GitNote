@@ -77,6 +77,13 @@ describe("设置页账户区", () => {
     await waitFor(() => expect(authApiMock.logout).toHaveBeenCalledWith("github"));
   });
 
+  it("不再展示整页「退出登录」按钮", async () => {
+    renderAccount();
+
+    await screen.findByText("已连接：alice");
+    expect(screen.queryByRole("button", { name: /退出登录|退出中/ })).toBeNull();
+  });
+
   it("为未连接平台补登录时按该平台校验并保存", async () => {
     authApiMock.validateToken.mockResolvedValue({ login: "bob" });
     authApiMock.saveToken.mockResolvedValue(null);

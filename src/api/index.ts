@@ -62,6 +62,7 @@ export type {
   WikiLinkContext,
   WorkingDiff,
   RegisterSpaceResult,
+  RemoteRepo,
   RepoInfo,
   RepoPathDto,
   ResolvedSpaceResource,

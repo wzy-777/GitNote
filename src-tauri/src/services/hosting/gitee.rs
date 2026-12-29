@@ -7,10 +7,13 @@
 use serde_json::Value;
 
 use super::http::{self, UA};
+use crate::domain::dto::RemoteRepoDto;
 use crate::domain::error::AppError;
 use crate::domain::hosting::HostingProvider;
 
 const PROVIDER: HostingProvider = HostingProvider::Gitee;
+const PAGE_SIZE: usize = 100;
+const MAX_PAGES: usize = 10;
 
 /// GET /user：校验 token，200 返回登录名。
 pub(super) fn fetch_login(token: &str) -> Result<String, AppError> {
@@ -72,6 +75,48 @@ fn ensure_git_suffix(url: &str) -> String {
     }
 }
 
+/// GET /user/repos：分页读取账号下的仓库（最多 10 页 / 1000 条）。
+pub(super) fn fetch_repos(token: &str) -> Result<Vec<RemoteRepoDto>, AppError> {
+    let mut repos = Vec::new();
+    for page in 1..=MAX_PAGES {
+        let body = fetch_page(token, page)?;
+        let items = body.as_array().ok_or_else(format_error)?;
+        repos.extend(parse_repos(items));
+        if items.len() < PAGE_SIZE {
+            break;
+        }
+    }
+    Ok(repos)
+}
+
+fn fetch_page(token: &str, page: usize) -> Result<Value, AppError> {
+    let url = format!(
+        "{}/user/repos?per_page={PAGE_SIZE}&page={page}",
+        PROVIDER.api_base()
+    );
+    let mut resp = http::agent()
+        .get(&url)
+        .header("Authorization", &format!("token {token}"))
+        .header("User-Agent", UA)
+        .call()
+        .map_err(map)?;
+    resp.body_mut().read_json().map_err(map)
+}
+
+fn parse_repos(items: &[Value]) -> Vec<RemoteRepoDto> {
+    items
+        .iter()
+        .filter_map(|item| {
+            let url = clone_url(item).ok()?;
+            super::repo_from_json(item, PROVIDER, url)
+        })
+        .collect()
+}
+
+fn format_error() -> AppError {
+    AppError::Repo(format!("{} API 响应格式异常", PROVIDER.display_name()))
+}
+
 fn map(err: ureq::Error) -> AppError {
     http::map_http(err, PROVIDER)
 }
@@ -114,5 +159,32 @@ mod tests {
         let err = clone_url(&json!({})).unwrap_err();
         assert!(err.to_string().contains("Gitee"));
         assert!(err.to_string().contains("仓库地址"));
+    }
+
+    #[test]
+    fn parse_repos_derives_clone_url_and_skips_malformed() {
+        let body = json!([
+            {
+                "full_name": "u/notes",
+                "name": "notes",
+                "html_url": "https://gitee.com/u/notes",
+                "description": "笔记",
+                "private": true
+            },
+            {
+                "full_name": "u/plain",
+                "name": "plain",
+                "clone_url": "https://gitee.com/u/plain.git"
+            },
+            { "name": "missing-url" }
+        ]);
+        let repos = parse_repos(body.as_array().unwrap());
+        assert_eq!(repos.len(), 2);
+        assert_eq!(repos[0].provider_id, "gitee");
+        assert_eq!(repos[0].clone_url, "https://gitee.com/u/notes.git");
+        assert!(repos[0].is_private);
+        assert_eq!(repos[0].description.as_deref(), Some("笔记"));
+        assert_eq!(repos[1].full_name, "u/plain");
+        assert!(!repos[1].is_private);
     }
 }

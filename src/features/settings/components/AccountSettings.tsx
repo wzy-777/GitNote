@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { LogOut } from "lucide-react";
 import type { HostingProviderDto } from "@/api/types";
 import { Button } from "@/components/atoms/Button";
 import { Modal } from "@/components/molecules/Modal";
@@ -12,7 +11,7 @@ import { useAccountSettings } from "../hooks/useAccountSettings";
 export function AccountSettings() {
   const { t } = useTranslation();
   const { data } = useAuthStatusQuery();
-  const { disconnect, logoutAll, refresh, busyProvider, loggingOut, error } = useAccountSettings();
+  const { disconnect, refresh, busyProvider, error } = useAccountSettings();
   const [loginTarget, setLoginTarget] = useState<HostingProviderDto | null>(null);
   const providers = data?.providers ?? [];
   const healed = useRef(false);
@@ -38,15 +37,6 @@ export function AccountSettings() {
         ))}
       </ul>
       {error && <p className="text-xs text-danger">{error}</p>}
-      <Button
-        variant="ghost"
-        className="inline-flex items-center gap-2 border border-border text-sm"
-        onClick={() => void logoutAll()}
-        disabled={loggingOut}
-      >
-        <LogOut size={15} />
-        {loggingOut ? t("settings.loggingOut") : t("settings.logout")}
-      </Button>
       <Modal
         open={loginTarget !== null}
         title={t("settings.loginProvider", { provider: loginTarget?.displayName ?? "" })}

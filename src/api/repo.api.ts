@@ -2,6 +2,7 @@ import { call } from "./client";
 import type {
   HistoryResetReport,
   IntegrityReport,
+  RemoteRepo,
   RepoInfo,
   RepoPathDto,
   RepoSizeDto,
@@ -11,8 +12,14 @@ import type {
 export const repoApi = {
   /** 校验给定路径是否为可用 Git 仓库 */
   validate: (repoPath: string) => call<boolean>("validate_repo", { repoPath }),
-  /** 绑定已有远端仓库：探测 → clone 到唯一目录 → 注册并设为活动仓库 */
-  bind: (repoUrl: string) => call<RepoPathDto>("bind_repo", { repoUrl }),
+  /** 读取指定平台账号下的远端仓库列表（不克隆） */
+  listRemote: (provider: string) => call<RemoteRepo[]>("list_remote_repos", { provider }),
+  /**
+   * 绑定已有远端仓库：探测 → clone 到唯一目录 → 注册；
+   * activate 缺省为 true（设为活动仓库），显式 false 时仅注册供多选批量添加。
+   */
+  bind: (repoUrl: string, activate?: boolean) =>
+    call<RepoPathDto>("bind_repo", activate === undefined ? { repoUrl } : { repoUrl, activate }),
   /** 在指定平台新建私有/公开仓库并绑定为活动仓库（GitHub / Gitee 支持建仓） */
   create: (provider: string, name: string, isPrivate: boolean) =>
     call<RepoPathDto>("create_repo", { provider, name, isPrivate }),

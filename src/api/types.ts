@@ -193,6 +193,20 @@ export interface RepoPathDto {
   repoPath: string;
 }
 
+/** list_remote_repos 返回：平台账号下可添加的远端仓库 */
+export interface RemoteRepo {
+  providerId: string;
+  /** 平台内完整路径，如 alice/notes */
+  fullName: string;
+  /** 仓库短名 */
+  name: string;
+  /** HTTPS 克隆地址（不带凭证） */
+  cloneUrl: string;
+  description: string | null;
+  isPrivate: boolean;
+  updatedAt: string | null;
+}
+
 /** search_notes 返回的单条搜索结果（与 Rust domain/search.rs 一致） */
 export interface SearchResult {
   /** 相对仓库根目录的路径，如 "daily/2026-08-30.md" */

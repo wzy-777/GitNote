@@ -162,6 +162,7 @@ pub fn run() {
             commands::repo::create::create_repo,
             commands::repo::integrity::check_repo_integrity,
             commands::repo::list::list_repos,
+            commands::repo::list_remote::list_remote_repos,
             commands::repo::rename::rename_repo,
             commands::repo::remove::remove_repo,
             commands::repo::reset_history::reset_repo_history,

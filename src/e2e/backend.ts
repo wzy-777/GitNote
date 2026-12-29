@@ -1,7 +1,7 @@
 /** E2E mock 后端：命令处理器按策略表分发（单一职责，便于 lint 指标达标）。 */
 import type { E2eConflictSeed, E2eState } from "./types";
 import { markWorkspaceDirty } from "./dirty";
-import { E2E_PROVIDERS, E2E_REPOS } from "./fixtures";
+import { E2E_PROVIDERS, E2E_REMOTE_REPOS, E2E_REPOS } from "./fixtures";
 import { needNote, noteCommandHandlers } from "./notes";
 import { emitE2eEvent, listenE2eEvent, unlistenE2eEvent } from "./events";
 import { captureCommandHandlers, type CaptureStore } from "./capture";
@@ -93,6 +93,20 @@ function repoHistoryOf(ctx: E2eCommandContext) {
 const commandHandlers: Record<string, CommandHandler> = {
   auth_status: (_args, ctx) => ({ hasToken: true, repoPath: ctx.state.repoPath, providers: E2E_PROVIDERS }),
   list_repos: (_args, ctx) => ctx.state.repos ?? E2E_REPOS,
+  list_remote_repos: (_args, ctx) => ctx.state.remoteRepos ?? E2E_REMOTE_REPOS,
+  bind_repo: (args, ctx) => {
+    const url = String(args.repoUrl ?? "");
+    const source = (ctx.state.remoteRepos ?? E2E_REMOTE_REPOS).find((repo) => repo.cloneUrl === url);
+    const current = ctx.state.repos ?? [...E2E_REPOS];
+    const repoPath = `/mock-repo-${current.length + 1}`;
+    const name = source?.name ?? "repo";
+    ctx.state.repos = [
+      ...current,
+      { id: repoPath, name, path: repoPath, remoteUrl: url, providerId: "github" },
+    ];
+    if (args.activate !== false) ctx.state.repoPath = repoPath;
+    return { repoPath };
+  },
   space_list: (_args, ctx) => {
     const repo = (ctx.state.repos ?? E2E_REPOS).find((item) => item.path === ctx.state.repoPath);
     const name = repo?.name ?? ctx.state.repoPath.split(/[\\/]/).filter(Boolean).pop() ?? "repo";

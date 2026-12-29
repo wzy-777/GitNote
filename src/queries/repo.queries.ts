@@ -7,12 +7,28 @@ export const repoKeys = {
   list: ["repos"] as const,
 };
 
+export const remoteRepoKeys = {
+  list: (provider: string) => ["remote-repos", provider] as const,
+};
+
 /** 已绑定仓库列表（服务端/Git 状态权威来源） */
 export function useRepoListQuery() {
   return useQuery({
     queryKey: repoKeys.list,
     queryFn: () => repoApi.list(),
     staleTime: 30_000,
+  });
+}
+
+/** 指定平台账号下可添加的远端仓库列表（仅在选择弹窗打开时读取；每次重新打开都刷新） */
+export function useRemoteReposQuery(provider: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: remoteRepoKeys.list(provider ?? ""),
+    queryFn: () => repoApi.listRemote(provider ?? ""),
+    enabled: enabled && Boolean(provider),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
   });
 }
 

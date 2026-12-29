@@ -42,6 +42,23 @@ pub struct RepoPathDto {
     pub repo_path: String,
 }
 
+/// list_remote_repos 返回：平台账号下可添加的远端仓库
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteRepoDto {
+    /// 所属平台 id
+    pub provider_id: &'static str,
+    /// 平台内完整路径，如 `alice/notes`
+    pub full_name: String,
+    /// 仓库短名
+    pub name: String,
+    /// HTTPS 克隆地址（不带凭证）
+    pub clone_url: String,
+    pub description: Option<String>,
+    pub is_private: bool,
+    pub updated_at: Option<String>,
+}
+
 /// list_repos 返回的单仓库信息
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
