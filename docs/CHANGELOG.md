@@ -1,5 +1,21 @@
 # 更新日志
 
+## 未发布
+
+### 变更
+
+- **应用内更新下载断点续传（桌面端 / Android）**：未完成安装包按版本保留为缓存分片（桌面 `gitnote-desktop-<version>.part`、Android `gitnote-<version>.apk.part`）；网络中断、取消、应用重启或镜像回退后重试均以 HTTP Range 从断点继续。单次请求断流且已有新字节落盘时自动续传重试（同一地址最多 3 次），无进展立即返回错误交给镜像回退；校验失败（桌面 minisign / Android SHA-256）删除分片并从头重下一次。镜像忽略 Range 返回完整响应时（Gitee 附件 CDN 当前行为）截断分片从头重写，回退到支持 Range 的镜像后仍可复用已落盘分片续传。
+- **桌面端改由自定义续传命令下载安装**：新增 `install_desktop_update`（`commands/update_desktop.rs` + `services/update_desktop.rs`），复用 updater 插件 `Update` 资源做 minisign 验签与安装，reqwest 流式写盘并沿用系统代理（`Accept-Encoding: identity`、连接 15s / 读空闲 60s）；重试前先本地验签已有分片，完整则免联网直接安装（避免 Gitee 200 截断已有完整分片）；安装成功后才删除分片，安装失败保留分片供重试（命中 416 / 已完整分片直接验签安装）。前端安装失败时保留 pendingUpdate 与 Update 资源，弹窗与设置页「重试」均复用同版本 rid 继续断点续传（修复此前失败即清空导致重试不可用，设置页「重试」此前会重新检查更新而非续传安装）。开始下载新版本时清理其它版本残留的桌面端分片。
+- **Android 下载与取消加固**：ureq 改为 DNS / 连接 15s、请求发送与响应头 30s、响应体空闲 60s，不设会在到期后把读等待压到 1 秒的 `recv_response` / 全局超时；`Accept-Encoding: identity` 防止透明 gzip 破坏 Range 偏移；`PartWriter` 在共享锁内以取消标志门控打开 / 写入 / 删除 / 重命名，取消后的旧任务不会破坏新任务分片，删除失败会向上报错；下载与取消命令携带 `requestId`（前端下载代际）精确取消，迟到的旧取消不误伤新任务，先于下载命令到达的取消也会在槽位登记时生效；自动续传按「本次尝试实际写入新字节」判断进展（200 重启缩短分片也会继续重试）；416 响应体绝不当安装包写入；备用镜像失败后重试优先沿用已切换到的镜像；下载失败提示补充「重试将从断点继续」。
+- **更新包地址规范化校验**：APK / 校验和 / 桌面安装包地址先按 WHATWG URL 解析并规范化路径再匹配公开分发仓库前缀，实际请求使用规范化后的地址；拒绝 `..`、`%2e/%2f/%5c`、反斜杠、userinfo、显式端口与双斜杠路径，防止地址穿越到其它仓库。
+- **错误码**：新增 `UPDATE_7005`（桌面更新包签名校验失败，不可重试）。
+
+### 跨端影响
+
+- **Desktop Impact**：桌面端更新改为自定义断点续传下载 + 验签 + 安装，安装失败可直接在弹窗或设置页重试续传（同版本资源保留，已有完整分片先本地验签免重下），安装成功后才清理分片，开始下载新版本时清理其它版本残留分片；更新弹窗失败态新增断点续传提示；更新源选择、签名校验与重启流程保持不变。
+- **Mobile Impact**：Android 端 APK 下载支持断点续传（取消 / 失败保留分片，重试 / 重启 / 镜像回退后 Range 续传），下载失败自动续传重试且保持镜像回退；取消按请求 ID 精确匹配，旧任务不再可能写入或删除新任务分片；下载失败提示补充断点续传说明；安装器调起、权限引导与忽略版本等交互不变。桌面端与移动端共用 `update_transfer` / `update_part`，iOS 仍不启用自动更新。
+- **验证门禁**：`tsc --noEmit && vite build`、`eslint .` 通过；`vitest run`（247 个测试文件通过 / 1 skipped，1601 passed / 1 skipped）；Rust 侧 WSL `cargo test`（lib 490 passed / 8 ignored，`auth_store` 4 passed）；Playwright 全量 174 passed（含新增 `desktop-update.spec.ts` 与更新后的 `mobile-update.spec.ts` 共 13 条）。本机 `pnpm` 因包管理器 store 路径异常无法执行脚本，已用 `node_modules/.bin` 下等价命令完成；未执行桌面端真实安装冒烟与 Android / iOS release 构建检查（本机无 Android SDK / NDK 与 iOS 工具链），需在 CI 或对应平台补验。
+
 ## v0.1.8 — 2026-12-29
 
 ### 变更

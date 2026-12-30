@@ -55,26 +55,28 @@ async function installApk(path: string): Promise<void> {
 
 async function downloadFromRelease(
   release: ReleaseInfo,
+  requestId: string,
   onProgress: (progress: ApkDownloadProgress) => void,
 ): Promise<Awaited<ReturnType<typeof mobileUpdateApi.downloadUpdate>>> {
   if (!release.apkUrl || !release.apkSha256Url) return null;
   return mobileUpdateApi.downloadUpdate(
-    { url: release.apkUrl, sha256Url: release.apkSha256Url, version: release.version },
+    { url: release.apkUrl, sha256Url: release.apkSha256Url, version: release.version, requestId },
     onProgress,
   );
 }
 
 /**
  * 主镜像下载失败时，以另一镜像重新查询同版本并重试一次；版本不一致或缺少资产则不切换。
- * 取消（代际变化）后不再发起备用下载。
+ * 取消（代际变化）后不再发起备用下载。备用镜像复用同一分片文件，继续断点续传。
  */
 async function downloadWithMirrorFallback(
   release: ReleaseInfo,
   generation: number,
   onProgress: (progress: ApkDownloadProgress) => void,
 ): Promise<Awaited<ReturnType<typeof mobileUpdateApi.downloadUpdate>>> {
+  const requestId = String(generation);
   try {
-    return await downloadFromRelease(release, onProgress);
+    return await downloadFromRelease(release, requestId, onProgress);
   } catch (primaryError) {
     if (generation !== downloadGeneration) return null;
     const alternateSource = release.source === "gitee" ? "github" : "gitee";
@@ -88,7 +90,9 @@ async function downloadWithMirrorFallback(
     ) {
       throw primaryError;
     }
-    return downloadFromRelease(alternate, onProgress);
+    // 记住已切换到的镜像：若备用镜像也失败，用户点重试时优先从该镜像（已写入分片的来源）续传。
+    useMobileUpdateStore.setState({ release: alternate });
+    return downloadFromRelease(alternate, requestId, onProgress);
   }
 }
 
@@ -102,9 +106,11 @@ async function downloadAndInstall(): Promise<void> {
   store.beginDownload();
   let result: Awaited<ReturnType<typeof mobileUpdateApi.downloadUpdate>>;
   try {
-    result = await downloadWithMirrorFallback(release, generation, (progress) =>
-      useMobileUpdateStore.getState().reportProgress(progress),
-    );
+    result = await downloadWithMirrorFallback(release, generation, (progress) => {
+      // 旧任务的迟到进度不得覆盖新任务 / 已取消后的进度
+      if (generation !== downloadGeneration) return;
+      useMobileUpdateStore.getState().reportProgress(progress);
+    });
   } catch {
     // 用户已取消：这次下载的失败不再打扰（后端稍后才察觉取消属于正常现象）
     if (generation !== downloadGeneration) return;
@@ -133,8 +139,9 @@ export function useMobileUpdate() {
   const download = useCallback(() => downloadAndInstall(), []);
   // 取消点即生效：先回「有新版本」让弹窗立刻可用，再通知后端停止（后端可能仍在阻塞调用里）
   const cancelDownload = useCallback(() => {
+    const cancelled = downloadGeneration;
     downloadGeneration += 1;
-    void mobileUpdateApi.cancelUpdateDownload().catch(() => undefined);
+    void mobileUpdateApi.cancelUpdateDownload(String(cancelled)).catch(() => undefined);
     useMobileUpdateStore.getState().resetDownload();
   }, []);
   const reopenInstaller = useCallback(async () => {

@@ -94,6 +94,7 @@ describe("useMobileUpdate 镜像下载回退", () => {
         url: GITEE_APK_URL,
         sha256Url: `${GITEE_APK_URL}.sha256`,
         version: "0.25.0",
+        requestId: expect.any(String),
       },
       expect.any(Function),
     );
@@ -124,6 +125,33 @@ describe("useMobileUpdate 镜像下载回退", () => {
     await result.current.download();
     await waitFor(() => expect(result.current.phase).toBe("downloadFailed"));
     expect(api.downloadUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useMobileUpdate 备用镜像重试", () => {
+  it("备用镜像也失败后重试优先使用该镜像", async () => {
+    api.fetchLatestRelease.mockImplementation((source?: string) =>
+      Promise.resolve(source === "gitee" ? releaseInfo("gitee") : releaseInfo("github")),
+    );
+    api.downloadUpdate
+      .mockRejectedValueOnce(new Error("github blocked"))
+      .mockRejectedValueOnce(new Error("gitee network"));
+    const { result } = await renderAvailable();
+
+    await result.current.download();
+    await waitFor(() => expect(result.current.phase).toBe("downloadFailed"));
+    expect(useMobileUpdateStore.getState().release?.source).toBe("gitee");
+
+    api.downloadUpdate.mockReset().mockImplementation(async (_args, onProgress) => {
+      onProgress?.({ receivedBytes: 100, totalBytes: 100, percent: 100 });
+      return { path: "/cache/updates/gitnote-0.25.0.apk" };
+    });
+    await result.current.download();
+    await waitFor(() => expect(result.current.phase).toBe("installing"));
+    expect(api.downloadUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: GITEE_APK_URL }),
+      expect.any(Function),
+    );
   });
 });
 

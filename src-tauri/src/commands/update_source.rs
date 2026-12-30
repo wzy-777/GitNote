@@ -137,6 +137,7 @@ async fn check_auto_source(webview: &Webview) -> Result<Option<DesktopUpdateMeta
 }
 
 /// Controller：按指定更新源检查桌面端更新；`auto` 并发探测 GitHub / Gitee 并用最快响应者。
+/// 不在检查命令里清理分片：镜像回退探测（可能返回无更新或旧版本）不能删掉待续传目标的分片。
 #[tauri::command]
 pub async fn check_desktop_update(
     webview: Webview,
@@ -146,11 +147,11 @@ pub async fn check_desktop_update(
 
     #[cfg(desktop)]
     {
-        let result = match requested {
+        match requested {
             RequestedSource::Auto => check_auto_source(&webview).await,
             RequestedSource::Only(only) => check_one_source(&webview, only).await,
-        };
-        result.map_err(AppErrorDto::from)
+        }
+        .map_err(AppErrorDto::from)
     }
 
     #[cfg(not(desktop))]

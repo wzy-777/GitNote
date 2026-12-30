@@ -1,50 +1,5 @@
 use super::*;
 
-const APK_URL: &str =
-    "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk";
-const GITEE_APK_URL: &str =
-    "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk";
-const GITEE_ATTACH_API_URL: &str =
-    "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/releases/42/attach_files/7/download";
-
-#[test]
-fn allows_only_official_release_apk_urls() {
-    assert!(apk_download_url_allowed(APK_URL));
-    assert!(apk_download_url_allowed(GITEE_APK_URL));
-    assert!(apk_download_url_allowed(GITEE_ATTACH_API_URL));
-    assert!(apk_download_url_allowed(
-        "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/attach_files/7/download"
-    ));
-    assert!(apk_download_url_allowed(
-        "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/download/v0.26.2/file.apk?token=x"
-    ));
-    assert!(!apk_download_url_allowed(
-        "https://evil.example.com/GitNote-v0.26.2-android-arm64.apk"
-    ));
-    assert!(!apk_download_url_allowed(
-        "https://github.com/wzy-777/GitNote/releases/download/v0.26.2/GitNote-v0.26.2-android-arm64.apk"
-    ));
-    assert!(!apk_download_url_allowed(
-        "https://github.com/wzy-777/GitNote-Releases/releases/download/v0.26.2/GitNote.exe"
-    ));
-    assert!(!apk_download_url_allowed(
-        "http://github.com/wzy-777/GitNote-Releases/releases/download/v0.26.2/x.apk"
-    ));
-    assert!(!apk_download_url_allowed(
-        "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/other/x.apk"
-    ));
-}
-
-#[test]
-fn allows_only_official_sha256_urls() {
-    assert!(sha256_url_allowed(&format!("{APK_URL}.sha256")));
-    assert!(sha256_url_allowed(&format!("{GITEE_APK_URL}.sha256")));
-    assert!(!sha256_url_allowed(APK_URL));
-    assert!(!sha256_url_allowed(
-        "https://github.com/other/repo/releases/download/v1/x.apk.sha256"
-    ));
-}
-
 #[test]
 fn parses_standard_sha256_file() {
     let hash = "a".repeat(64);
@@ -107,39 +62,41 @@ fn apk_file_name_rejects_path_injection() {
     }
 }
 
-/// 临时文件名必须带任务序号且保留 `.part` 后缀：取消后重下时新旧任务各写各的文件，
-/// 并保证下次下载的残留清理仍能识别它。
 #[test]
-fn part_file_name_is_task_scoped_and_cleanable() {
-    let first = part_file_name(&apk_file_name("0.27.0").unwrap(), 1);
-    let second = part_file_name(&apk_file_name("0.27.0").unwrap(), 2);
-    assert_eq!(first, "gitnote-0.27.0.apk.1.part");
-    assert_ne!(first, second);
-    assert!(first.ends_with(".part"));
-    // 最终安装包（无序号）仍是 `install_update` 唯一接受的命名
-    assert!(install_path_allowed(
-        Path::new("/cache/updates"),
-        Path::new("/cache/updates/gitnote-0.27.0.apk")
-    ));
-    assert!(!install_path_allowed(
-        Path::new("/cache/updates"),
-        Path::new("/cache/updates/gitnote-0.27.0.apk.1.part")
-    ));
-}
-
-#[test]
-fn clear_stale_files_removes_apks_and_any_part_leftover() {
+fn clear_stale_files_keeps_current_version_part_for_resume() {
     let dir = tempfile::tempdir().unwrap();
     let keep = dir.path().join("keep.txt");
     let stale_apk = dir.path().join("gitnote-0.26.0.apk");
-    let stale_part = dir.path().join("gitnote-0.27.0.apk.1.part");
-    for path in [&keep, &stale_apk, &stale_part] {
+    let target_apk = dir.path().join("gitnote-0.27.0.apk");
+    let stale_part = dir.path().join("gitnote-0.26.0.apk.part");
+    let target_part = dir.path().join("gitnote-0.27.0.apk.part");
+    for path in [&keep, &stale_apk, &target_apk, &stale_part, &target_part] {
         fs::write(path, b"x").unwrap();
     }
 
-    clear_stale_files(dir.path());
+    clear_stale_files(dir.path(), "gitnote-0.27.0.apk");
 
     assert!(keep.exists());
+    assert!(target_part.exists(), "目标版本的待续传分片必须保留");
     assert!(!stale_apk.exists(), "历史安装包应被清理");
-    assert!(!stale_part.exists(), "残留临时文件应被清理");
+    assert!(!target_apk.exists(), "旧安装包应在重新下载前清理");
+    assert!(!stale_part.exists(), "其它版本的残留分片应被清理");
+}
+
+#[test]
+fn public_download_validates_urls_before_touching_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let cancel = AtomicBool::new(false);
+    let lock = Mutex::new(());
+    let result = download_apk(
+        "https://evil.example.com/GitNote.apk",
+        "https://evil.example.com/GitNote.apk.sha256",
+        "0.27.0",
+        dir.path(),
+        &cancel,
+        &lock,
+        |_| {},
+    );
+    assert!(matches!(result, Err(AppError::UpdateDownload(_))));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
 }

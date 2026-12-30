@@ -27,7 +27,14 @@ pub mod secure_store;
 pub mod space_router_service;
 pub mod space_service;
 pub mod sync_service;
+pub mod update_apk_transport;
+#[cfg(desktop)]
+pub mod update_desktop;
+pub mod update_part;
 pub mod update_service;
+pub mod update_transfer;
+#[cfg(test)]
+mod update_test_server;
 pub(crate) mod wiki_frontmatter;
 pub(crate) mod wiki_mention_mask;
 pub mod wiki_mention_parser;

@@ -37,6 +37,7 @@ function DesktopUpdateSettings() {
         error={update.error}
         onCheck={update.checkForUpdate}
         onInstall={update.install}
+        onRetryInstall={update.installError ? update.install : undefined}
       />
 
       {(update.phase === "downloading" || update.phase === "preparingInstall") && (

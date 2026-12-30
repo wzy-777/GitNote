@@ -161,6 +161,7 @@ describe("useMobileUpdate 下载与安装", () => {
         url: expect.stringContaining("-android-arm64.apk"),
         sha256Url: expect.stringContaining(".apk.sha256"),
         version: "0.25.0",
+        requestId: expect.any(String),
       },
       expect.any(Function),
     );
@@ -245,10 +246,12 @@ describe("useMobileUpdate 取消下载", () => {
 
     void result.current.download();
     await waitFor(() => expect(result.current.phase).toBe("downloading"));
+    const requestId = (api.downloadUpdate.mock.calls[0]?.[0] as { requestId?: string } | undefined)?.requestId;
 
     result.current.cancelDownload();
     await waitFor(() => expect(result.current.phase).toBe("available"));
-    expect(api.cancelUpdateDownload).toHaveBeenCalled();
+    expect(requestId).toEqual(expect.any(String));
+    expect(api.cancelUpdateDownload).toHaveBeenCalledWith(requestId);
     expect(result.current.progress).toBeNull();
   });
 

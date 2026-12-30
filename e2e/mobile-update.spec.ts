@@ -101,6 +101,7 @@ test.describe("Android 应用内更新弹窗（E1-T5）", () => {
     const dialog = page.getByRole("dialog", { name: "发现新版本 0.25.0" });
     await dialog.getByRole("button", { name: "立即更新" }).click();
     await expect(dialog.getByRole("alert")).toContainText("下载更新失败");
+    await expect(dialog.getByText(/重试将从断点继续/)).toBeVisible();
     await expect(dialog.getByRole("button", { name: "重试" })).toBeVisible();
   });
 

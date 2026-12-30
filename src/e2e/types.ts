@@ -56,6 +56,14 @@ export interface E2eState {
   updateDownloadFailures?: number;
   /** 注入「下载挂住不返回」的后端（弱网 / CDN 不通，验证取消不被阻塞的后端拖住） */
   updateDownloadStalls?: boolean;
+  /** 桌面端更新种子：设置后 check_desktop_update 返回该版本并自动弹出升级弹窗 */
+  desktopUpdate?: {
+    version: string;
+    currentVersion?: string;
+    body?: string;
+    /** 前 N 次 install_desktop_update 抛错（验证失败后重试复用同版本资源） */
+    installFailures?: number;
+  };
   /** move_note 落盘后延迟返回（验证改名期间旧路径自动保存竞态） */
   moveNoteDelayMs?: number;
   /** 注入一次同步失败（用于验证失败态 UI 与恢复入口） */

@@ -1,7 +1,8 @@
-//! 移动端应用内更新：下载 APK（Channel 进度 + 可取消）、校验后调起系统安装器。
+//! 移动端应用内更新：下载 APK（Channel 进度 + 可取消 + 断点续传）、校验后调起系统安装器。
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+mod state;
+
+pub use state::UpdateDownloadState;
 
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
@@ -12,59 +13,27 @@ use crate::domain::update::{ApkDownloadDto, InstallApkDto, UpdateDownloadProgres
 use crate::platform;
 use crate::services::update_service;
 
-/// 当前进行中的下载取消标志；同时只允许一个下载任务。
-/// 必须走 acquire/release：无条件覆盖会让并发下载共享同一 updates 目录时互相
-/// 删 .part 文件、并清掉对方的取消标志。
-#[derive(Default)]
-pub struct UpdateDownloadState(Mutex<Option<Arc<AtomicBool>>>);
+/// 前端传入的下载请求 ID 上限（仅用于精确取消，不落盘）。
+const MAX_REQUEST_ID_LEN: usize = 64;
 
-impl UpdateDownloadState {
-    /// 抢占下载槽位并返回取消标志；已有下载进行中时拒绝重入（UPDATE_7004）。
-    ///
-    /// 上一任务已被取消时放行：取消是异步的，旧任务可能仍卡在不可中断的连接 / 读取里，
-    /// 不该继续占着槽位让用户点了取消就重下不了（临时文件名带任务序号，两者互不干扰）。
-    fn acquire(&self) -> Result<Arc<AtomicBool>, AppError> {
-        let mut guard = self
-            .0
-            .lock()
-            .map_err(|_| AppError::Io("更新下载状态锁不可用".into()))?;
-        if let Some(current) = guard.as_ref() {
-            if !current.load(Ordering::SeqCst) {
-                return Err(AppError::UpdateBusy(
-                    "已有下载任务进行中，请稍后再试".into(),
-                ));
-            }
-        }
-        let flag = Arc::new(AtomicBool::new(false));
-        *guard = Some(flag.clone());
-        Ok(flag)
+fn validate_request_id(request_id: Option<String>) -> Result<Option<String>, AppError> {
+    if request_id
+        .as_deref()
+        .is_some_and(|id| id.len() > MAX_REQUEST_ID_LEN)
+    {
+        return Err(AppError::UpdateDownload("下载请求 ID 非法".into()));
     }
-
-    /// 任务结束释放槽位：只有槽位里仍是自己的 flag 才清理，
-    /// 避免先完成者把仍在下载任务的取消标志清掉（取消后重下的新任务同样受此保护）。
-    fn release(&self, flag: &Arc<AtomicBool>) {
-        if let Ok(mut guard) = self.0.lock() {
-            if guard
-                .as_ref()
-                .is_some_and(|current| Arc::ptr_eq(current, flag))
-            {
-                *guard = None;
-            }
-        }
-    }
-
-    fn current(&self) -> Option<Arc<AtomicBool>> {
-        self.0.lock().ok().and_then(|guard| guard.clone())
-    }
+    Ok(request_id)
 }
 
-/// Controller：下载并校验新版本 APK；用户中途取消返回 `None`，不视为错误。
+/// Controller：断点续传下载并校验新版本 APK；用户中途取消返回 `None`，不视为错误。
 #[tauri::command]
 pub async fn download_update(
     app: AppHandle,
     url: String,
     sha256_url: String,
     version: String,
+    request_id: Option<String>,
     on_event: Channel<UpdateDownloadProgressDto>,
 ) -> Result<Option<ApkDownloadDto>, AppErrorDto> {
     let dir = app
@@ -73,16 +42,26 @@ pub async fn download_update(
         .map_err(|err| AppError::Io(err.to_string()))?
         .join("updates");
 
-    let cancel = app
-        .state::<UpdateDownloadState>()
-        .acquire()
-        .map_err(AppErrorDto::from)?;
+    let request_id = validate_request_id(request_id).map_err(AppErrorDto::from)?;
+    let (cancel, io_lock) = {
+        let state = app.state::<UpdateDownloadState>();
+        let cancel = state.acquire(request_id).map_err(AppErrorDto::from)?;
+        (cancel, state.io_lock())
+    };
     let slot = cancel.clone();
 
     let result = blocking::run(move || {
-        update_service::download_apk(&url, &sha256_url, &version, &dir, &cancel, |progress| {
-            let _ = on_event.send(progress);
-        })
+        update_service::download_apk(
+            &url,
+            &sha256_url,
+            &version,
+            &dir,
+            &cancel,
+            &io_lock,
+            |progress| {
+                let _ = on_event.send(progress);
+            },
+        )
     })
     .await
     .map_err(AppErrorDto::from);
@@ -95,13 +74,16 @@ pub async fn download_update(
     })
 }
 
-/// Controller：请求取消进行中的下载；无任务时静默成功。
+/// Controller：请求取消进行中的下载；带 `request_id` 时只取消对应任务，无任务时静默成功。
 #[tauri::command]
-pub fn cancel_update_download(app: AppHandle) -> Result<(), AppErrorDto> {
-    if let Some(flag) = app.state::<UpdateDownloadState>().current() {
-        flag.store(true, Ordering::SeqCst);
-    }
-    Ok(())
+pub fn cancel_update_download(
+    app: AppHandle,
+    request_id: Option<String>,
+) -> Result<(), AppErrorDto> {
+    let request_id = validate_request_id(request_id).map_err(AppErrorDto::from)?;
+    app.state::<UpdateDownloadState>()
+        .cancel(request_id.as_deref())
+        .map_err(AppErrorDto::from)
 }
 
 /// Controller：调起系统安装器；无安装权限时先打开授权设置页并返回 `needs_permission: true`。
@@ -125,54 +107,5 @@ pub fn install_update(app: AppHandle, path: String) -> Result<InstallApkDto, App
         Ok(InstallApkDto {
             needs_permission: true,
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn acquire_rejects_reentry_and_release_frees_slot() {
-        let state = UpdateDownloadState::default();
-        let first = state.acquire().unwrap();
-        let err = state.acquire().unwrap_err();
-        assert!(matches!(err, AppError::UpdateBusy(_)), "下载中重入被拒");
-        let dto = AppErrorDto::from(err);
-        assert_eq!(dto.code, "UPDATE_7004");
-        state.release(&first);
-        assert!(state.acquire().is_ok(), "释放后可再次下载");
-    }
-
-    #[test]
-    fn release_only_clears_own_flag() {
-        let state = UpdateDownloadState::default();
-        let current = state.acquire().unwrap();
-        let stale = Arc::new(AtomicBool::new(false));
-        state.release(&stale);
-        assert!(state.acquire().is_err(), "别人的 flag 不得清理槽位");
-        assert!(
-            state.current().is_some_and(|f| Arc::ptr_eq(&f, &current)),
-            "取消标志仍归属当前任务"
-        );
-        state.release(&current);
-        assert!(state.current().is_none());
-    }
-
-    /// 取消是异步的：旧任务可能仍卡在阻塞读写里，此时用户重下必须能拿到槽位。
-    #[test]
-    fn acquire_allows_reentry_after_cancel() {
-        let state = UpdateDownloadState::default();
-        let cancelled = state.acquire().unwrap();
-        cancelled.store(true, Ordering::SeqCst);
-
-        let restarted = state.acquire().expect("取消后重下应放行");
-        assert!(state.current().is_some_and(|f| Arc::ptr_eq(&f, &restarted)));
-
-        // 旧任务收尾不得清掉新任务的槽位，新任务自己收尾才释放
-        state.release(&cancelled);
-        assert!(state.current().is_some_and(|f| Arc::ptr_eq(&f, &restarted)));
-        state.release(&restarted);
-        assert!(state.current().is_none());
     }
 }

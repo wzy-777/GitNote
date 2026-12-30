@@ -27,7 +27,7 @@
 4. GitHub Actions 自动校验版本，创建/复用同标签 Draft Release，并执行 Apple Silicon macOS、Linux、Windows 与 Android `arm64-v8a` 构建。不要手动上传未签名或未校验的安装包。
 5. 检查所有矩阵任务成功，确认 Release 包含 `latest.json` 及各平台 `.app.tar.gz`、`.AppImage`、`.deb`、`.msi`/`.exe`、`.apk`、`.aab` 资产；再由 `publish-release` 自动公开源码仓库 Release。
 6. `publish-distribution` 自动把同一批资产同步到公开分发仓库：GitHub `GitNote-Releases` 创建/更新正式 Release，Gitee `Zhiyuan_WZY/GitNote-Releases`（不存在时自动创建公开仓库）创建发行版并上传附件，并分别生成指向对应镜像的 `latest.json`（Gitee 同时更新仓库根目录的 `latest.json` 供客户端 raw 接口读取）。任一同步失败视为发布失败。Gitee 附件上传使用原生 `https` 请求且不设 5 分钟 headersTimeout；受 GitHub runner 到 Gitee 跨国链路限制，单连接约 20KB/s，脚本默认按 4 路并发优先上传大文件，跳过 Gitee 上同名且大小一致的既有附件（失败重试可断点续传），并对单文件超时/断连自动清理残留并重试 3 次；可通过 `GITEE_UPLOAD_CONCURRENCY` / `GITEE_UPLOAD_ATTEMPTS` / `GITEE_UPLOAD_IDLE_TIMEOUT_MINUTES` 调整。若个别版本补同步，可手动触发 `Gitee Distribution Sync` 工作流（输入已发布标签），或在本机使用 `GITEE_TOKEN` 执行 `node scripts/publish-gitee-release.mjs --tag vX.Y.Z --assets <资产目录> --body <release-body.md>` 后校验清单。
-7. 在干净环境安装每个平台包，启动 GitNote，进入「设置 → 软件更新」，验证能发现新版本、下载、安装并自动重启；可分别验证 GitHub 不可达时自动采用 Gitee、Gitee 不可达时自动采用 GitHub，以及主镜像下载失败时自动切换另一镜像重试。
+7. 在干净环境安装每个平台包，启动 GitNote，进入「设置 → 软件更新」，验证能发现新版本、下载、安装并自动重启；可分别验证 GitHub 不可达时自动采用 Gitee、Gitee 不可达时自动采用 GitHub，以及主镜像下载失败时自动切换另一镜像重试；弱网下下载中断 / 取消后重试（或重启应用后重试）应从断点续传（桌面 `app_cache_dir/updates/gitnote-desktop-<version>.part`、Android `updates/gitnote-<version>.apk.part` 保留且进度从已有字节继续）。
 
 ## 发布前故障恢复演练清单
 

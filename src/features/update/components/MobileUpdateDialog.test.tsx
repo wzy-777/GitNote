@@ -150,6 +150,7 @@ describe("MobileUpdateDialog 下载与安装", () => {
     fireEvent.click(await screen.findByRole("button", { name: "立即更新" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("下载更新失败");
+    expect(screen.getByText(/重试将从断点继续/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
     await waitFor(() => expect(api.installApk).toHaveBeenCalled());
   });

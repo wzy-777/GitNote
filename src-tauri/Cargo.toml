@@ -29,6 +29,8 @@ zip = "4.6.1"
 tauri-plugin-dialog = "2.8.4"
 sha2 = "0.11.0"
 base64 = "0.23.1"
+# 更新包地址白名单前先按 WHATWG 规则解析 / 规范化路径（防 .. 与编码穿越）
+url = "2"
 
 [target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
 tauri = { version = "2.12.5", features = ["tray-icon"] }
@@ -43,10 +45,13 @@ toml_edit = "0.25"
 # 仅为启用 reqwest 的 system-proxy 特性：Windows 读取注册表系统代理、macOS 读取系统网络配置，
 # 让 tauri-plugin-updater 的更新检查跟随系统代理，避免直连 GitHub 被重置/超时导致「检查更新失败」。
 # reqwest 本体由 tauri-plugin-updater 引入（rustls-no-provider + 插件自装 ring provider），
-# 此处 default-features = false 不引入新的 TLS 依赖面。
-reqwest = { version = "0.13", default-features = false, features = ["system-proxy"] }
+# 此处 default-features = false 不引入新的 TLS 依赖面；stream 用于桌面端断点续传流式写盘。
+reqwest = { version = "0.13", default-features = false, features = ["system-proxy", "stream"] }
 # 并发探测 GitHub / Gitee 两个更新源，最先返回的结果胜出（与 reqwest 同为已有传递依赖）
 futures-util = "0.3"
+# 与 tauri-plugin-updater 使用同一 rustls ring provider：桌面端自定义断点续传下载器
+# 在构建 reqwest 客户端前兜底安装默认 CryptoProvider（不新增 TLS 依赖面）。
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [target."cfg(target_os = \"android\")".dependencies]
 jni = "0.21"

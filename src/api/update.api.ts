@@ -1,7 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { call } from "./client";
 import { DIST_GITHUB_API_TAG_BASE, DIST_GITEE_API_BASE } from "./releaseSources";
 import type { RequestedUpdateSource, UpdateSource } from "./releaseSources";
 
@@ -25,6 +26,8 @@ export type UpdateInstallEvent =
 interface PendingUpdate {
   update: Update;
   source: UpdateSource;
+  /** Rust 资源表里的 Update 资源 id，供断点续传下载 / 安装命令使用 */
+  rid: number;
 }
 
 interface DesktopUpdateMetadata {
@@ -39,14 +42,6 @@ interface DesktopUpdateMetadata {
 
 let pendingUpdate: PendingUpdate | null = null;
 const NOTES_TIMEOUT_MS = 5000;
-
-function parseProgress(receivedBytes: number, totalBytes: number | null): UpdateProgress {
-  return {
-    receivedBytes,
-    totalBytes,
-    percent: totalBytes ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100)) : null,
-  };
-}
 
 async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
   const controller = new AbortController();
@@ -86,10 +81,15 @@ async function fetchReleaseNotes(version: string, preferred: UpdateSource): Prom
   return null;
 }
 
+/**
+ * 释放待安装更新资源；先清引用再关闭，关闭失败（资源已失效等）不向上抛，
+ * 避免阻断镜像回退或重启流程。
+ */
 async function closePendingUpdate(): Promise<void> {
   if (!pendingUpdate) return;
-  await pendingUpdate.update.close();
+  const { update } = pendingUpdate;
   pendingUpdate = null;
+  await update.close().catch(() => undefined);
 }
 
 /** 兜底读取发布说明：仅当 updater 清单没带 notes 时才走这条路，失败不影响「发现新版本」。 */
@@ -120,6 +120,7 @@ async function checkFromSource(source: RequestedUpdateSource): Promise<PendingUp
   return {
     update,
     source: metadata.source === "gitee" ? "gitee" : "github",
+    rid: metadata.rid,
   };
 }
 
@@ -142,51 +143,38 @@ async function checkForUpdate(source: RequestedUpdateSource = "auto"): Promise<U
   };
 }
 
-async function runInstall(update: Update, onEvent?: (event: UpdateInstallEvent) => void): Promise<void> {
-  let receivedBytes = 0;
-  let totalBytes: number | null = null;
-
-  await update.downloadAndInstall((event) => {
-    if (event.event === "Started") {
-      receivedBytes = 0;
-      totalBytes = event.data.contentLength ?? null;
-    } else if (event.event === "Progress") {
-      receivedBytes += event.data.chunkLength;
-    }
-
-    if (event.event !== "Finished" && onEvent) {
-      onEvent({ phase: "downloading", progress: parseProgress(receivedBytes, totalBytes) });
-    }
-  });
+/** 断点续传下载、验签并安装更新；进度由 Rust 命令经 Channel 回传。 */
+async function runInstall(pending: PendingUpdate, onEvent?: (event: UpdateInstallEvent) => void): Promise<void> {
+  const channel = new Channel<UpdateProgress>();
+  channel.onmessage = (progress) => onEvent?.({ phase: "downloading", progress });
+  await call("install_desktop_update", { rid: pending.rid, onEvent: channel });
 }
 
 /** 当前镜像下载失败时，以另一镜像重新检查并安装同版本，避免国内资产域名不可达卡死。 */
 async function runInstallWithFallback(current: PendingUpdate, onEvent?: (event: UpdateInstallEvent) => void): Promise<void> {
   try {
-    await runInstall(current.update, onEvent);
+    await runInstall(current, onEvent);
     return;
   } catch (error) {
     const fallbackSource: UpdateSource = current.source === "github" ? "gitee" : "github";
     const fallback = await checkFromSource(fallbackSource).catch(() => null);
     if (!fallback || fallback.update.version !== current.update.version) {
-      if (fallback) await fallback.update.close();
+      if (fallback) await fallback.update.close().catch(() => undefined);
       throw error;
     }
     await closePendingUpdate();
     pendingUpdate = fallback;
-    await runInstall(fallback.update, onEvent);
+    await runInstall(fallback, onEvent);
   }
 }
 
-/** 下载、校验签名、安装并重启应用；进度事件只传递给更新页。 */
+/**
+ * 下载、校验签名、安装并重启应用；进度事件只传递给更新页。
+ * 失败时保留 pendingUpdate（Update 资源不关闭），弹窗点「重试」可直接复用同版本资源继续断点续传下载。
+ */
 async function installUpdate(onEvent?: (event: UpdateInstallEvent) => void): Promise<void> {
   if (!pendingUpdate) throw new Error("UPDATE_INSTALL_UNAVAILABLE");
-  try {
-    await runInstallWithFallback(pendingUpdate, onEvent);
-  } catch (error) {
-    await closePendingUpdate();
-    throw error;
-  }
+  await runInstallWithFallback(pendingUpdate, onEvent);
   await closePendingUpdate();
   onEvent?.({ phase: "preparingInstall" });
   await relaunch();

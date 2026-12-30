@@ -61,6 +61,7 @@ export function MobileUpdateDialog() {
       ) : phase === "downloadFailed" ? (
         <FailedBody
           message={t("update.mobileDownloadFailed")}
+          hint={t("update.resumeHint")}
           onRetry={() => void state.download()}
           onLater={snooze}
         />
@@ -136,11 +137,12 @@ function InstallingBody({ needsPermission, onReopen, onDone }: { needsPermission
   );
 }
 
-function FailedBody({ message, onRetry, onLater }: { message: string; onRetry: () => void; onLater: () => void }) {
+function FailedBody({ message, hint, onRetry, onLater }: { message: string; hint?: string; onRetry: () => void; onLater: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4">
       <p role="alert" className="text-sm text-danger">{message}</p>
+      {hint ? <p className="text-xs leading-5 text-text-secondary">{hint}</p> : null}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onLater}>{t("update.mobileLater")}</Button>
         <Button variant="primary" onClick={onRetry}>{t("common.retry")}</Button>

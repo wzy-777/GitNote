@@ -1,72 +1,29 @@
 //! 移动端更新包下载与校验（ureq 阻塞式；由 Command 在后台线程中调用）。
-//! 下载地址白名单限定官方 GitHub Release，落盘后必须过 SHA-256 校验。
+//! 支持断点续传：未完成分片按版本保留，重试 / 重启 / 切换镜像后以 HTTP Range 续传；
+//! 落盘前仍必须过 SHA-256 校验，校验失败会删除分片并从头重下一次。
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
 use crate::domain::error::AppError;
 use crate::domain::update::UpdateDownloadProgressDto;
 
-/// 更新包与校验和仅允许来自公开分发仓库的 Release 附件地址（防 webview 注入任意 URL）。
-const GITHUB_DIST_PREFIX: &str = "https://github.com/wzy-777/GitNote-Releases/releases/download/";
-const GITEE_WEB_PREFIX: &str = "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases/";
-const GITEE_API_PREFIX: &str =
-    "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/releases/";
+use super::update_apk_transport::{agent, download_once};
+use super::update_part::{partial_path, PartWriter};
+use super::update_transfer::{
+    normalize_apk_url, normalize_sha256_url, validate_version, AttemptError, AttemptOutcome,
+};
+
 const CHUNK_SIZE: usize = 64 * 1024;
-const DOWNLOAD_TIMEOUT_SECS: u64 = 600;
-/// 连接与响应头超时：镜像不可达时尽快失败，前端才能切换到另一镜像重试。
-const CONNECT_TIMEOUT_SECS: u64 = 15;
-const RESPONSE_TIMEOUT_SECS: u64 = 30;
-
-/// 下载任务序号：临时文件名带上它，取消后用户马上重下时新旧任务各写各的临时文件，
-/// 旧任务收尾清理不会删掉新任务正在写的分片。
-static DOWNLOAD_SEQ: AtomicU64 = AtomicU64::new(0);
-
-fn url_path(url: &str) -> &str {
-    url.split(['?', '#']).next().unwrap_or(url)
-}
-
-fn gitee_rest_allowed(rest: &str, suffix: &str) -> bool {
-    if rest.starts_with("download/") {
-        return rest.ends_with(suffix);
-    }
-    if rest.starts_with("attach_files/") {
-        return rest.ends_with("/download");
-    }
-    let Some((release_id, tail)) = rest.split_once('/') else {
-        return false;
-    };
-    !release_id.is_empty()
-        && release_id.bytes().all(|b| b.is_ascii_digit())
-        && tail.starts_with("attach_files/")
-        && tail.ends_with("/download")
-}
-
-fn asset_url_allowed(url: &str, suffix: &str) -> bool {
-    let path = url_path(url);
-    if path.starts_with(GITHUB_DIST_PREFIX) {
-        return path.ends_with(suffix);
-    }
-    if let Some(rest) = path.strip_prefix(GITEE_WEB_PREFIX) {
-        return gitee_rest_allowed(rest, suffix);
-    }
-    if let Some(rest) = path.strip_prefix(GITEE_API_PREFIX) {
-        return gitee_rest_allowed(rest, suffix);
-    }
-    false
-}
-
-pub fn apk_download_url_allowed(url: &str) -> bool {
-    asset_url_allowed(url, ".apk")
-}
-
-pub fn sha256_url_allowed(url: &str) -> bool {
-    asset_url_allowed(url, ".apk.sha256")
-}
+/// 同一地址内的自动续传次数上限；超过后把错误交给上层（前端会切换镜像）。
+const MAX_ATTEMPTS: u32 = 3;
+const RETRY_DELAY: Duration = Duration::from_millis(300);
 
 /// 安装路径防穿越：仅允许 updates 目录内由本应用下载的 APK 文件。
 pub fn install_path_allowed(dir: &Path, path: &Path) -> bool {
@@ -79,15 +36,8 @@ pub fn install_path_allowed(dir: &Path, path: &Path) -> bool {
 
 /// 由版本号拼 APK 文件名；version 只许 `[0-9A-Za-z.-]`，防止注入路径分隔符穿越出 updates 目录。
 pub fn apk_file_name(version: &str) -> Result<String, AppError> {
-    let valid = !version.is_empty()
-        && version
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
-    if valid {
-        Ok(format!("gitnote-{version}.apk"))
-    } else {
-        Err(AppError::UpdateDownload(format!("非法版本号: {version}")))
-    }
+    validate_version(version)?;
+    Ok(format!("gitnote-{version}.apk"))
 }
 
 /// 解析 sha256 校验文件：取首个空白分隔的 64 位十六进制串（小写）。
@@ -119,87 +69,140 @@ fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn agent() -> ureq::Agent {
-    let config = ureq::Agent::config_builder()
-        .timeout_global(Some(std::time::Duration::from_secs(DOWNLOAD_TIMEOUT_SECS)))
-        .timeout_connect(Some(std::time::Duration::from_secs(CONNECT_TIMEOUT_SECS)))
-        .timeout_recv_response(Some(std::time::Duration::from_secs(RESPONSE_TIMEOUT_SECS)))
-        .build();
-    ureq::Agent::new_with_config(config)
-}
-
 /// 下载 APK 并校验 SHA-256，返回最终文件路径；`cancel` 置位时返回 `Ok(None)`。
-/// 任何失败都会清理临时文件，成功前不覆盖旧文件。
-///
-/// 取消在联网取校验和、算摘要与重命名前都会再确认一次：置位后不得再占用网络或覆盖
-/// 已有安装包（旧版本行为是「分片刚下载完就取消」仍会完成校验并落地）。
+/// 未完成分片按版本保留（含取消 / 网络中断），下次重试从断点续传；成功前不覆盖旧文件。
 pub fn download_apk(
     url: &str,
     sha256_url: &str,
     version: &str,
     dir: &Path,
     cancel: &AtomicBool,
+    io_lock: &Mutex<()>,
     on_progress: impl Fn(UpdateDownloadProgressDto),
 ) -> Result<Option<PathBuf>, AppError> {
-    if !apk_download_url_allowed(url) || !sha256_url_allowed(sha256_url) {
-        return Err(AppError::UpdateDownload("更新包地址不在允许范围".into()));
-    }
-    let file_name = apk_file_name(version)?;
-    fs::create_dir_all(dir).map_err(|err| AppError::io_context("创建更新目录失败", dir, err))?;
-    clear_stale_files(dir);
-
-    let seq = DOWNLOAD_SEQ.fetch_add(1, Ordering::Relaxed);
-    let part_path = dir.join(part_file_name(&file_name, seq));
-    let downloaded = download_to_file(url, &part_path, cancel, &on_progress);
-    if !matches!(downloaded, Ok(true)) || cancel.load(Ordering::SeqCst) {
-        let _ = fs::remove_file(&part_path);
-    }
-    // false = 用户取消（含「分片刚下载完用户就点了取消」）
-    if !downloaded? || cancel.load(Ordering::SeqCst) {
+    if cancel.load(Ordering::SeqCst) {
         return Ok(None);
     }
-
-    // 取校验和要联网、算摘要要顺序读整个安装包：两处都可能耗时，取消要在此之前拦下
-    if let Some(cancelled) = finish_if_cancelled(cancel, &part_path) {
-        return cancelled;
-    }
-    let expected = fetch_expected_sha256(sha256_url)?;
-    let actual = sha256_hex(&part_path)?;
-    if let Some(cancelled) = finish_if_cancelled(cancel, &part_path) {
-        return cancelled;
-    }
-    if actual != expected {
-        let _ = fs::remove_file(&part_path);
-        return Err(AppError::UpdateChecksum(format!(
-            "期望 {expected}，实际 {actual}"
-        )));
-    }
-
-    let final_path = dir.join(&file_name);
-    fs::rename(&part_path, &final_path)
-        .map_err(|err| AppError::io_context("保存更新包失败", &final_path, err))?;
-    Ok(Some(final_path))
+    let url = normalize_apk_url(url)?;
+    let sha256_url = normalize_sha256_url(sha256_url)?;
+    let file_name = apk_file_name(version)?;
+    download_resumable(&url, &sha256_url, &file_name, dir, cancel, io_lock, &on_progress)
 }
 
-/// 临时文件名：`gitnote-<version>.apk.<任务序号>.part`，保留 `.part` 后缀便于下次下载时清理残留。
-fn part_file_name(file_name: &str, seq: u64) -> String {
-    format!("{file_name}.{seq}.part")
-}
-
-/// 用户取消时的统一收尾：清临时文件并返回 `Ok(None)`；未取消返回 `None` 让调用方继续流程。
-fn finish_if_cancelled(
+/// 可重试的下载主体：续传下载到稳定 `.part` 后校验 SHA-256；
+/// 校验不通过说明分片可能损坏或远端已变化，删除后从头重下一次。
+fn download_resumable(
+    url: &str,
+    sha256_url: &str,
+    file_name: &str,
+    dir: &Path,
     cancel: &AtomicBool,
-    part_path: &Path,
-) -> Option<Result<Option<PathBuf>, AppError>> {
-    if !cancel.load(Ordering::SeqCst) {
-        return None;
+    io_lock: &Mutex<()>,
+    on_progress: &impl Fn(UpdateDownloadProgressDto),
+) -> Result<Option<PathBuf>, AppError> {
+    if cancel.load(Ordering::SeqCst) {
+        return Ok(None);
     }
-    let _ = fs::remove_file(part_path);
-    Some(Ok(None))
+    fs::create_dir_all(dir).map_err(|err| AppError::io_context("创建更新目录失败", dir, err))?;
+    clear_stale_files(dir, file_name);
+    let part_path = partial_path(dir, file_name);
+    let final_path = dir.join(file_name);
+    let writer = PartWriter::new(&part_path, io_lock, cancel);
+    let mut restarted = false;
+    loop {
+        match fetch_part(url, &part_path, cancel, io_lock, on_progress)? {
+            AttemptOutcome::Cancelled => return Ok(None),
+            AttemptOutcome::Complete => {}
+        }
+        if cancel.load(Ordering::SeqCst) {
+            return Ok(None);
+        }
+        let expected = fetch_expected_sha256(sha256_url)?;
+        if cancel.load(Ordering::SeqCst) {
+            return Ok(None);
+        }
+        let actual = sha256_hex(&part_path)?;
+        if actual == expected {
+            if !writer.rename_to(&final_path)? {
+                return Ok(None);
+            }
+            return Ok(Some(final_path));
+        }
+        // 已取消的旧任务不得删除新任务正在续传的共享分片
+        if !writer.remove()? {
+            return Ok(None);
+        }
+        if restarted {
+            return Err(AppError::UpdateChecksum(format!(
+                "期望 {expected}，实际 {actual}"
+            )));
+        }
+        restarted = true;
+    }
 }
 
-/// 下载前的目录清理：删除历史 APK 与残留临时文件，避免积累占用。
-fn clear_stale_files(dir: &Path) {
+/// 分块下载到稳定分片，支持同一地址内自动续传。
+/// 失败时保留已有分片供下次 / 另一镜像续传；本次尝试没有新增任何字节时立刻返回错误（交给镜像回退）。
+fn fetch_part(
+    url: &str,
+    part_path: &Path,
+    cancel: &AtomicBool,
+    io_lock: &Mutex<()>,
+    on_progress: &impl Fn(UpdateDownloadProgressDto),
+) -> Result<AttemptOutcome, AppError> {
+    let writer = PartWriter::new(part_path, io_lock, cancel);
+    let mut failures = 0u32;
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            return Ok(AttemptOutcome::Cancelled);
+        }
+        match download_once(url, &writer, on_progress) {
+            Ok(outcome) => return Ok(outcome),
+            Err(AttemptError::Cancelled) => return Ok(AttemptOutcome::Cancelled),
+            Err(AttemptError::StalePartial) => {
+                if !writer.remove()? {
+                    return Ok(AttemptOutcome::Cancelled);
+                }
+                failures += 1;
+                if failures >= MAX_ATTEMPTS {
+                    return Err(AppError::UpdateDownload("下载分片无法续传，请稍后重试".into()));
+                }
+            }
+            Err(AttemptError::Network { error, progressed }) => {
+                if cancel.load(Ordering::SeqCst) {
+                    return Ok(AttemptOutcome::Cancelled);
+                }
+                if !progressed || failures + 1 >= MAX_ATTEMPTS {
+                    return Err(error);
+                }
+                failures += 1;
+                if wait_or_cancel(cancel, RETRY_DELAY) {
+                    return Ok(AttemptOutcome::Cancelled);
+                }
+            }
+        }
+    }
+}
+
+/// 取消可打断的等待；返回 `true` 表示等待期间被取消。
+fn wait_or_cancel(cancel: &AtomicBool, total: Duration) -> bool {
+    let step = Duration::from_millis(50);
+    let mut waited = Duration::ZERO;
+    while waited < total {
+        if cancel.load(Ordering::SeqCst) {
+            return true;
+        }
+        let remaining = total - waited;
+        let sleep = step.min(remaining);
+        std::thread::sleep(sleep);
+        waited += sleep;
+    }
+    cancel.load(Ordering::SeqCst)
+}
+
+/// 下载前的目录清理：删除历史安装包与其它版本的残留分片，保留目标版本待续传的 `.part`。
+fn clear_stale_files(dir: &Path, keep_file_name: &str) {
+    let keep_part = format!("{keep_file_name}.part");
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(_) => return,
@@ -207,73 +210,11 @@ fn clear_stale_files(dir: &Path) {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.ends_with(".apk") || name.ends_with(".part") {
+        let is_stale_part = name.ends_with(".part") && name != keep_part;
+        if name.ends_with(".apk") || is_stale_part {
             let _ = fs::remove_file(entry.path());
         }
     }
-}
-
-/// 分块下载到临时文件；返回 `Ok(false)` 表示用户取消。进度按百分比变化节流上报。
-fn download_to_file(
-    url: &str,
-    part_path: &Path,
-    cancel: &AtomicBool,
-    on_progress: &impl Fn(UpdateDownloadProgressDto),
-) -> Result<bool, AppError> {
-    // 连接与 TLS 握手可能长时间无响应（弱网 / 不可达的 CDN），取消要在发请求前先生效，
-    // 否则用户点了取消还要等这次阻塞调用自己超时（最长 DOWNLOAD_TIMEOUT_SECS）。
-    if cancel.load(Ordering::SeqCst) {
-        return Ok(false);
-    }
-    let response = agent()
-        .get(url)
-        .header("User-Agent", "GitNote")
-        .call()
-        .map_err(|err| AppError::UpdateDownload(err.to_string()))?;
-    if cancel.load(Ordering::SeqCst) {
-        return Ok(false);
-    }
-    let total_bytes = response
-        .headers()
-        .get("content-length")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse::<u64>().ok());
-
-    let mut reader = response.into_body().into_reader();
-    let mut file = fs::File::create(part_path)
-        .map_err(|err| AppError::io_context("创建更新包文件失败", part_path, err))?;
-    let mut received_bytes = 0u64;
-    let mut last_percent: Option<u32> = None;
-    let mut buffer = [0u8; CHUNK_SIZE];
-
-    loop {
-        if cancel.load(Ordering::SeqCst) {
-            return Ok(false);
-        }
-        let read = reader
-            .read(&mut buffer)
-            .map_err(|err| AppError::UpdateDownload(err.to_string()))?;
-        if read == 0 {
-            break;
-        }
-        file.write_all(&buffer[..read])
-            .map_err(|err| AppError::io_context("写入更新包失败", part_path, err))?;
-        received_bytes += read as u64;
-        let percent = total_bytes
-            .filter(|total| *total > 0)
-            .map(|total| ((received_bytes * 100) / total).min(100) as u32);
-        if percent != last_percent {
-            last_percent = percent;
-            on_progress(UpdateDownloadProgressDto {
-                received_bytes,
-                total_bytes,
-                percent,
-            });
-        }
-    }
-    file.flush()
-        .map_err(|err| AppError::io_context("写入更新包失败", part_path, err))?;
-    Ok(true)
 }
 
 /// 拉取并解析校验和文件（体积小，直接读入内存）。
@@ -283,6 +224,12 @@ fn fetch_expected_sha256(sha256_url: &str) -> Result<String, AppError> {
         .header("User-Agent", "GitNote")
         .call()
         .map_err(|err| AppError::UpdateDownload(format!("获取校验和失败: {err}")))?;
+    if !response.status().is_success() {
+        return Err(AppError::UpdateDownload(format!(
+            "获取校验和失败: HTTP {}",
+            response.status().as_u16()
+        )));
+    }
     let content = response
         .body_mut()
         .read_to_string()
@@ -293,3 +240,7 @@ fn fetch_expected_sha256(sha256_url: &str) -> Result<String, AppError> {
 #[cfg(test)]
 #[path = "update_service_tests.rs"]
 mod update_service_tests;
+
+#[cfg(test)]
+#[path = "update_service_resume_tests.rs"]
+mod update_service_resume_tests;

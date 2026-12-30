@@ -123,6 +123,7 @@ describe("DesktopUpdateDialog 主动提示", () => {
     fireEvent.click(screen.getByRole("button", { name: "更新到 0.15.0" }));
     await flushAsync();
     expect(screen.getByText("安装更新失败")).toBeTruthy();
+    expect(screen.getByText(/重试将从断点继续/)).toBeTruthy();
 
     updateApiMock.installUpdate.mockResolvedValueOnce(undefined);
     fireEvent.click(screen.getByRole("button", { name: "重试" }));

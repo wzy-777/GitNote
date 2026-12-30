@@ -15,6 +15,8 @@ interface UpdateStatusCardProps {
   error: string | null;
   onCheck: () => Promise<unknown>;
   onInstall: () => Promise<void>;
+  /** 安装失败时「重试」直接续传安装（保留同版本资源），而不是重新检查更新。 */
+  onRetryInstall?: (() => Promise<void>) | undefined;
 }
 
 const STATUS_COPY: Record<UpdatePhase, { titleKey: TranslationKey; descriptionKey: TranslationKey }> = {
@@ -63,7 +65,7 @@ const BUTTON_LABELS: Record<UpdatePhase, TranslationKey> = {
   error: "common.retry",
 };
 
-export function UpdateStatusCard({ phase, info, currentVersion, checkedAt, error, onCheck, onInstall }: UpdateStatusCardProps) {
+export function UpdateStatusCard({ phase, info, currentVersion, checkedAt, error, onCheck, onInstall, onRetryInstall }: UpdateStatusCardProps) {
   const { t } = useTranslation();
   const copy = STATUS_COPY[phase];
   const Icon = PHASE_ICONS[phase];
@@ -81,7 +83,14 @@ export function UpdateStatusCard({ phase, info, currentVersion, checkedAt, error
           <h3 className="text-base font-semibold text-text-primary">{title}</h3>
           <p className="mt-1 text-sm leading-6 text-text-secondary">{description}</p>
         </div>
-        <UpdateButton phase={phase} info={info} t={t} onCheck={onCheck} onInstall={onInstall} />
+        <UpdateButton
+          phase={phase}
+          info={info}
+          t={t}
+          onCheck={onCheck}
+          onInstall={onInstall}
+          onRetryInstall={onRetryInstall}
+        />
       </div>
       <dl className="mt-4 grid gap-x-6 gap-y-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
         <div className="flex justify-between gap-4 sm:block">
@@ -103,20 +112,28 @@ interface UpdateButtonProps {
   t: ReturnType<typeof useTranslation>["t"];
   onCheck: () => Promise<unknown>;
   onInstall: () => Promise<void>;
+  onRetryInstall?: (() => Promise<void>) | undefined;
 }
 
-function UpdateButton({ phase, info, t, onCheck, onInstall }: UpdateButtonProps) {
+function UpdateButton({ phase, info, t, onCheck, onInstall, onRetryInstall }: UpdateButtonProps) {
   const disabled = DISABLED_PHASES.has(phase);
   const label = phase === "readyToInstall" && info
     ? t(BUTTON_LABELS[phase], { version: info.version })
     : t(BUTTON_LABELS[phase]);
+  const onClick = () => {
+    if (phase === "error" && onRetryInstall) {
+      void onRetryInstall();
+      return;
+    }
+    void (BUTTON_ACTIONS[phase] === "install" ? onInstall() : onCheck());
+  };
 
   return (
     <Button
       variant={phase === "readyToInstall" ? "primary" : "ghost"}
       className="shrink-0 border border-border text-xs"
       disabled={disabled}
-      onClick={() => void (BUTTON_ACTIONS[phase] === "install" ? onInstall() : onCheck())}
+      onClick={onClick}
     >
       {label}
     </Button>

@@ -22,9 +22,11 @@ interface DownloadUpdateArgs {
   url: string;
   sha256Url: string;
   version: string;
+  /** 本次下载的请求 ID（与取消命令配对，避免迟到的取消误伤新任务） */
+  requestId: string;
 }
 
-/** 应用内下载并校验 APK；用户中途取消时返回 null（不视为错误）。进度经 Channel 回传。 */
+/** 应用内断点续传下载并校验 APK；用户中途取消时返回 null（不视为错误）。进度经 Channel 回传。 */
 function downloadUpdate(
   args: DownloadUpdateArgs,
   onProgress: (progress: ApkDownloadProgress) => void,
@@ -35,13 +37,14 @@ function downloadUpdate(
     url: args.url,
     sha256Url: args.sha256Url,
     version: args.version,
+    requestId: args.requestId,
     onEvent: channel,
   });
 }
 
-/** 请求取消进行中的下载；无任务时静默成功。 */
-function cancelUpdateDownload(): Promise<void> {
-  return call("cancel_update_download");
+/** 请求取消指定下载任务；无匹配任务时静默成功。 */
+function cancelUpdateDownload(requestId: string): Promise<void> {
+  return call("cancel_update_download", { requestId });
 }
 
 /** 调起系统安装器安装已下载的 APK。 */

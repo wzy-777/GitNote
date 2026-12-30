@@ -8,6 +8,7 @@ import { captureCommandHandlers, type CaptureStore } from "./capture";
 import { wikiCommandHandlers } from "./wiki";
 import { aiCommandHandlers } from "./ai";
 import { searchNotes } from "./search";
+import { updateCommandHandlers } from "./update";
 
 interface MockStore extends CaptureStore {
   notes: Map<string, { content: string; kind: string }>;
@@ -182,6 +183,7 @@ const commandHandlers: Record<string, CommandHandler> = {
   ...noteCommandHandlers,
   ...captureCommandHandlers,
   ...wikiCommandHandlers,
+  ...updateCommandHandlers,
   search_notes: (args, ctx) => searchNotes(ctx.store, String(args.query ?? ""), {
     kind: args.kind == null ? undefined : String(args.kind),
     directory: args.directory == null ? undefined : String(args.directory),
@@ -236,24 +238,6 @@ const commandHandlers: Record<string, CommandHandler> = {
   "plugin:event|listen": (args) => listenE2eEvent(String(args.event ?? ""), Number(args.handler ?? 0)),
   "plugin:app|version": (_args, ctx) => ctx.state.appVersion ?? "0.24.12",
   open_external: () => null,
-  download_update: (args, ctx) => {
-    if (ctx.state.updateDownloadFails) throw appError("update download failed");
-    const remainingFailures = ctx.state.updateDownloadFailures ?? 0;
-    if (remainingFailures > 0) {
-      ctx.state.updateDownloadFailures = remainingFailures - 1;
-      throw appError("update download failed");
-    }
-    const channel = args.onEvent as { onmessage?: (message: unknown) => void } | undefined;
-    // 连接卡住的后端：命令可能长时间不返回，取消必须不依赖它返回
-    if (ctx.state.updateDownloadStalls) {
-      channel?.onmessage?.({ receivedBytes: 512, totalBytes: 1024, percent: 50 });
-      return new Promise(() => undefined);
-    }
-    channel?.onmessage?.({ receivedBytes: 1024, totalBytes: 1024, percent: 100 });
-    return { path: "/mock-cache/updates/gitnote-update.apk" };
-  },
-  cancel_update_download: () => null,
-  install_update: () => ({ needsPermission: false }),
   print_current_page: () => null,
   "plugin:event|register_listener": (args) => listenE2eEvent(String(args.event ?? ""), Number(args.handler ?? 0)),
   "plugin:event|unlisten": (args) => {

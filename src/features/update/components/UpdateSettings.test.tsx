@@ -99,14 +99,44 @@ describe("UpdateSettings 安装更新", () => {
     expect(screen.getByText("已下载 0 B")).toBeTruthy();
   });
 
-  it("下载失败后允许重试", async () => {
+  it("下载失败后重试直接续传安装，不重新检查更新", async () => {
     updateApiMock.checkForUpdate.mockResolvedValue(updateInfo);
-    updateApiMock.installUpdate.mockRejectedValue(new Error("network"));
+    updateApiMock.installUpdate.mockRejectedValueOnce(new Error("network"));
     render(<UpdateSettings />);
     fireEvent.click(await screen.findByRole("button", { name: "检查更新" }));
     fireEvent.click(await screen.findByRole("button", { name: "更新到 0.15.0" }));
 
     expect(await screen.findByText("安装更新失败")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "重试" })).toBeTruthy();
+    updateApiMock.installUpdate.mockResolvedValueOnce(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+
+    await waitFor(() => expect(updateApiMock.installUpdate).toHaveBeenCalledTimes(2));
+    expect(updateApiMock.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("UpdateSettings 检查失败重试", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    useUiStore.setState({ locale: "zh-CN" });
+    updateApiMock.getCurrentVersion.mockResolvedValue("0.14.2");
+    useDesktopUpdateStore.setState({
+      ...INITIAL_DESKTOP_UPDATE_STATE,
+      dismissedVersion: null,
+      snoozedVersion: null,
+    });
+  });
+
+  it("检查失败后重试仍走检查更新", async () => {
+    updateApiMock.checkForUpdate.mockRejectedValueOnce(new Error("network"));
+    render(<UpdateSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "检查更新" }));
+
+    expect(await screen.findByText("检查更新失败")).toBeTruthy();
+    updateApiMock.checkForUpdate.mockResolvedValueOnce(updateInfo);
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+
+    await waitFor(() => expect(updateApiMock.checkForUpdate).toHaveBeenCalledTimes(2));
+    expect(updateApiMock.installUpdate).not.toHaveBeenCalled();
   });
 });

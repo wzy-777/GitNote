@@ -76,6 +76,9 @@ pub enum AppError {
     /// 更新包校验和不匹配（下载可能被篡改或损坏，不自动重试）
     #[error("update checksum mismatch: {0}")]
     UpdateChecksum(String),
+    /// 桌面更新包 minisign 签名校验失败（下载可能被篡改或损坏，不自动重试）
+    #[error("update signature mismatch: {0}")]
+    UpdateSignature(String),
     /// 应用内安装不可用（非 Android 平台或系统桥调用失败）
     #[error("update install unavailable: {0}")]
     UpdateInstall(String),
@@ -170,6 +173,7 @@ impl From<AppError> for AppErrorDto {
             AppError::UpdateChecksum(_) => ("UPDATE_7002", ErrorKind::Unknown, false),
             AppError::UpdateInstall(_) => ("UPDATE_7003", ErrorKind::Unknown, false),
             AppError::UpdateBusy(_) => ("UPDATE_7004", ErrorKind::Conflict, true),
+            AppError::UpdateSignature(_) => ("UPDATE_7005", ErrorKind::Unknown, false),
         };
         let provider = match &err {
             AppError::AuthLoginRequired { provider, .. } => Some(provider.clone()),
@@ -289,6 +293,10 @@ mod tests {
         assert_eq!(
             dto(AppError::UpdateInstall("bridge".into())).code,
             "UPDATE_7003"
+        );
+        assert_eq!(
+            dto(AppError::UpdateSignature("bad sig".into())).code,
+            "UPDATE_7005"
         );
         let update_busy = dto(AppError::UpdateBusy("下载中".into()));
         assert_eq!(update_busy.code, "UPDATE_7004");

@@ -103,7 +103,10 @@ function FailedBody({ message, onRetry, onLater }: { message: string; onRetry: (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
         <TriangleAlert size={18} className="mt-0.5 shrink-0 text-text-secondary" aria-hidden="true" />
-        <p className="text-sm leading-6 text-text-secondary">{message}</p>
+        <div className="space-y-1">
+          <p className="text-sm leading-6 text-text-secondary">{message}</p>
+          <p className="text-xs leading-5 text-text-tertiary">{t("update.resumeHint")}</p>
+        </div>
       </div>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" className="border border-border text-xs" onClick={onLater}>
