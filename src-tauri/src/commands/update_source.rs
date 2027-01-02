@@ -8,8 +8,10 @@ use crate::domain::error::{AppError, AppErrorDto};
 
 pub const GITHUB_ENDPOINT: &str =
     "https://github.com/wzy-777/GitNote-Releases/releases/latest/download/latest.json";
+// Gitee API v5 的 `raw/latest.json` 端点匿名访问返回 401（登录失效），
+// 改用 web raw 端点（302 到 Gitee CDN，匿名可读），读取分发仓库 master 根目录的 latest.json。
 pub const GITEE_ENDPOINT: &str =
-    "https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/raw/latest.json";
+    "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/raw/master/latest.json";
 
 #[cfg(desktop)]
 use std::time::Duration;
@@ -195,7 +197,11 @@ mod tests {
     #[test]
     fn endpoints_are_public_distribution_repos() {
         assert!(GITHUB_ENDPOINT.starts_with("https://github.com/wzy-777/GitNote-Releases/"));
-        assert!(GITEE_ENDPOINT
-            .starts_with("https://gitee.com/api/v5/repos/Zhiyuan_WZY/GitNote-Releases/"));
+        assert_eq!(
+            GITEE_ENDPOINT,
+            "https://gitee.com/Zhiyuan_WZY/GitNote-Releases/raw/master/latest.json"
+        );
+        // Gitee API v5 raw 端点匿名访问返回 401，不能作为桌面端清单地址。
+        assert!(!GITEE_ENDPOINT.contains("/api/v5/"));
     }
 }

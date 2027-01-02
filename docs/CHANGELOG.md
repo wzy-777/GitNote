@@ -1,5 +1,17 @@
 # 更新日志
 
+## 未发布
+
+### 变更
+
+- **修复桌面端 Gitee 更新源检查失败**：Gitee API v5 的 `raw/latest.json` 端点匿名访问返回 401，桌面端更新检查改用 web raw 端点 `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/raw/master/latest.json`（匿名 302 到 Gitee CDN），同步更新 `src-tauri/tauri.conf.json` 的 updater 端点列表；Android 端走 Gitee 发行版接口不受影响。
+
+### 跨端影响
+
+- **Desktop Impact**：桌面端设置 → 软件更新选择「Gitee」或自动模式探测 Gitee 镜像时，更新检查可正常读取 `latest.json`；更新源选择、签名校验与下载续传流程不变。
+- **Mobile Impact**：无变化，Android 端仍使用 Gitee 发行版接口与附件列表。
+- **验证门禁**：WSL `cargo test` 通过（lib 490 passed / 8 ignored，`auth_store` 4 passed）；`tauri.conf.json` JSON 校验通过；匿名请求新 Gitee 清单端点（`User-Agent: tauri-updater`）跟随重定向后返回 200，内容 `version` 为 `0.1.9`。
+
 ## v0.1.9 — 2026-12-30
 
 ### 变更

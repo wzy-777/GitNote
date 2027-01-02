@@ -94,7 +94,7 @@ sudo dnf install -y ./GitNote-*.rpm   # Fedora
 
 **操作步骤**
 
-1. 确认网络与代理：浏览器能打开 `https://github.com/wzy-777/GitNote-Releases/releases/latest` 或国内镜像 `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases`。桌面端更新检查默认 GitHub 优先（5 秒超时）失败后自动回退 Gitee，下载失败也会切换另一镜像重试；v0.55.4 起更新检查会遵循系统代理（Windows 注册表 / macOS 系统网络配置）；若浏览器可走代理而应用仍失败，请反馈。
+1. 确认网络与代理：浏览器能打开 `https://github.com/wzy-777/GitNote-Releases/releases/latest` 或国内镜像 `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/releases`；Gitee 清单地址为 `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/raw/master/latest.json`（会 302 到 Gitee CDN；Gitee API v5 的 `raw/latest.json` 匿名访问返回 401，客户端不使用）。桌面端更新检查默认 GitHub 优先（5 秒超时）失败后自动回退 Gitee，下载失败也会切换另一镜像重试；v0.55.4 起更新检查会遵循系统代理（Windows 注册表 / macOS 系统网络配置）；若浏览器可走代理而应用仍失败，请反馈。
 2. 在设置 → 软件更新中重试；更新器只接受带签名的更新包，校验失败会自动拒绝。
 3. 仍失败时手动下载对应平台安装包覆盖安装，笔记仓库不受影响。
 4. 收集诊断包（§5）并在 Issue 中附上错误提示。
