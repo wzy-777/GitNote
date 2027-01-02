@@ -1,0 +1,76 @@
+/* Sync Folder 只读代码视图：复用阅读主题的 --note-code-* 语义色，行号列横向滚动时固定。 */
+.space-code-view {
+  background: var(--note-bg);
+  color: var(--note-ink);
+  font-family: var(--note-code-font);
+  tab-size: 4;
+  outline: none;
+}
+.space-code-view:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--note-accent);
+}
+.space-code-gutter {
+  background: var(--note-bg);
+  font-family: var(--note-code-font);
+}
+.space-code-content {
+  font-family: inherit;
+}
+.space-code-view .hljs-comment,
+.space-code-view .hljs-quote {
+  color: var(--note-code-comment);
+  font-style: italic;
+}
+.space-code-view .hljs-keyword,
+.space-code-view .hljs-selector-tag,
+.space-code-view .hljs-literal,
+.space-code-view .hljs-type,
+.space-code-view .hljs-tag {
+  color: var(--note-code-keyword);
+}
+.space-code-view .hljs-title,
+.space-code-view .hljs-function,
+.space-code-view .hljs-title.function_,
+.space-code-view .hljs-section {
+  color: var(--note-code-function);
+}
+.space-code-view .hljs-title.class_,
+.space-code-view .hljs-title.inline_ {
+  color: var(--note-code-type);
+}
+.space-code-view .hljs-string,
+.space-code-view .hljs-name,
+.space-code-view .hljs-attribute,
+.space-code-view .hljs-regexp,
+.space-code-view .hljs-addition {
+  color: var(--note-code-string);
+}
+.space-code-view .hljs-number,
+.space-code-view .hljs-symbol,
+.space-code-view .hljs-bullet {
+  color: var(--note-code-number);
+}
+.space-code-view .hljs-built_in,
+.space-code-view .hljs-variable,
+.space-code-view .hljs-template-variable,
+.space-code-view .hljs-attr,
+.space-code-view .hljs-property {
+  color: var(--note-code-var);
+}
+.space-code-view .hljs-meta,
+.space-code-view .hljs-punctuation {
+  color: var(--note-code-comment);
+}
+.space-code-view .hljs-deletion {
+  color: var(--note-code-keyword);
+}
+
+/* 移动端文件详情页没有底部导航：滚动容器与空/错误态自行让出系统手势条。 */
+@media (max-width: 767px) {
+  .mobile-editor-pane .space-code-view {
+    padding-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 1.5rem);
+  }
+  .mobile-editor-pane .space-viewer-state {
+    padding-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 1.5rem);
+  }
+}

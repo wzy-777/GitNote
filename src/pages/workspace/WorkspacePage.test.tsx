@@ -49,7 +49,7 @@ function renderPage(initialEntry = "/workspace") {
 
 beforeEach(() => {
   authState.value = { isLoading: false, data: { hasToken: true, repoPath: "/repo" } };
-  useUiStore.setState({ browsingSpaceId: null, locale: "zh-CN", addRepoDialogOpen: false });
+  useUiStore.setState({ browsingSpaceId: null, browsingFilePath: null, locale: "zh-CN", addRepoDialogOpen: false });
   useSessionStore.setState({ repoPath: "/repo", currentNotePath: null, login: null, workspaceEpoch: 0 });
   useAutoMaintenanceStore.setState({ autoSyncMinutes: 0, autoHistoryResetDays: 0 });
 });

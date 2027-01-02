@@ -9,6 +9,8 @@ const pickDirectory = vi.hoisted(() => vi.fn());
 const registerMutate = vi.hoisted(() => vi.fn());
 const bindRepo = vi.hoisted(() => vi.fn());
 const createRepo = vi.hoisted(() => vi.fn());
+const listRepos = vi.hoisted(() => vi.fn());
+const listRemoteRepos = vi.hoisted(() => vi.fn());
 const flushDrafts = vi.hoisted(() => vi.fn());
 const desktop = vi.hoisted(() => ({ value: true }));
 const spaceListError = vi.hoisted(() => ({ value: null as unknown }));
@@ -20,7 +22,8 @@ const spaces = vi.hoisted(() => [
 
 vi.mock("@/api", () => ({
   spaceApi: { pickDirectory },
-  repoApi: { bind: bindRepo, create: createRepo },
+  repoApi: { bind: bindRepo, create: createRepo, list: listRepos, listRemote: listRemoteRepos },
+  isAppError: () => false,
   loginProviderOf: () => null,
   messageOf: (err: unknown) => (err instanceof Error ? err.message : String(err)),
 }));
@@ -63,6 +66,18 @@ beforeEach(() => {
   registerMutate.mockReset();
   bindRepo.mockReset();
   createRepo.mockReset();
+  listRepos.mockReset().mockResolvedValue([]);
+  listRemoteRepos.mockReset().mockResolvedValue([
+    {
+      providerId: "github",
+      fullName: "alice/new-notes",
+      name: "new-notes",
+      cloneUrl: "https://github.com/alice/new-notes.git",
+      description: null,
+      isPrivate: true,
+      updatedAt: null,
+    },
+  ]);
   flushDrafts.mockReset().mockResolvedValue(undefined);
   desktop.value = true;
   spaceListError.value = null;
@@ -182,24 +197,43 @@ describe("SpaceSidebarSections 添加笔记空间", () => {
     expect(screen.getByRole("button", { name: "添加笔记空间" })).toBeTruthy();
   });
 
-  it("打开添加笔记空间弹窗，绑定成功后切换到新仓库并刷新列表", async () => {
+  it("打开与账户与仓库一致的从账号添加仓库弹窗，绑定成功后刷新列表", async () => {
+    useSessionStore.setState({ repoPath: null });
     bindRepo.mockResolvedValue({ repoPath: "/notes/new" });
     const { queryClient } = renderSidebar();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     fireEvent.click(screen.getByRole("button", { name: "添加笔记空间" }));
-    expect(await screen.findByRole("heading", { name: "添加笔记空间" })).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText("https://github.com/user/my-notes.git"), {
-      target: { value: "https://github.com/u/new.git" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "绑定" }));
+    const dialog = await screen.findByRole("dialog", { name: "从账号添加仓库" });
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: "选择 alice/new-notes" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "添加" }));
 
-    await waitFor(() => expect(bindRepo).toHaveBeenCalledWith("https://github.com/u/new.git"));
+    await waitFor(() =>
+      expect(bindRepo).toHaveBeenCalledWith("https://github.com/alice/new-notes.git", false)
+    );
     await waitFor(() => expect(useSessionStore.getState().repoPath).toBe("/notes/new"));
     expect(useSessionStore.getState().workspaceEpoch).toBe(1);
     expect(flushDrafts).toHaveBeenCalledTimes(1);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["spaces"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["repos"] });
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "添加笔记空间" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "从账号添加仓库" })).toBeNull());
+  });
+
+  it("可从添加笔记空间弹窗切换到新建仓库，创建成功后切换到新仓库", async () => {
+    useSessionStore.setState({ repoPath: null });
+    createRepo.mockResolvedValue({ repoPath: "/notes/created" });
+    renderSidebar();
+
+    fireEvent.click(screen.getByRole("button", { name: "添加笔记空间" }));
+    const dialog = await screen.findByRole("dialog", { name: "从账号添加仓库" });
+    fireEvent.click(within(dialog).getByRole("tab", { name: "新建仓库" }));
+    fireEvent.change(within(dialog).getByPlaceholderText("仓库名（如 my-notes）"), {
+      target: { value: "created" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "创建并绑定" }));
+
+    await waitFor(() => expect(createRepo).toHaveBeenCalledWith("github", "created", true));
+    await waitFor(() => expect(useSessionStore.getState().repoPath).toBe("/notes/created"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "从账号添加仓库" })).toBeNull());
   });
 });

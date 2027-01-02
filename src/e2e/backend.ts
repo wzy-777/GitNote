@@ -9,6 +9,7 @@ import { wikiCommandHandlers } from "./wiki";
 import { aiCommandHandlers } from "./ai";
 import { searchNotes } from "./search";
 import { updateCommandHandlers } from "./update";
+import { spaceCommandHandlers } from "./spaces";
 
 interface MockStore extends CaptureStore {
   notes: Map<string, { content: string; kind: string }>;
@@ -108,12 +109,6 @@ const commandHandlers: Record<string, CommandHandler> = {
     if (args.activate !== false) ctx.state.repoPath = repoPath;
     return { repoPath };
   },
-  space_list: (_args, ctx) => {
-    if (ctx.state.repoPath === null) return [];
-    const repo = (ctx.state.repos ?? E2E_REPOS).find((item) => item.path === ctx.state.repoPath);
-    const name = repo?.name ?? ctx.state.repoPath.split(/[\\/]/).filter(Boolean).pop() ?? "repo";
-    return [{ id: `repo:${ctx.state.repoPath}`, spaceId: null, kind: "notebook", name, remoteUrl: null, identity: "valid", active: true }];
-  },
   switch_repo: (args, ctx) => {
     const next = E2E_REPOS.find((repo) => repo.id === String(args.id));
     if (!next) throw appError(`repo not found: ${String(args.id)}`);
@@ -180,6 +175,7 @@ const commandHandlers: Record<string, CommandHandler> = {
     return { restored, deleted, skipped: [] };
   },
   git_repo_history: (_args, ctx) => repoHistoryOf(ctx),
+  ...spaceCommandHandlers,
   ...noteCommandHandlers,
   ...captureCommandHandlers,
   ...wikiCommandHandlers,

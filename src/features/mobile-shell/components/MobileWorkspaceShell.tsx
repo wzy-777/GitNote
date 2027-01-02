@@ -42,9 +42,11 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
   const [commitOpen, setCommitOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const browsingSpaceId = useUiStore((state) => state.browsingSpaceId);
+  const browsingFilePath = useUiStore((state) => state.browsingFilePath);
   const { showEditor, backToList } = useMobileEditorView({
     currentNotePath,
-    browsing: browsingSpaceId !== null,
+    browsing: browsingSpaceId !== null && browsingFilePath !== null,
+    browsingTree: browsingSpaceId !== null && browsingFilePath === null,
     openEditorSignal,
     onBackToList,
     onFlush: () => editorRef.current?.flush(),
@@ -91,7 +93,8 @@ export function MobileWorkspaceShell({ repoPath, currentNotePath, editorRef, ope
 function useWorkspaceTitle(showEditor: boolean, browsingSpaceId: string | null, repoName: string | null, fallbackTitle: string, listTitle: string): string {
   const { data: spaces = [] } = useSpaceListQuery();
   const browsingSpace = browsingSpaceId ? spaces.find((space) => space.id === browsingSpaceId || space.spaceId === browsingSpaceId) : null;
-  return showEditor ? (browsingSpace?.name ?? repoName ?? fallbackTitle) : listTitle;
+  if (browsingSpace) return browsingSpace.name;
+  return showEditor ? (repoName ?? fallbackTitle) : listTitle;
 }
 
 const MOBILE_LIST_TITLES: Record<SidebarTab, TranslationKey> = {

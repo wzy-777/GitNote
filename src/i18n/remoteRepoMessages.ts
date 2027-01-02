@@ -1,6 +1,8 @@
 export const REMOTE_REPO_MESSAGES_ZH = {
   "repo.addRemote": "添加仓库",
   "repo.remoteTitle": "从账号添加仓库",
+  "repo.addMethod": "添加方式",
+  "repo.remoteFromAccount": "从账号选择",
   "repo.remoteDescription": "读取已登录平台账号下的仓库，勾选后可一次添加多个。",
   "repo.remoteNoAccount": "还没有已登录的账号，请先在上方账户区登录 GitHub 或 Gitee。",
   "repo.remoteLoading": "正在读取仓库…",
@@ -22,6 +24,8 @@ export const REMOTE_REPO_MESSAGES_ZH = {
 export const REMOTE_REPO_MESSAGES_EN = {
   "repo.addRemote": "Add repository",
   "repo.remoteTitle": "Add repositories from account",
+  "repo.addMethod": "Add method",
+  "repo.remoteFromAccount": "From account",
   "repo.remoteDescription": "Load repositories from your connected account and add one or more at once.",
   "repo.remoteNoAccount": "No account is connected. Sign in with GitHub or Gitee in the account section above first.",
   "repo.remoteLoading": "Loading repositories…",

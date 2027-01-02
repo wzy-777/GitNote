@@ -20,9 +20,10 @@ test.describe("启动不检查仓库绑定", () => {
     await expect(page.getByRole("button", { name: "尚未绑定知识库" })).toBeVisible();
 
     await page.getByRole("button", { name: "添加笔记空间" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "添加笔记空间" });
+    const dialog = page.getByRole("dialog", { name: "从账号添加仓库" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("绑定已有仓库")).toBeVisible();
+    await expect(dialog.getByText("alice/daily")).toBeVisible();
+    await expect(dialog.getByRole("tab", { name: "新建仓库" })).toBeVisible();
   });
 
   test.describe("移动端窄屏", () => {
@@ -35,7 +36,7 @@ test.describe("启动不检查仓库绑定", () => {
       await expect(page.getByRole("button", { name: "立即同步" })).toBeDisabled();
 
       await page.getByRole("button", { name: "添加笔记空间" }).first().click();
-      await expect(page.getByRole("dialog", { name: "添加笔记空间" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "从账号添加仓库" })).toBeVisible();
     });
   });
 });

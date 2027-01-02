@@ -317,6 +317,9 @@
   --workspace-border: color-mix(in srgb, var(--note-border) 90%, var(--app-border));
   --workspace-accent: color-mix(in srgb, var(--note-accent) 94%, var(--app-accent));
   --workspace-accent-soft: color-mix(in srgb, var(--note-accent-soft) 92%, var(--app-accent-soft));
+  --workspace-success: color-mix(in srgb, var(--note-success) 90%, var(--app-success));
+  --workspace-warning: color-mix(in srgb, var(--note-warning) 90%, var(--app-warning));
+  --workspace-danger: color-mix(in srgb, var(--note-danger) 90%, var(--app-danger));
 }
 
 .workspace-shell.workspace-theme-linked .workspace-nav-rail,
@@ -332,6 +335,9 @@
   --border: var(--workspace-border);
   --accent: var(--workspace-accent);
   --accent-soft: var(--workspace-accent-soft);
+  --success: var(--workspace-success);
+  --warning: var(--workspace-warning);
+  --danger: var(--workspace-danger);
 }
 
 .workspace-shell.workspace-theme-linked .workspace-nav-rail {

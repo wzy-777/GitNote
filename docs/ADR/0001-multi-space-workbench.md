@@ -198,6 +198,7 @@ cargo test --locked --lib --manifest-path src-tauri/Cargo.toml perf_baseline_100
 - 2026-11-04：CI 新增 `rust-windows` job（`windows-latest` 跑 `cargo test`），补 Windows 单元测试证据；完整 Windows 应用构建仍由 `release.yml` 的 `publish-tauri` 覆盖。该改动尚未推送。
 - 2026-11-04：确认 Space 身份策略：单设备首次分配、每设备单活跃 mount、URI 宽松解析 + 规范构建；新增 `tests/fixtures/space-identity.json` 与 TS 纯函数 `decideSpaceIdentity`（14 条场景）。
 - 2026-12-03：独立 `/spaces` 页面并入工作台。导航轨「工作台」改用空间图标，移除「空间工作台」入口与设置页入口；同步文件夹的添加、列出与只读浏览统一收敛到工作台，`/spaces` 路由与页面删除。
+- 2027-01-02：同步文件夹浏览升级为工作台「左树右内容」：左侧 `SpaceExplorer`（VS Code 风格资源管理器，按需展开目录、文件类型图标），右侧 `SpaceFileViewer`（标签 / 面包屑 / 行号 + 语法高亮；二进制、非 UTF-8、超过 2 MiB 或读取失败时显示文件类型图标与原因）；打开文件状态收敛到 `ui.store` 的 `browsingFilePath`，移动端仅在打开文件时进入详情、返回先回到文件树。
 
 ## 阶段 1 授权与首版实现范围（2026-11-23）
 
@@ -229,5 +230,5 @@ cargo test --locked --lib --manifest-path src-tauri/Cargo.toml perf_baseline_100
 
 ## 影响面
 
-- Desktop Impact：阶段 0 为文档与测量计划；阶段 1 首版新增独立 `/spaces` 页面、导航轨入口与只读 Sync Folder 浏览，不改变笔记编辑与同步链路。2026-12-03 起空间入口与浏览并入工作台：导航轨与设置页移除独立入口，添加入口位于工作台侧边栏，主区域显示只读浏览面板。
-- Mobile Impact：阶段 0 为文档与测量计划；阶段 1 首版复用同一 `/spaces` 页面与 IPC，设置页仓库分区提供入口；未采集真机证据。2026-12-03 起同步文件夹浏览进入工作台详情视图（系统返回回到列表），桌面专属的添加入口在移动端保持隐藏。
+- Desktop Impact：阶段 0 为文档与测量计划；阶段 1 首版新增独立 `/spaces` 页面、导航轨入口与只读 Sync Folder 浏览，不改变笔记编辑与同步链路。2026-12-03 起空间入口与浏览并入工作台：导航轨与设置页移除独立入口，添加入口位于工作台侧边栏，主区域显示只读浏览面板；2027-01-02 起改为左侧资源管理器文件树 + 主区域 VS Code 风格只读文件查看器（无法显示的文件展示类型图标）。
+- Mobile Impact：阶段 0 为文档与测量计划；阶段 1 首版复用同一 `/spaces` 页面与 IPC，设置页仓库分区提供入口；未采集真机证据。2026-12-03 起同步文件夹浏览进入工作台详情视图（系统返回回到列表），桌面专属的添加入口在移动端保持隐藏；2027-01-02 起点击同步文件夹在列表页展示文件树，打开文件才进入只读详情、返回先回到文件树。

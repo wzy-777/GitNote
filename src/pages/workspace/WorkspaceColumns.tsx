@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { useSidebarResizer, type SidebarResizeHandleProps } from "./useSidebarResizer";
 import { NoteEditor, type NoteEditorHandle } from "@/features/note/components/NoteEditor";
-import { SpaceBrowserPane } from "@/features/space-browser/components/SpaceBrowserPane";
+import { SpaceFileViewer } from "@/features/space-browser/components/SpaceFileViewer";
 import type { NoteKind } from "@/api/types";
 import { useUiStore } from "@/stores/ui.store";
 import { useTranslation } from "@/i18n";
@@ -59,7 +59,7 @@ export function WorkspaceColumns({ repoPath, currentNotePath, createdPath, edito
         </div>
         {browsingSpaceId ? (
           <div className="absolute inset-0 z-10 bg-bg-primary">
-            <SpaceBrowserPane spaceId={browsingSpaceId} />
+            <SpaceFileViewer spaceId={browsingSpaceId} />
           </div>
         ) : null}
       </section>

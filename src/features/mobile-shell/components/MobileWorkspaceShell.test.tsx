@@ -51,7 +51,7 @@ const editorRef = { current: { flush, setMode: vi.fn(), insertCallout: vi.fn() }
 
 beforeEach(() => {
   useSessionStore.setState({ repoPath: "/mock-repo", currentNotePath: null });
-  useUiStore.setState({ sidebarTab: "tree", browsingSpaceId: null });
+  useUiStore.setState({ sidebarTab: "tree", browsingSpaceId: null, browsingFilePath: null });
   useCommandPaletteStore.setState({ open: false, query: "", selected: 0 });
   window.history.replaceState({}, "");
   vi.clearAllMocks();
@@ -135,15 +135,23 @@ describe("MobileWorkspaceShell / 未绑定仓库", () => {
 });
 
 describe("MobileWorkspaceShell / 同步文件夹浏览", () => {
-  it("进入详情视图并显示文件夹名", () => {
-    useUiStore.setState({ browsingSpaceId: "s1" });
+  it("打开同步文件夹文件时进入详情视图并显示文件夹名", () => {
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: "docs/a.md" });
     renderShell();
     expect(screen.getByText("mobile-editor")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "docs" })).toBeTruthy();
   });
 
+  it("只浏览同步文件夹文件树时停留在列表页并显示文件夹名", () => {
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: null });
+    renderShell();
+    expect(screen.getByText("mobile-list")).toBeTruthy();
+    expect(screen.queryByText("mobile-editor")).toBeNull();
+    expect(screen.getByRole("heading", { name: "docs" })).toBeTruthy();
+  });
+
   it("点击返回列表会回调关闭浏览", () => {
-    useUiStore.setState({ browsingSpaceId: "s1" });
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: "docs/a.md" });
     const onBackToList = vi.fn();
     renderShell({ onBackToList });
     screen.getByRole("button", { name: "返回列表" }).click();

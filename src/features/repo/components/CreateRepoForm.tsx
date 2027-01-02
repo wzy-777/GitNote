@@ -112,7 +112,7 @@ function MissingProviderHint({ provider, onNeedLogin }: MissingProviderHintProps
       <p className="mb-4 text-xs text-text-tertiary">
         {t("repo.createNeedsProvider", { provider: displayName })}
       </p>
-      {onNeedLogin && (
+      {onNeedLogin ? (
         <Button
           variant="ghost"
           className="mb-4 inline-flex items-center border border-border text-xs"
@@ -120,6 +120,10 @@ function MissingProviderHint({ provider, onNeedLogin }: MissingProviderHintProps
         >
           {t("repo.bindLoginRequired", { provider: displayName })}
         </Button>
+      ) : (
+        <p className="mb-4 text-xs text-text-tertiary">
+          {t("repo.loginHint", { provider: displayName })}
+        </p>
       )}
     </>
   );

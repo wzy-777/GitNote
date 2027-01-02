@@ -3,6 +3,7 @@ import { RecentPanel } from "@/features/recent/components/RecentPanel";
 import { FavoritePanel } from "@/features/favorites/components/FavoritePanel";
 import { TagIndex } from "@/features/wiki/components/TagIndex";
 import { RepoSwitcher } from "@/features/file-tree/components/RepoSwitcher";
+import { SpaceExplorer } from "@/features/space-browser/components/SpaceExplorer";
 import { SpaceSidebarSections } from "@/features/space-browser/components/SpaceSidebarSections";
 import { useUiStore } from "@/stores/ui.store";
 import type { NoteKind } from "@/api/types";
@@ -34,13 +35,21 @@ export function WorkspaceSidebar({
   sidebarWidth,
 }: WorkspaceSidebarProps) {
   const tab = useUiStore((s) => s.sidebarTab);
+  const browsingSpaceId = useUiStore((s) => s.browsingSpaceId);
 
   return (
     <div className="workspace-sidebar flex h-full min-h-0 shrink-0 flex-col overflow-hidden bg-bg-secondary" style={{ width: sidebarWidth }}>
-      {/* 仓库标识：目录、最近、收藏、标签都只作用于当前仓库，多仓库时才常驻显示 */}
-      <RepoSwitcher />
+      {/* 同步文件夹浏览时左侧改为该空间的文件树；仓库标识只属于当前笔记仓库 */}
+      {browsingSpaceId === null ? <RepoSwitcher /> : null}
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
-        {tab === "tree" ? (
+        {browsingSpaceId !== null ? (
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <SpaceExplorer key={browsingSpaceId} spaceId={browsingSpaceId} />
+            </div>
+            <SpaceSidebarSections />
+          </div>
+        ) : tab === "tree" ? (
           <div className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 overflow-hidden">
               <FileTree repoPath={repoPath} onSelect={onSelect} onRequestNew={onRequestNew} onRequestFolder={onRequestFolder} onRequestImport={onRequestImport} onRequestImportNotes={onRequestImportNotes} createDir={createDir} onRequestMove={onRequestMove} onRequestRename={onRequestRename} />

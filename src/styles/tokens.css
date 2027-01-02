@@ -22,6 +22,9 @@
   --app-border: var(--border);
   --app-accent: var(--accent);
   --app-accent-soft: var(--accent-soft);
+  --app-success: var(--success);
+  --app-warning: var(--warning);
+  --app-danger: var(--danger);
 }
 
 [data-theme="dark"] {

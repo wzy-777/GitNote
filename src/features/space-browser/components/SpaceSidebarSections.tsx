@@ -4,7 +4,7 @@ import { messageOf } from "@/api";
 import type { SpaceInfo } from "@/api/types";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { flushPendingDrafts } from "@/features/note/utils/draftRegistry";
-import { AddRepoDialog } from "@/features/repo/components/AddRepoDialog";
+import { RemoteRepoPickerDialog } from "@/features/repo/components/RemoteRepoPickerDialog";
 import { isDesktopApp } from "@/platform/runtime";
 import { useSpaceListQuery, useSwitchSpaceMutation } from "@/queries/space.queries";
 import { useUiStore } from "@/stores/ui.store";
@@ -61,7 +61,7 @@ export function SpaceSidebarSections() {
         )}
         {registration.message && registration.pendingPath === null ? <p className={`px-2 py-1 text-[11px] leading-4 ${registration.failed ? "text-danger" : "text-text-tertiary"}`}>{registration.message}</p> : null}
       </Section>
-      <AddRepoDialog open={addNotebook.open} onClose={addNotebook.closeDialog} onAdded={addNotebook.handleAdded} />
+      <RemoteRepoPickerDialog open={addNotebook.open} onClose={addNotebook.closeDialog} />
       <AssignDialog registration={registration} />
     </div>
   );

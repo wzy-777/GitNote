@@ -29,6 +29,22 @@ export interface E2eConflictSeed {
   remote: string;
 }
 
+/** 同步文件夹目录项种子（`name` 由路径最后一段推导）。 */
+export interface E2eSpaceEntrySeed {
+  path: string;
+  kind: "dir" | "file";
+  size?: number;
+  isText?: boolean;
+}
+
+/** 同步文件夹只读浏览种子：目录项按父目录路径索引，文件内容或结构化错误按文件路径索引。 */
+export interface E2eSyncFolderSeed {
+  spaceId: string;
+  name: string;
+  entries: Record<string, E2eSpaceEntrySeed[]>;
+  files: Record<string, string | { error: { code: string; kind: string; message: string; retriable: boolean } }>;
+}
+
 export interface E2eState {
   /** 活动仓库路径；null 表示尚未绑定仓库（启动空态用）。 */
   repoPath: string | null;
@@ -85,6 +101,8 @@ export interface E2eState {
   pendingShare?: SharedCapture | null;
   /** 注入捕获保存或快捷键注册失败 */
   captureFailure?: { code?: string; message?: string } | null;
+  /** 同步文件夹种子（首页「同步文件夹」分组与只读文件树 / 查看器 E2E） */
+  syncFolders?: E2eSyncFolderSeed[];
 }
 
 export interface E2eRecord {

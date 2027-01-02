@@ -23,8 +23,8 @@ vi.mock("@/features/note/components/NoteEditor", () => ({
     </div>
   ),
 }));
-vi.mock("@/features/space-browser/components/SpaceBrowserPane", () => ({
-  SpaceBrowserPane: ({ spaceId }: { spaceId: string }) => <div>{`pane:${spaceId}`}</div>,
+vi.mock("@/features/space-browser/components/SpaceFileViewer", () => ({
+  SpaceFileViewer: ({ spaceId }: { spaceId: string }) => <div>{`pane:${spaceId}`}</div>,
 }));
 
 import { MobileWorkspaceContent } from "./MobileWorkspaceContent";
@@ -52,18 +52,32 @@ function renderContent() {
 }
 
 beforeEach(() => {
-  useUiStore.setState({ browsingSpaceId: null, locale: "zh-CN", sidebarTab: "tree", focusedTag: null });
+  useUiStore.setState({ browsingSpaceId: null, browsingFilePath: null, locale: "zh-CN", sidebarTab: "tree", focusedTag: null });
   useSessionStore.setState({ repoPath: "/repo", currentNotePath: null, login: null, workspaceEpoch: 0 });
 });
 
 describe("MobileWorkspaceContent", () => {
-  it("浏览同步文件夹时用浏览面板覆盖仍挂载的笔记编辑器", () => {
-    useUiStore.setState({ browsingSpaceId: "s1" });
+  it("打开同步文件夹文件时用只读视图覆盖仍挂载的笔记编辑器", () => {
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: "docs/a.md" });
     renderContent();
     expect(screen.getByText("pane:s1")).toBeTruthy();
     const editor = screen.getByText("note-editor");
     expect(editor.parentElement?.getAttribute("aria-hidden")).toBe("true");
     expect(editor.parentElement?.hasAttribute("inert")).toBe(true);
+  });
+
+  it("只选中同步文件夹而未打开文件时主区域不显示文件视图", () => {
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: null });
+    renderContent();
+    expect(screen.queryByText("pane:s1")).toBeNull();
+  });
+
+  it("从同步文件夹文件返回时只关闭文件并保留文件树", () => {
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: "docs/a.md" });
+    renderContent();
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    expect(useUiStore.getState().browsingSpaceId).toBe("s1");
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
   });
 
   it("返回列表时关闭同步文件夹浏览并清空当前笔记", () => {
@@ -76,7 +90,7 @@ describe("MobileWorkspaceContent", () => {
   });
 
   it("点击富文本标签后切到标签索引并回到列表", () => {
-    useUiStore.setState({ browsingSpaceId: "s1" });
+    useUiStore.setState({ browsingSpaceId: "s1", browsingFilePath: "docs/a.md" });
     useSessionStore.setState({ currentNotePath: "a.md" });
     renderContent();
     fireEvent.click(screen.getByText("open-tag"));
@@ -84,6 +98,7 @@ describe("MobileWorkspaceContent", () => {
     expect(useUiStore.getState().sidebarTab).toBe("tags");
     expect(useUiStore.getState().focusedTag).toBe("工作");
     expect(useUiStore.getState().browsingSpaceId).toBeNull();
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
     expect(useSessionStore.getState().currentNotePath).toBeNull();
   });
 });

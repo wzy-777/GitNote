@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { IconButton } from "@/components/atoms/IconButton";
 import { Modal } from "@/components/molecules/Modal";
 import { useTranslation } from "@/i18n";
 import { useRemoteRepoPicker } from "../hooks/useRemoteRepoPicker";
+import { RemoteRepoCreatePanel } from "./RemoteRepoCreatePanel";
 import { RemoteRepoList } from "./RemoteRepoList";
+import { RemoteRepoPickerTabs, type RepoPickerMode } from "./RemoteRepoPickerTabs";
 
 interface RemoteRepoPickerDialogProps {
   open: boolean;
@@ -14,7 +16,7 @@ interface RemoteRepoPickerDialogProps {
 
 type Picker = ReturnType<typeof useRemoteRepoPicker>;
 
-/** 设置页「从账号添加仓库」：读取已登录平台仓库，多选后逐个绑定。 */
+/** 添加仓库弹窗：默认从已登录账号多选绑定，也可切换到「新建仓库」页。 */
 export function RemoteRepoPickerDialog({ open, onClose }: RemoteRepoPickerDialogProps) {
   if (!open) return null;
   return <PickerDialogContent onClose={onClose} />;
@@ -23,13 +25,21 @@ export function RemoteRepoPickerDialog({ open, onClose }: RemoteRepoPickerDialog
 function PickerDialogContent({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const picker = useRemoteRepoPicker(onClose);
+  const [mode, setMode] = useState<RepoPickerMode>("remote");
   return (
     <Modal open title={t("repo.remoteTitle")} onClose={picker.close} className="max-w-lg">
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-text-secondary">{t("repo.remoteDescription")}</p>
-        <PickerBody picker={picker} />
-        <PickerFeedback picker={picker} />
-        <PickerFooter picker={picker} />
+        <RemoteRepoPickerTabs mode={mode} busy={picker.binding.busy} onChange={setMode} />
+        {mode === "create" ? (
+          <RemoteRepoCreatePanel onClose={picker.close} />
+        ) : (
+          <>
+            <p className="text-sm text-text-secondary">{t("repo.remoteDescription")}</p>
+            <PickerBody picker={picker} />
+            <PickerFeedback picker={picker} />
+            <PickerFooter picker={picker} />
+          </>
+        )}
       </div>
     </Modal>
   );

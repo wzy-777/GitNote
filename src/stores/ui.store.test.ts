@@ -22,7 +22,7 @@ import {
   useUiStore,
 } from "./ui.store";
 
-afterEach(() => useUiStore.setState({ theme: "light", noteTheme: "classic", noteThemeScope: "workspace", locale: "zh-CN", sidebarWidth: SIDEBAR_DEFAULT_WIDTH, sidebarTab: "tree", focusedTag: null, focusMode: false, typewriterMode: false, browsingSpaceId: null }));
+afterEach(() => useUiStore.setState({ theme: "light", noteTheme: "classic", noteThemeScope: "workspace", locale: "zh-CN", sidebarWidth: SIDEBAR_DEFAULT_WIDTH, sidebarTab: "tree", focusedTag: null, focusMode: false, typewriterMode: false, browsingSpaceId: null, browsingFilePath: null, spaceExpandedDirs: {} }));
 
 describe("ui.store 主题解析与持久化", () => {
   beforeEach(() => localStorage.clear());
@@ -107,11 +107,59 @@ describe("ui.store 写作手感偏好", () => {
 });
 
 describe("ui.store 工作台同步文件夹浏览", () => {
-  it("打开与关闭同步文件夹浏览", () => {
+  it("打开、切换文件与关闭同步文件夹浏览", () => {
     useUiStore.getState().openSpaceBrowser("space-1");
     expect(useUiStore.getState().browsingSpaceId).toBe("space-1");
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
+    useUiStore.getState().openSpaceFile("docs/a.md");
+    expect(useUiStore.getState().browsingFilePath).toBe("docs/a.md");
+    useUiStore.getState().closeSpaceFile();
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
+    expect(useUiStore.getState().browsingSpaceId).toBe("space-1");
+    useUiStore.getState().openSpaceFile("docs/b.md");
     useUiStore.getState().closeSpaceBrowser();
     expect(useUiStore.getState().browsingSpaceId).toBeNull();
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
+  });
+
+  it("重新打开同步文件夹时清空上次打开的文件", () => {
+    useUiStore.getState().openSpaceBrowser("space-1");
+    useUiStore.getState().openSpaceFile("docs/a.md");
+    useUiStore.getState().openSpaceBrowser("space-2");
+    expect(useUiStore.getState().browsingSpaceId).toBe("space-2");
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
+  });
+
+  it("切到最近/收藏/标签时退出同步文件夹浏览", () => {
+    useUiStore.getState().openSpaceBrowser("space-1");
+    useUiStore.getState().openSpaceFile("docs/a.md");
+    useUiStore.getState().setSidebarTab("recent");
+    expect(useUiStore.getState().browsingSpaceId).toBeNull();
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
+    useUiStore.getState().openSpaceBrowser("space-1");
+    useUiStore.getState().openTagIndex("tag");
+    expect(useUiStore.getState().browsingSpaceId).toBeNull();
+    expect(useUiStore.getState().browsingFilePath).toBeNull();
+  });
+
+  it("切回工作台目录 Tab 不退出同步文件夹浏览", () => {
+    useUiStore.getState().openSpaceBrowser("space-1");
+    useUiStore.getState().setSidebarTab("tree");
+    expect(useUiStore.getState().browsingSpaceId).toBe("space-1");
+  });
+
+  it("切换展开目录并保留到关闭 / 切换空间时清理", () => {
+    useUiStore.getState().openSpaceBrowser("space-1");
+    useUiStore.getState().toggleSpaceExplorerDir("space-1", "src");
+    expect(useUiStore.getState().spaceExpandedDirs["space-1"]).toEqual(["", "src"]);
+    useUiStore.getState().toggleSpaceExplorerDir("space-1", "src");
+    expect(useUiStore.getState().spaceExpandedDirs["space-1"]).toEqual([""]);
+    useUiStore.getState().toggleSpaceExplorerDir("space-1", "docs");
+    useUiStore.getState().openSpaceBrowser("space-2");
+    expect(useUiStore.getState().spaceExpandedDirs["space-1"]).toBeUndefined();
+    useUiStore.getState().toggleSpaceExplorerDir("space-2", "assets");
+    useUiStore.getState().closeSpaceBrowser();
+    expect(useUiStore.getState().spaceExpandedDirs["space-2"]).toBeUndefined();
   });
 });
 

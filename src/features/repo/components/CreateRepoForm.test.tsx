@@ -92,6 +92,15 @@ describe("CreateRepoForm 选择托管平台", () => {
     );
   });
 
+  it("未提供就地登录入口时提示先到设置页登录", () => {
+    authState.providers = [{ ...GITHUB, hasToken: false, login: null }, GITEE];
+    render(<CreateRepoForm onBound={vi.fn()} />);
+
+    expect(screen.getByText("需要先登录 GitHub 账号才能新建仓库。")).toBeTruthy();
+    expect(screen.getByText("请先到「设置 → 账户与仓库」登录 GitHub 账号。")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "登录 GitHub 后继续" })).toBeNull();
+  });
+
   it("创建失败时展示错误信息", async () => {
     repoApiMock.create.mockRejectedValue(new Error("权限不足"));
     render(<CreateRepoForm onBound={vi.fn()} />);

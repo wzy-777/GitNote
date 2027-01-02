@@ -380,7 +380,7 @@ export interface SpaceEntry {
   kind: "dir" | "file";
   size: number;
   modifiedAt: number;
-  /** 扩展名启发式；决定 UI 是否提供文本预览 */
+  /** 扩展名启发式提示；实际是否能预览以 `space_read_file` 读取结果为准 */
   isText: boolean;
 }
 

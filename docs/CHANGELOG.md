@@ -4,13 +4,20 @@
 
 ### 变更
 
+- **同步文件夹改为 VS Code 风格「左文件树 / 右文件内容」只读浏览**：点击工作台侧边栏的同步文件夹后，左侧侧边栏切换为该空间的资源管理器文件树（目录按需加载、展开/折叠、VS Code 风格文件类型图标、空目录 / 加载失败重试，标题行提供退出按钮），主区域以只读文件查看器显示所选文件——文件标签（类型图标、文件名、关闭、只读标识、tablist 语义）、面包屑路径、行号列 + lowlight 语法高亮（先显示纯文本再异步高亮；高亮与渲染前先统一换行并按 4000 行 / 单行 4000 字符 / 总 20 万字符预算裁剪，超出时提示仅显示开头部分），未选择文件时显示空态；二进制（NUL 字节 / 非 UTF-8）、超过 2 MiB 或读取失败的文件显示文件类型大图标与本地化原因（过大 / 非文本 / 文件不存在 / 通用错误可重试），不再只给纯文本 `<pre>` 或文本提示。切到「最近 / 收藏 / 标签」会自动退出同步文件夹浏览并恢复笔记编辑器；后端新增错误码 `SPACE_9002`（文件过大）、`SPACE_9003`（非文本）与 `SPACE_9004`（文件或目录不存在，替换暴露给用户的内部 `TargetMissing` 标记），`space_read_file` 增加 NUL 字节二进制检测，`looks_like_text` 补充常见无扩展名文本文件与更多文本扩展名；工作区联动主题补齐 `success / warning / danger` 派生色。
+- **工作台「添加笔记空间」弹窗改为与「设置 → 账户与仓库」一致的「从账号添加仓库」弹窗，并内置「新建仓库」页签**：侧边栏「笔记空间」的添加入口（以及无仓库空态、快速捕捉的「绑定仓库」入口）不再打开旧弹窗，改为读取已登录平台账号下的仓库（GitHub / Gitee），支持搜索、已绑定置灰与多选克隆绑定；原无仓库时首个自动激活，已有活动仓库时不抢占。弹窗顶部新增「从账号选择 / 新建仓库」切换，「新建仓库」复用建仓表单（选择 GitHub / Gitee、仓库名、私有选项），创建成功后刷新列表、关闭弹窗并切换到新仓库；未登录目标平台时提示先到「设置 → 账户与仓库」登录，不提供就地登录。
 - **修复桌面端 Gitee 更新源检查失败**：Gitee API v5 的 `raw/latest.json` 端点匿名访问返回 401，桌面端更新检查改用 web raw 端点 `https://gitee.com/Zhiyuan_WZY/GitNote-Releases/raw/master/latest.json`（匿名 302 到 Gitee CDN），同步更新 `src-tauri/tauri.conf.json` 的 updater 端点列表；Android 端走 Gitee 发行版接口不受影响。
 
 ### 跨端影响
 
-- **Desktop Impact**：桌面端设置 → 软件更新选择「Gitee」或自动模式探测 Gitee 镜像时，更新检查可正常读取 `latest.json`；更新源选择、签名校验与下载续传流程不变。
-- **Mobile Impact**：无变化，Android 端仍使用 Gitee 发行版接口与附件列表。
-- **验证门禁**：WSL `cargo test` 通过（lib 490 passed / 8 ignored，`auth_store` 4 passed）；`tauri.conf.json` JSON 校验通过；匿名请求新 Gitee 清单端点（`User-Agent: tauri-updater`）跟随重定向后返回 200，内容 `version` 为 `0.1.9`。
+- **Desktop Impact**：桌面三栏工作台点击同步文件夹后，左侧目录区替换为该空间的资源管理器（隐藏仓库切换器，保留底部「笔记空间 / 同步文件夹」分组），主区域叠加只读文件查看器并保持笔记编辑器挂载；浏览时自动退出专注模式；「最近 / 收藏 / 标签」导航会退出浏览并恢复原侧栏内容；切换已缓存文件会重建代码视图回到顶部，不再串用上一个文件的滚动位置。
+- **Mobile Impact**：移动单栏工作台点击同步文件夹先在列表页显示资源管理器文件树，顶栏标题显示同步文件夹名；点击文件才进入只读详情（顶栏返回 / 系统返回先回到文件树，文件树层再按系统返回退出浏览并恢复原列表），从详情关闭文件/标签等非返回入口会清理 history 标记且不误触发返回；返回文件树后保留目录展开与滚动位置；查看器为触控目标 ≥44px 并预留底部安全区；桌面专属的「添加同步文件夹」入口仍保持隐藏。
+- **Desktop Impact**：桌面端工作台侧边栏「添加笔记空间」、无仓库空态与快速捕捉绑定入口统一打开「从账号添加仓库」弹窗，桌面三栏布局与侧边栏其余交互不变；「新建仓库」页签在桌面端设置页与工作台均可使用。
+- **Mobile Impact**：移动端单栏工作台共用同一侧边栏与弹窗，窄屏下同样可从账号多选添加仓库或切换到「新建仓库」建仓；单栏布局与 safe-area 行为不变。
+- **Desktop Impact（更新源）**：桌面端设置 → 软件更新选择「Gitee」或自动模式探测 Gitee 镜像时，更新检查可正常读取 `latest.json`；更新源选择、签名校验与下载续传流程不变。
+- **Mobile Impact（更新源）**：无变化，Android 端仍使用 Gitee 发行版接口与附件列表。
+- **验证门禁**：`pnpm build`、`pnpm lint` 通过；前端全量单测 `vitest run --maxWorkers=4`（248 个测试文件通过 / 1 skipped，1605 passed / 1 skipped；默认并发下出现无关用例偶发超时，降低并发后全量通过）；改动的 `repo` / `space-browser` / `settings` / `file-tree` 目录单测 35 文件 158 用例通过；Playwright 受影响 E2E `startup-empty.spec.ts` 与 `remote-repo-picker.spec.ts` 串行 4 passed（含桌面与移动视口）。未改动 Rust，未运行 `cargo test`；此前 WSL `cargo test` 通过（lib 490 passed / 8 ignored，`auth_store` 4 passed），`tauri.conf.json` JSON 校验通过，匿名请求新 Gitee 清单端点（`User-Agent: tauri-updater`）跟随重定向后返回 200，内容 `version` 为 `0.1.9`。
+- **验证门禁**：`pnpm build`（`tsc --noEmit` + `vite build`）、`pnpm lint` 通过；前端全量单测 `vitest run --maxWorkers=4`（254 个测试文件通过 / 1 skipped，1657 passed / 1 skipped）；WSL `cargo test`（lib 492 passed / 8 ignored，`auth_store` 4 passed）；Playwright `sync-folder-browser.spec.ts`（桌面 + 移动 2 passed）与受影响 `core-flows.spec.ts` + `startup-empty.spec.ts` 共 17 passed（合计 19 passed）；未执行完整 E2E 套件、桌面端真实 Tauri 冒烟与 Android / iOS release 构建检查（本机无对应工具链），需在 CI 或对应平台补验。
 
 ## v0.1.9 — 2026-12-30
 

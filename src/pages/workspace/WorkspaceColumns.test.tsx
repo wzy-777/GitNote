@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUiStore } from "@/stores/ui.store";
 
 vi.mock("@/features/note/components/NoteEditor", () => ({ NoteEditor: () => <div>note-editor</div> }));
-vi.mock("@/features/space-browser/components/SpaceBrowserPane", () => ({
-  SpaceBrowserPane: ({ spaceId }: { spaceId: string }) => <div>{`pane:${spaceId}`}</div>,
+vi.mock("@/features/space-browser/components/SpaceFileViewer", () => ({
+  SpaceFileViewer: ({ spaceId }: { spaceId: string }) => <div>{`pane:${spaceId}`}</div>,
 }));
 vi.mock("./WorkspaceSidebar", () => ({ WorkspaceSidebar: () => <div>sidebar</div> }));
 vi.mock("./useSidebarResizer", () => ({
@@ -32,7 +32,7 @@ function renderColumns(currentNotePath: string | null = null) {
 }
 
 beforeEach(() => {
-  useUiStore.setState({ browsingSpaceId: null, focusMode: false, locale: "zh-CN" });
+  useUiStore.setState({ browsingSpaceId: null, browsingFilePath: null, focusMode: false, locale: "zh-CN" });
 });
 
 describe("WorkspaceColumns 同步文件夹浏览", () => {

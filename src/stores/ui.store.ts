@@ -1,4 +1,5 @@
 import { create, type StoreApi } from "zustand";
+import { createSpaceBrowserActions, type SpaceBrowserActions, type SpaceBrowserState } from "./spaceBrowserSlice";
 
 export type Theme = "light" | "dark" | "system";
 export type Locale = "zh-CN" | "en-US";
@@ -155,7 +156,7 @@ function writeStoredBoolean(key: string, value: boolean): void {
   localStorage.setItem(key, String(value));
 }
 
-interface UiStateData {
+interface UiStateData extends SpaceBrowserState {
   sidebarCollapsed: boolean;
   sidebarWidth: number;
   sidebarTab: SidebarTab;
@@ -174,13 +175,11 @@ interface UiStateData {
   focusMode: boolean;
   /** 打字时把光标行保持在视口垂直居中。 */
   typewriterMode: boolean;
-  /** 正在只读浏览的同步文件夹（Space 句柄）；null 时显示笔记编辑器。 */
-  browsingSpaceId: string | null;
   /** 全局「添加笔记空间」弹窗（侧栏入口、无仓库空态与快速捕捉共用）。 */
   addRepoDialogOpen: boolean;
 }
 
-interface UiActions {
+interface UiActions extends SpaceBrowserActions {
   toggleSidebar: () => void;
   setSidebarWidth: (sidebarWidth: number) => void;
   persistSidebarWidth: () => void;
@@ -203,8 +202,6 @@ interface UiActions {
   setFocusMode: (enabled: boolean) => void;
   toggleFocusMode: () => void;
   setTypewriterMode: (enabled: boolean) => void;
-  openSpaceBrowser: (spaceId: string) => void;
-  closeSpaceBrowser: () => void;
   openAddRepoDialog: () => void;
   closeAddRepoDialog: () => void;
 }
@@ -249,6 +246,8 @@ const UI_DEFAULTS: UiStateData = {
   focusMode: readStoredBoolean(FOCUS_MODE_STORAGE_KEY),
   typewriterMode: readStoredBoolean(TYPEWRITER_MODE_STORAGE_KEY),
   browsingSpaceId: null,
+  browsingFilePath: null,
+  spaceExpandedDirs: {},
   addRepoDialogOpen: false,
 };
 
@@ -260,8 +259,10 @@ function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
     writeStoredSidebarWidth(state.sidebarWidth);
     return {};
   }),
-  setSidebarTab: (sidebarTab) => set({ sidebarTab }),
-  openTagIndex: (tag) => set({ sidebarTab: "tags", focusedTag: tag }),
+  setSidebarTab: (sidebarTab) => set(sidebarTab === "tree"
+    ? { sidebarTab }
+    : { sidebarTab, browsingSpaceId: null, browsingFilePath: null }),
+  openTagIndex: (tag) => set({ sidebarTab: "tags", focusedTag: tag, browsingSpaceId: null, browsingFilePath: null }),
   setFocusedTag: (focusedTag) => set({ focusedTag }),
   recordRecentNote: (repoPath, path) => set((state) => withRecentNote(state, repoPath, path)),
   clearRecentNotes: (repoPath) => set((state) => withoutRecentNotes(state, repoPath)),
@@ -301,8 +302,7 @@ function createUiActions(set: StoreApi<UiState>["setState"]): UiActions {
     writeStoredBoolean(TYPEWRITER_MODE_STORAGE_KEY, typewriterMode);
     set({ typewriterMode });
   },
-  openSpaceBrowser: (browsingSpaceId) => set({ browsingSpaceId }),
-  closeSpaceBrowser: () => set({ browsingSpaceId: null }),
+  ...createSpaceBrowserActions(set),
   openAddRepoDialog: () => set({ addRepoDialogOpen: true }),
   closeAddRepoDialog: () => set({ addRepoDialogOpen: false }),
   };

@@ -11,6 +11,7 @@ const repoApiMock = vi.hoisted(() => ({
   list: vi.fn(),
   listRemote: vi.fn(),
   bind: vi.fn(),
+  create: vi.fn(),
   size: vi.fn(),
 }));
 
